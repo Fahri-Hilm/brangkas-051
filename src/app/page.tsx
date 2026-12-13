@@ -1,69 +1,420 @@
-import Image from "next/image";
+import React from "react";
+import Link from "next/link";
+import {
+  Users,
+  CheckCircle2,
+  Clock,
+  TrendingUp,
+  Package,
+  Megaphone,
+  Trophy,
+} from "lucide-react";
+import { PublicNav } from "@/components/PublicNav";
+import { HeroSection } from "@/components/HeroSection";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { SpotlightCard } from "@/components/SpotlightCard";
+import { Reveal } from "@/components/Reveal";
+import { prisma } from "@/lib/prisma";
+import { ensureCurrentPeriod } from "@/lib/period-service";
+import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+async function getPublicHomeData() {
+  try {
+    const currentPeriod = await ensureCurrentPeriod();
+    const [
+      activeMembersCount,
+      contributions,
+      inventoryItems,
+      topMembers,
+      announcements,
+    ] = await Promise.all([
+      prisma.member.count({ where: { status: "ACTIVE" } }),
+      prisma.contribution.findMany({
+        where: { periodId: currentPeriod.id },
+        select: { status: true, method: true },
+      }),
+      prisma.inventoryItem.findMany({
+        where: { publicVisible: true },
+        orderBy: { category: "asc" },
+        take: 6,
+      }),
+      prisma.member.findMany({
+        where: { status: "ACTIVE" },
+        orderBy: [{ totalXp: "desc" }, { weeklyStreak: "desc" }],
+        take: 5,
+        select: {
+          id: true,
+          rpNickname: true,
+          totalXp: true,
+          weeklyStreak: true,
+          currentRank: { select: { name: true, badgeColor: true } },
+        },
+      }),
+      prisma.announcement.findMany({
+        where: { status: "PUBLISHED" },
+        orderBy: { publishedAt: "desc" },
+        take: 3,
+      }),
+    ]);
+
+    const completedCount = contributions.filter(
+      (c) => c.status === "COMPLETE" || c.status === "LATE"
+    ).length;
+    const pendingCount = contributions.filter(
+      (c) => c.status === "PENDING"
+    ).length;
+    const compliancePct =
+      activeMembersCount > 0
+        ? Math.round((completedCount / activeMembersCount) * 100)
+        : 0;
+
+    return {
+      dbConnected: true,
+      periodLabel: currentPeriod.label,
+      activeMembersCount,
+      completedCount,
+      pendingCount,
+      compliancePct,
+      methodBreakdown: {
+        DAUN_KANABIS: contributions.filter(
+          (c) =>
+            c.method === "DAUN_KANABIS" &&
+            (c.status === "COMPLETE" || c.status === "LATE")
+        ).length,
+        MATERIAL: contributions.filter(
+          (c) =>
+            c.method === "MATERIAL" &&
+            (c.status === "COMPLETE" || c.status === "LATE")
+        ).length,
+        UANG_IC: contributions.filter(
+          (c) =>
+            c.method === "UANG_IC" &&
+            (c.status === "COMPLETE" || c.status === "LATE")
+        ).length,
+      },
+      inventoryItems,
+      topMembers,
+      announcements,
+    };
+  } catch {
+    return {
+      dbConnected: false,
+      periodLabel: "Asia/Jakarta Weekly Period",
+      activeMembersCount: 0,
+      completedCount: 0,
+      pendingCount: 0,
+      compliancePct: 0,
+      methodBreakdown: { DAUN_KANABIS: 0, MATERIAL: 0, UANG_IC: 0 },
+      inventoryItems: [],
+      topMembers: [],
+      announcements: [],
+    };
+  }
+}
+
+export default async function HomePage() {
+  const data = await getPublicHomeData();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
+      <PublicNav />
+
+      {/* HERO SECTION */}
+      <HeroSection />
+
+      {/* MAIN OVERVIEW CONTENT */}
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-10 pb-24 lg:pb-10 sm:px-6 space-y-10">
+        {!data.dbConnected && (
+          <div className="rounded-lg border border-[#E4B94D]/40 bg-[#E4B94D]/10 px-4 py-3 text-sm text-[#E4B94D]">
+            Database connection is not configured yet. Configure{" "}
+            <code className="font-mono">DATABASE_URL</code> and run{" "}
+            <code className="font-mono">npm run db:push && npm run db:seed</code>{" "}
+            to load live family records.
+          </div>
+        )}
+
+        {/* WEEKLY PERIOD & KEY STATS */}
+        <section aria-labelledby="family-overview-heading">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+            <div className="border-l-2 border-[#A71924] pl-3">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#E32935]">
+                ACTIVE WEEKLY PERIOD
+              </p>
+              <h2
+                id="family-overview-heading"
+                className="font-display text-2xl sm:text-3xl tracking-wider uppercase text-[#F2F0EC]"
+              >
+                Family Overview
+              </h2>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded border border-white/10 bg-[#111111] px-3 py-1.5 font-mono text-xs text-[#A8A5A0]">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#36B56B] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#36B56B]" />
+              </span>
+              {data.periodLabel}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <SpotlightCard className="p-4 sm:p-5">
+              <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
+                <span className="font-display text-xs tracking-widest uppercase">
+                  Active Members
+                </span>
+                <Users className="h-4 w-4 text-[#E32935]" aria-hidden="true" />
+              </div>
+              <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#F2F0EC]">
+                <AnimatedNumber value={data.activeMembersCount} />
+              </p>
+            </SpotlightCard>
+
+            <SpotlightCard className="p-4 sm:p-5">
+              <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
+                <span className="font-display text-xs tracking-widest uppercase">
+                  Completed
+                </span>
+                <CheckCircle2 className="h-4 w-4 text-[#36B56B]" aria-hidden="true" />
+              </div>
+              <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#36B56B]">
+                <AnimatedNumber value={data.completedCount} />
+              </p>
+            </SpotlightCard>
+
+            <SpotlightCard className="p-4 sm:p-5">
+              <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
+                <span className="font-display text-xs tracking-widest uppercase">
+                  Pending
+                </span>
+                <Clock className="h-4 w-4 text-[#D94B4B]" aria-hidden="true" />
+              </div>
+              <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#D94B4B]">
+                <AnimatedNumber value={data.pendingCount} />
+              </p>
+            </SpotlightCard>
+
+            <SpotlightCard className="p-4 sm:p-5 red-accent-border">
+              <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
+                <span className="font-display text-xs tracking-widest uppercase">
+                  Compliance
+                </span>
+                <TrendingUp className="h-4 w-4 text-[#E32935]" aria-hidden="true" />
+              </div>
+              <p className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#F2F0EC]">
+                <AnimatedNumber value={data.compliancePct} suffix="%" />
+              </p>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-[#222222] overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#A71924] to-[#E32935] transition-all duration-700"
+                  style={{ width: `${data.compliancePct}%` }}
+                />
+              </div>
+            </SpotlightCard>
+          </div>
+        </section>
+
+        {/* CONTRIBUTION BREAKDOWN + INVENTORY OVERVIEW */}
+        <Reveal delayMs={80}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Contribution Method Breakdown */}
+          <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-display text-xl tracking-wider uppercase">
+                Contribution Methods
+              </h3>
+              <Link
+                href="/contributions"
+                className="font-mono text-xs text-[#E32935] hover:underline"
+              >
+                VIEW ALL →
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {(
+                [
+                  ["DAUN_KANABIS", data.methodBreakdown.DAUN_KANABIS],
+                  ["MATERIAL", data.methodBreakdown.MATERIAL],
+                  ["UANG_IC", data.methodBreakdown.UANG_IC],
+                ] as const
+              ).map(([key, count]) => {
+                const rule = OFFICIAL_CONTRIBUTION_RULES[key];
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between rounded bg-[#191919] px-4 py-3 metal-border"
+                  >
+                    <div>
+                      <p className="font-display text-sm tracking-wider uppercase text-[#F2F0EC]">
+                        {rule.label}
+                      </p>
+                      <p className="font-mono text-xs text-[#999999]">
+                        {rule.min === rule.max
+                          ? `$${rule.min.toLocaleString("id-ID")} IC`
+                          : `${rule.min}–${rule.max} ${rule.unit}`}
+                      </p>
+                    </div>
+                    <span className="font-mono text-lg font-bold text-[#F2F0EC]">
+                      {count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Inventory Overview */}
+          <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-[#A71924]" />
+                <h3 className="font-display text-xl tracking-wider uppercase">
+                  Brangkas Inventory
+                </h3>
+              </div>
+              <Link
+                href="/inventory"
+                className="font-mono text-xs text-[#E32935] hover:underline"
+              >
+                DETAILS →
+              </Link>
+            </div>
+            {data.inventoryItems.length === 0 ? (
+              <p className="text-sm text-[#666666] py-6 text-center">
+                No public inventory items recorded yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {data.inventoryItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded bg-[#191919] p-3.5 metal-border"
+                  >
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-[#999999]">
+                      {item.category.replace("_", " ")}
+                    </p>
+                    <p className="font-display text-base tracking-wide text-[#F2F0EC] mt-0.5">
+                      {item.name}
+                    </p>
+                    <p className="font-mono text-xl font-bold text-[#F2F0EC] mt-1">
+                      {item.currentQuantity.toLocaleString("id-ID")}{" "}
+                      <span className="text-xs font-normal text-[#999999]">
+                        {item.unit}
+                      </span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        </Reveal>
+
+        {/* LEADERBOARD PREVIEW + ANNOUNCEMENTS */}
+        <Reveal delayMs={140}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Leaderboard Preview */}
+          <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-5 w-5 text-[#E4B94D]" />
+                <h3 className="font-display text-xl tracking-wider uppercase">
+                  Top Members (XP)
+                </h3>
+              </div>
+              <Link
+                href="/leaderboard"
+                className="font-mono text-xs text-[#E32935] hover:underline"
+              >
+                LEADERBOARD →
+              </Link>
+            </div>
+            {data.topMembers.length === 0 ? (
+              <p className="text-sm text-[#666666] py-6 text-center">
+                No active members yet.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {data.topMembers.map((m, idx) => (
+                  <Link
+                    key={m.id}
+                    href={`/members/${m.id}`}
+                    className="flex items-center justify-between rounded bg-[#191919] px-4 py-3 metal-border hover:border-[#A71924]/60 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-mono text-sm font-bold text-[#A71924] w-6">
+                        #{idx + 1}
+                      </span>
+                      <div className="truncate">
+                        <p className="font-medium text-sm text-[#F2F0EC] truncate">
+                          {m.rpNickname}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#999999]">
+                          {m.currentRank?.name ?? "New Face"} • Streak:{" "}
+                          {m.weeklyStreak}w
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-sm font-bold text-[#F2F0EC] shrink-0">
+                      {m.totalXp.toLocaleString("id-ID")} XP
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Announcements */}
+          <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Megaphone className="h-5 w-5 text-[#E32935]" />
+              <h3 className="font-display text-xl tracking-wider uppercase">
+                Official Announcements
+              </h3>
+            </div>
+            {data.announcements.length === 0 ? (
+              <p className="text-sm text-[#666666] py-6 text-center">
+                No published announcements.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {data.announcements.map((a) => (
+                  <article
+                    key={a.id}
+                    className="rounded bg-[#191919] p-4 border-l-2 border-[#A71924]"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#E32935]">
+                        {a.category.replace("_", " ")}
+                      </span>
+                      {a.publishedAt && (
+                        <span className="font-mono text-[10px] text-[#666666]">
+                          {new Date(a.publishedAt).toLocaleDateString("id-ID")}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-display text-base tracking-wide text-[#F2F0EC] mb-1">
+                      {a.title}
+                    </h4>
+                    <p className="text-sm text-[#999999] leading-relaxed">
+                      {a.content}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
+        </Reveal>
       </main>
+
+      <footer className="border-t border-white/10 bg-[#080808] py-8 pb-24 lg:pb-8 mt-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#A8A5A0] font-mono">
+          <span>BRANGKAS 051 — SEX MONEY MURDER</span>
+          <span>TIMEZONE: ASIA/JAKARTA (WIB)</span>
+        </div>
+      </footer>
     </div>
   );
 }

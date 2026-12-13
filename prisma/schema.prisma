@@ -1,0 +1,332 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  OWNER
+  BENDAHARA
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ContributionMethod {
+  DAUN_KANABIS
+  MATERIAL
+  UANG_IC
+}
+
+enum ContributionStatus {
+  COMPLETE
+  PENDING
+  REVIEW
+  LATE
+  INACTIVE
+}
+
+enum InventoryCategory {
+  DAUN_KANABIS
+  MATERIAL
+  UANG_IC
+  AMMO
+  KEVLAR
+  OTHER_EQUIPMENT
+}
+
+enum InventoryTxType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum FinancialTxType {
+  INCOMING
+  OUTGOING
+  ADJUSTMENT
+}
+
+enum VerificationStatus {
+  VERIFIED
+  PENDING
+  REJECTED
+}
+
+enum XpTxType {
+  WEEKLY_REWARD
+  LATE_REWARD
+  OWNER_ADJUSTMENT
+}
+
+enum AnnouncementCategory {
+  GENERAL
+  CONTRIBUTION
+  RULES
+  INVENTORY
+  EVENTS
+  IMPORTANT_NOTICE
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        RoleName @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model User {
+  id                    String                 @id @default(uuid()) @db.Uuid
+  username              String                 @unique
+  displayName           String
+  passwordHash          String
+  roleId                String                 @db.Uuid
+  role                  Role                   @relation(fields: [roleId], references: [id])
+  isActive              Boolean                @default(true)
+  lastLoginAt           DateTime?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  createdMembers        Member[]               @relation("MemberCreatedBy")
+  recordedContributions Contribution[]         @relation("ContributionRecordedBy")
+  verifiedContributions Contribution[]         @relation("ContributionVerifiedBy")
+  inventoryTransactions InventoryTransaction[]
+  financialTransactions FinancialTransaction[]
+  xpTransactions        XpTransaction[]
+  announcements         Announcement[]
+  auditLogs             AuditLog[]
+
+  @@index([roleId])
+  @@map("users")
+}
+
+model HoodRank {
+  id            String        @id @default(uuid()) @db.Uuid
+  order         Int           @unique
+  name          String        @unique
+  minXp         Int?
+  badgeColor    String        @default("#A71924")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  members       Member[]
+  previousRanks RankHistory[] @relation("PreviousRank")
+  newRanks      RankHistory[] @relation("NewRank")
+
+  @@map("hood_ranks")
+}
+
+model Member {
+  id            String          @id @default(uuid()) @db.Uuid
+  rpNickname    String          @unique
+  profileImage  String?
+  joinDate      DateTime        @default(now())
+  status        MemberStatus    @default(ACTIVE)
+  totalXp       Int             @default(0)
+  weeklyStreak  Int             @default(0)
+  currentRankId String?         @db.Uuid
+  currentRank   HoodRank?       @relation(fields: [currentRankId], references: [id])
+  privateNotes  String?
+  createdById   String?         @db.Uuid
+  createdBy     User?           @relation("MemberCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  contributions Contribution[]
+  xpHistory     XpTransaction[]
+  rankHistory   RankHistory[]
+
+  @@index([status])
+  @@index([totalXp(sort: Desc)])
+  @@index([currentRankId])
+  @@map("members")
+}
+
+model ContributionPeriod {
+  id            String          @id @default(uuid()) @db.Uuid
+  weekKey       String          @unique
+  label         String
+  startAt       DateTime
+  endAt         DateTime
+  isClosed      Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  contributions Contribution[]
+  xpHistory     XpTransaction[]
+
+  @@index([startAt, endAt])
+  @@map("contribution_periods")
+}
+
+model Contribution {
+  id             String               @id @default(uuid()) @db.Uuid
+  memberId       String               @db.Uuid
+  member         Member               @relation(fields: [memberId], references: [id])
+  periodId       String               @db.Uuid
+  period         ContributionPeriod   @relation(fields: [periodId], references: [id])
+  method         ContributionMethod?
+  quantity       Int                  @default(0)
+  status         ContributionStatus   @default(PENDING)
+  isLate         Boolean              @default(false)
+  submittedAt    DateTime?
+  recordedById   String?              @db.Uuid
+  recordedBy     User?                @relation("ContributionRecordedBy", fields: [recordedById], references: [id])
+  verifiedById   String?              @db.Uuid
+  verifiedBy     User?                @relation("ContributionVerifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt     DateTime?
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  financialTxs   FinancialTransaction[]
+
+  @@unique([memberId, periodId])
+  @@index([periodId, status])
+  @@index([memberId])
+  @@map("contributions")
+}
+
+model InventoryItem {
+  id              String                 @id @default(uuid()) @db.Uuid
+  name            String                 @unique
+  category        InventoryCategory
+  currentQuantity Int                    @default(0)
+  unit            String
+  publicVisible   Boolean                @default(true)
+  notes           String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  transactions    InventoryTransaction[]
+
+  @@index([category])
+  @@map("inventory_items")
+}
+
+model InventoryTransaction {
+  id             String          @id @default(uuid()) @db.Uuid
+  itemId         String          @db.Uuid
+  item           InventoryItem   @relation(fields: [itemId], references: [id])
+  quantity       Int
+  txType         InventoryTxType
+  description    String
+  relatedRef     String?
+  idempotencyKey String?         @unique
+  publicVisible  Boolean         @default(true)
+  userId         String          @db.Uuid
+  user           User            @relation(fields: [userId], references: [id])
+  createdAt      DateTime        @default(now())
+
+  @@index([itemId, createdAt(sort: Desc)])
+  @@index([txType])
+  @@map("inventory_transactions")
+}
+
+model FinancialTransaction {
+  id                    String             @id @default(uuid()) @db.Uuid
+  txType                FinancialTxType
+  amount                Int
+  category              String
+  description           String
+  verificationStatus    VerificationStatus @default(PENDING)
+  publicVisible         Boolean            @default(false)
+  relatedContributionId String?            @db.Uuid
+  relatedContribution   Contribution?      @relation(fields: [relatedContributionId], references: [id])
+  reversalOfId          String?            @db.Uuid
+  userId                String             @db.Uuid
+  user                  User               @relation(fields: [userId], references: [id])
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([txType, createdAt(sort: Desc)])
+  @@index([verificationStatus])
+  @@map("financial_transactions")
+}
+
+model XpTransaction {
+  id              String              @id @default(uuid()) @db.Uuid
+  memberId        String              @db.Uuid
+  member          Member              @relation(fields: [memberId], references: [id])
+  periodId        String?             @db.Uuid
+  period          ContributionPeriod? @relation(fields: [periodId], references: [id])
+  amount          Int
+  txType          XpTxType
+  reason          String
+  uniqueRewardKey String?             @unique
+  createdById     String              @db.Uuid
+  createdBy       User                @relation(fields: [createdById], references: [id])
+  createdAt       DateTime            @default(now())
+
+  @@index([memberId, createdAt(sort: Desc)])
+  @@index([periodId])
+  @@map("xp_transactions")
+}
+
+model RankHistory {
+  id             String    @id @default(uuid()) @db.Uuid
+  memberId       String    @db.Uuid
+  member         Member    @relation(fields: [memberId], references: [id])
+  previousRankId String?   @db.Uuid
+  previousRank   HoodRank? @relation("PreviousRank", fields: [previousRankId], references: [id])
+  newRankId      String    @db.Uuid
+  newRank        HoodRank  @relation("NewRank", fields: [newRankId], references: [id])
+  reason         String
+  createdAt      DateTime  @default(now())
+
+  @@index([memberId, createdAt(sort: Desc)])
+  @@map("rank_history")
+}
+
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  title       String
+  content     String
+  category    AnnouncementCategory @default(GENERAL)
+  status      AnnouncementStatus   @default(DRAFT)
+  publishedAt DateTime?
+  authorId    String               @db.Uuid
+  author      User                 @relation(fields: [authorId], references: [id])
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("announcements")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorId       String?  @db.Uuid
+  actor         User?    @relation(fields: [actorId], references: [id])
+  actorName     String
+  action        String
+  entityType    String
+  entityId      String
+  previousValue Json?
+  newValue      Json?
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_settings")
+}

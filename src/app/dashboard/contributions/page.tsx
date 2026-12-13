@@ -1,0 +1,285 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Check, X, PlusCircle } from "lucide-react";
+import { StatusBadge } from "@/components/StatusBadge";
+import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
+
+interface ContributionRow {
+  id: string;
+  method: ContributionMethod | null;
+  quantity: number;
+  status: ContributionStatus;
+  isLate: boolean;
+  notes: string | null;
+  member: { id: string; rpNickname: string };
+}
+
+interface MemberOption {
+  id: string;
+  rpNickname: string;
+}
+
+export default function DashboardContributionsPage() {
+  const [rows, setRows] = useState<ContributionRow[]>([]);
+  const [members, setMembers] = useState<MemberOption[]>([]);
+  const [periods, setPeriods] = useState<Array<{ id: string; label: string }>>([]);
+  const [periodId, setPeriodId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  // Record form
+  const [memberId, setMemberId] = useState("");
+  const [method, setMethod] = useState<ContributionMethod>("DAUN_KANABIS");
+  const [quantity, setQuantity] = useState("100");
+  const [notes, setNotes] = useState("");
+
+  async function loadAll(targetPeriodId?: string) {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (targetPeriodId) params.set("periodId", targetPeriodId);
+    const [cRes, mRes] = await Promise.all([
+      fetch(`/api/contributions?${params.toString()}`),
+      fetch("/api/members?status=ACTIVE"),
+    ]);
+    const cData = await cRes.json();
+    const mData = await mRes.json();
+    setRows(cData.contributions ?? []);
+    setPeriods(cData.periods ?? []);
+    if (!targetPeriodId && cData.selectedPeriodId) {
+      setPeriodId(cData.selectedPeriodId);
+    }
+    setMembers(mData.members ?? []);
+    if (!memberId && mData.members?.[0]?.id) {
+      setMemberId(mData.members[0].id);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadAll(periodId || undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [periodId]);
+
+  async function handleRecord(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    const res = await fetch("/api/contributions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        memberId,
+        periodId: periodId || undefined,
+        method,
+        quantity: Number(quantity),
+        notes: notes || undefined,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Failed to record contribution.");
+      return;
+    }
+    setMessage(
+      data.validationWarning
+        ? `Recorded into REVIEW with warning: ${data.validationWarning}`
+        : "Contribution recorded into REVIEW. Verify below to grant XP."
+    );
+    setNotes("");
+    loadAll(periodId);
+  }
+
+  async function handleVerify(id: string, action: "APPROVE" | "REJECT") {
+    setError("");
+    setMessage("");
+    const res = await fetch(`/api/contributions/${id}/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Verification failed.");
+      return;
+    }
+    setMessage(
+      action === "APPROVE"
+        ? `Verified! Granted +${data.xpGranted} XP.`
+        : "Contribution rejected and returned to PENDING."
+    );
+    loadAll(periodId);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+            WEEKLY SETORAN
+          </p>
+          <h1 className="font-display text-3xl tracking-wider uppercase">
+            Contribution Management
+          </h1>
+        </div>
+        <select
+          value={periodId}
+          onChange={(e) => setPeriodId(e.target.value)}
+          className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs"
+        >
+          {periods.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {error && (
+        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+          {error}
+        </div>
+      )}
+      {message && (
+        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+          {message}
+        </div>
+      )}
+
+      {/* Record Contribution Form */}
+      <form
+        onSubmit={handleRecord}
+        className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4"
+      >
+        <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
+          <PlusCircle className="h-4 w-4 text-[#E32935]" />
+          Record Member Submission
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block font-mono text-xs text-[#999999] mb-1">
+              Member
+            </label>
+            <select
+              value={memberId}
+              onChange={(e) => setMemberId(e.target.value)}
+              required
+              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            >
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.rpNickname}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block font-mono text-xs text-[#999999] mb-1">
+              Method
+            </label>
+            <select
+              value={method}
+              onChange={(e) => {
+                const val = e.target.value as ContributionMethod;
+                setMethod(val);
+                if (val === "DAUN_KANABIS") setQuantity("100");
+                if (val === "MATERIAL") setQuantity("200");
+                if (val === "UANG_IC") setQuantity("25000");
+              }}
+              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            >
+              <option value="DAUN_KANABIS">Daun Kanabis (100–150)</option>
+              <option value="MATERIAL">Material (200–250)</option>
+              <option value="UANG_IC">Uang IC ($25.000)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block font-mono text-xs text-[#999999] mb-1">
+              Quantity
+            </label>
+            <input
+              type="number"
+              required
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] font-mono text-sm"
+            />
+          </div>
+          <div>
+            <label className="block font-mono text-xs text-[#999999] mb-1">
+              Notes (optional)
+            </label>
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Proof / IC note"
+              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            />
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={members.length === 0}
+            className="rounded bg-[#A71924] px-5 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase hover:bg-[#E32935] disabled:opacity-50"
+          >
+            Submit to Review
+          </button>
+        </div>
+      </form>
+
+      {/* Contribution List */}
+      {loading ? (
+        <div className="h-48 rounded-lg bg-[#191919] animate-pulse metal-border" />
+      ) : (
+        <div className="space-y-3">
+          {rows.map((r) => (
+            <div
+              key={r.id}
+              className="rounded-lg bg-[#191919] metal-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="font-display text-lg tracking-wide">
+                    {r.member.rpNickname}
+                  </span>
+                  <StatusBadge status={r.status} />
+                </div>
+                <p className="font-mono text-xs text-[#999999] mt-1">
+                  {r.method ? r.method.replace("_", " ") : "No method"} •{" "}
+                  {r.quantity > 0 ? r.quantity.toLocaleString("id-ID") : "0"}
+                </p>
+                {r.notes && (
+                  <p className="text-xs text-[#E4B94D] mt-1">{r.notes}</p>
+                )}
+              </div>
+
+              {r.status === "REVIEW" && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleVerify(r.id, "APPROVE")}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#36B56B]/20 border border-[#36B56B]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#36B56B] hover:bg-[#36B56B] hover:text-black"
+                  >
+                    <Check className="h-4 w-4" />
+                    Verify &amp; Grant XP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleVerify(r.id, "REJECT")}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#D94B4B]/20 border border-[#D94B4B]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#D94B4B] hover:bg-[#D94B4B] hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                    Reject
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

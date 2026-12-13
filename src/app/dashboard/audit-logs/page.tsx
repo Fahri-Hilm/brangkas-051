@@ -1,0 +1,62 @@
+import React from "react";
+import { redirect } from "next/navigation";
+import { ScrollText } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardAuditLogsPage() {
+  const session = await getSession();
+  if (!session || session.role !== "OWNER") {
+    redirect("/dashboard");
+  }
+
+  const logs = await prisma.auditLog.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 150,
+  });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+          IMMUTABLE SECURITY TRAIL
+        </p>
+        <h1 className="font-display text-3xl tracking-wider uppercase flex items-center gap-2">
+          <ScrollText className="h-6 w-6 text-[#E32935]" />
+          Audit Logs
+        </h1>
+      </div>
+
+      <div className="space-y-2.5">
+        {logs.length === 0 ? (
+          <div className="rounded-lg bg-[#111111] metal-border p-8 text-center text-sm text-[#666666]">
+            No audit events recorded yet.
+          </div>
+        ) : (
+          logs.map((l) => (
+            <div
+              key={l.id}
+              className="rounded-lg bg-[#191919] metal-border p-4 text-xs font-mono space-y-1"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span>
+                  <strong className="text-[#E32935]">{l.action}</strong> •{" "}
+                  <span className="text-[#F2F0EC]">{l.entityType}</span>{" "}
+                  <span className="text-[#666666]">({l.entityId})</span>
+                </span>
+                <span className="text-[#999999]">
+                  {l.actorName} • {new Date(l.createdAt).toLocaleString("id-ID")}
+                </span>
+              </div>
+              {l.reason && (
+                <p className="text-[#E4B94D]">Reason: {l.reason}</p>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
