@@ -134,44 +134,168 @@ async function main() {
     });
   }
 
-  // 5. Inventory Items
+  // 5. Inventory Items (from Lemari Badside + Official Categories)
   const initialItems = [
     {
       name: "Daun Kanabis",
       category: "DAUN_KANABIS" as const,
       unit: "gram",
+      initialQty: 0,
       publicVisible: true,
       notes: "Setoran mingguan Method A (100–150)",
+    },
+    {
+      name: "Daun Ganja",
+      category: "DAUN_KANABIS" as const,
+      unit: "pcs",
+      initialQty: 1,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Marijuana",
+      category: "DAUN_KANABIS" as const,
+      unit: "pcs",
+      initialQty: 93,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Heroin",
+      category: "OTHER_EQUIPMENT" as const,
+      unit: "pcs",
+      initialQty: 97,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Sabu",
+      category: "OTHER_EQUIPMENT" as const,
+      unit: "pcs",
+      initialQty: 3,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
     },
     {
       name: "Material",
       category: "MATERIAL" as const,
       unit: "pcs",
+      initialQty: 3105,
       publicVisible: true,
-      notes: "Setoran mingguan Method B (200–250)",
+      notes: "Setoran mingguan Method B (200–250) & stok Lemari Badside",
     },
     {
-      name: "Ammo",
-      category: "AMMO" as const,
-      unit: "butir",
+      name: "Olahan Metal",
+      category: "MATERIAL" as const,
+      unit: "pcs",
+      initialQty: 624,
       publicVisible: true,
-      notes: "Harga resmi: 50 Ammo = $17.500 IC",
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Batu",
+      category: "MATERIAL" as const,
+      unit: "pcs",
+      initialQty: 186,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Plastik",
+      category: "MATERIAL" as const,
+      unit: "pcs",
+      initialQty: 2092,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
     },
     {
       name: "Kevlar",
       category: "KEVLAR" as const,
       unit: "unit",
+      initialQty: 12,
       publicVisible: true,
-      notes: "Informasi menyusul",
+      notes: "Stok awal Lemari Badside (aturan setoran menyusul)",
+    },
+    {
+      name: "Ammo",
+      category: "AMMO" as const,
+      unit: "butir",
+      initialQty: 0,
+      publicVisible: true,
+      notes: "Harga resmi: 50 Ammo = $17.500 IC",
+    },
+    {
+      name: "Jerigen",
+      category: "OTHER_EQUIPMENT" as const,
+      unit: "pcs",
+      initialQty: 1,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Sampah Makanan",
+      category: "OTHER_EQUIPMENT" as const,
+      unit: "pcs",
+      initialQty: 55,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Umpan Lv2",
+      category: "OTHER_EQUIPMENT" as const,
+      unit: "pcs",
+      initialQty: 90,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
+    },
+    {
+      name: "Botol",
+      category: "OTHER_EQUIPMENT" as const,
+      unit: "pcs",
+      initialQty: 159,
+      publicVisible: true,
+      notes: "Stok awal Lemari Badside",
     },
   ];
 
   for (const item of initialItems) {
-    await prisma.inventoryItem.upsert({
+    const invItem = await prisma.inventoryItem.upsert({
       where: { name: item.name },
       update: {},
-      create: item,
+      create: {
+        name: item.name,
+        category: item.category,
+        unit: item.unit,
+        publicVisible: item.publicVisible,
+        notes: item.notes,
+      },
     });
+
+    if (item.initialQty > 0) {
+      const idempotencyKey = `seed:lemari-badside:${item.name}`;
+      const existingTx = await prisma.inventoryTransaction.findUnique({
+        where: { idempotencyKey },
+      });
+      if (!existingTx) {
+        await prisma.$transaction([
+          prisma.inventoryTransaction.create({
+            data: {
+              itemId: invItem.id,
+              quantity: item.initialQty,
+              txType: "IN",
+              description: "Stok awal Lemari Badside",
+              idempotencyKey,
+              publicVisible: true,
+              userId: ownerUser.id,
+            },
+          }),
+          prisma.inventoryItem.update({
+            where: { id: invItem.id },
+            data: { currentQuantity: { increment: item.initialQty } },
+          }),
+        ]);
+      }
+    }
   }
 
   // 6. Current Weekly Period (Asia/Jakarta)
