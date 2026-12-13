@@ -26,8 +26,8 @@ export default function RulesPage() {
           </TextReveal>
           <p className="mt-2 text-sm text-[#999999]">
             Setiap anggota aktif wajib memilih <strong>SATU</strong> metode
-            setoran per minggu. Periode aktif berjalan Senin 00:00 WIB hingga
-            Minggu 23:59 WIB.
+            setoran per minggu. Periode aktif berjalan Jumat 00:00 WIB hingga
+            Kamis 23:59 WIB.
           </p>
         </div>
 

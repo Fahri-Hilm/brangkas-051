@@ -105,7 +105,7 @@ export const CONTRIBUTION_STATUS_META: Record<
 };
 
 /**
- * Computes Monday 00:00:00.000 WIB -> Sunday 23:59:59.999 WIB in UTC Date objects.
+ * Computes Friday 00:00:00.000 WIB -> Thursday 23:59:59.999 WIB in UTC Date objects.
  * WIB is fixed at UTC+7 (Asia/Jakarta has no DST).
  */
 export function getJakartaWeekBounds(referenceDate: Date = new Date()): {
@@ -117,40 +117,41 @@ export function getJakartaWeekBounds(referenceDate: Date = new Date()): {
   const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
   const wibTime = new Date(referenceDate.getTime() + WIB_OFFSET_MS);
 
-  const dayOfWeek = wibTime.getUTCDay(); // 0 = Sun, 1 = Mon, ... 6 = Sat
-  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const dayOfWeek = wibTime.getUTCDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
+  const diffToFriday = dayOfWeek >= 5 ? 5 - dayOfWeek : -(dayOfWeek + 2);
 
-  const mondayWib = new Date(wibTime);
-  mondayWib.setUTCDate(wibTime.getUTCDate() + diffToMonday);
-  mondayWib.setUTCHours(0, 0, 0, 0);
+  const fridayWib = new Date(wibTime);
+  fridayWib.setUTCDate(wibTime.getUTCDate() + diffToFriday);
+  fridayWib.setUTCHours(0, 0, 0, 0);
 
-  const sundayWib = new Date(mondayWib);
-  sundayWib.setUTCDate(mondayWib.getUTCDate() + 6);
-  sundayWib.setUTCHours(23, 59, 59, 999);
+  const thursdayWib = new Date(fridayWib);
+  thursdayWib.setUTCDate(fridayWib.getUTCDate() + 6);
+  thursdayWib.setUTCHours(23, 59, 59, 999);
 
-  const startAt = new Date(mondayWib.getTime() - WIB_OFFSET_MS);
-  const endAt = new Date(sundayWib.getTime() - WIB_OFFSET_MS);
+  const startAt = new Date(fridayWib.getTime() - WIB_OFFSET_MS);
+  const endAt = new Date(thursdayWib.getTime() - WIB_OFFSET_MS);
 
-  // ISO week number calculation based on Thursday of the WIB week
-  const thursdayWib = new Date(mondayWib);
-  thursdayWib.setUTCDate(mondayWib.getUTCDate() + 3);
-  const isoYear = thursdayWib.getUTCFullYear();
-  const jan4 = new Date(Date.UTC(isoYear, 0, 4));
-  const jan4Day = jan4.getUTCDay() || 7;
-  const firstMonday = new Date(jan4);
-  firstMonday.setUTCDate(jan4.getUTCDate() - jan4Day + 1);
+  // Week number anchored to the first Friday of the year
+  const year = fridayWib.getUTCFullYear();
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  const jan1Day = jan1.getUTCDay(); // 0..6
+  const offsetToFirstFriday = (5 - jan1Day + 7) % 7;
+  const firstFriday = new Date(Date.UTC(year, 0, 1 + offsetToFirstFriday));
   const weekNum =
-    Math.floor((mondayWib.getTime() - firstMonday.getTime()) / (7 * 86400000)) +
-    1;
+    fridayWib < firstFriday
+      ? 1
+      : Math.floor(
+          (fridayWib.getTime() - firstFriday.getTime()) / (7 * 86400000)
+        ) + 1;
 
-  const weekKey = `${isoYear}-W${String(weekNum).padStart(2, "0")}`;
+  const weekKey = `${year}-W${String(weekNum).padStart(2, "0")}`;
 
   const fmt = (d: Date) =>
     `${String(d.getUTCDate()).padStart(2, "0")}/${String(
       d.getUTCMonth() + 1
     ).padStart(2, "0")}/${d.getUTCFullYear()}`;
 
-  const label = `${weekKey} (${fmt(mondayWib)} – ${fmt(sundayWib)} WIB)`;
+  const label = `${weekKey} (${fmt(fridayWib)} – ${fmt(thursdayWib)} WIB)`;
 
   return { weekKey, label, startAt, endAt };
 }

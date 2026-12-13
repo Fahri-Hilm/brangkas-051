@@ -307,11 +307,15 @@ async function main() {
     }
   }
 
-  // 6. Current Weekly Period (Asia/Jakarta)
+  // 6. Current Weekly Period (Asia/Jakarta, Friday 00:00 -> Thursday 23:59 WIB)
   const bounds = getJakartaWeekBounds();
   const currentPeriod = await prisma.contributionPeriod.upsert({
     where: { weekKey: bounds.weekKey },
-    update: {},
+    update: {
+      label: bounds.label,
+      startAt: bounds.startAt,
+      endAt: bounds.endAt,
+    },
     create: {
       weekKey: bounds.weekKey,
       label: bounds.label,
