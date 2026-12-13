@@ -95,8 +95,7 @@ export async function POST(req: NextRequest) {
 
     const currentPeriod = await ensureCurrentPeriod();
     const starterRank = await prisma.hoodRank.findFirst({
-      where: { minXp: { not: null } },
-      orderBy: { minXp: "asc" },
+      orderBy: { order: "asc" },
     });
 
     const member = await prisma.$transaction(async (tx) => {

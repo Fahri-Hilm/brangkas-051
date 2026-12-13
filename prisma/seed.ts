@@ -129,7 +129,7 @@ async function main() {
       create: {
         order: r.order,
         name: r.name,
-        minXp: r.order === 1 ? 0 : null,
+        minXp: null,
         badgeColor: r.badgeColor,
       },
     });
@@ -167,6 +167,16 @@ async function main() {
       key: "kevlar_rules_note",
       value: "Informasi menyusul sesuai keputusan resmi Owner.",
       description: "Official rule note for Kevlar & additional equipment",
+    },
+    {
+      key: "contribution_item_daun_kanabis",
+      value: "Daun Ganja",
+      description: "Exact inventory item credited for Daun Kanabis contributions",
+    },
+    {
+      key: "contribution_item_material",
+      value: "Material",
+      description: "Exact inventory item credited for Material contributions",
     },
     {
       key: "allow_multiple_bendahara",

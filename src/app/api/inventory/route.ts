@@ -90,8 +90,20 @@ export async function POST(req: NextRequest) {
           ? -parsed.quantity
           : parsed.quantity;
 
-      const nextQty = item.currentQuantity + delta;
-      if (nextQty < 0) {
+      const stockUpdate =
+        delta >= 0
+          ? await tx.inventoryItem.updateMany({
+              where: { id: item.id },
+              data: { currentQuantity: { increment: delta } },
+            })
+          : await tx.inventoryItem.updateMany({
+              where: {
+                id: item.id,
+                currentQuantity: { gte: -delta },
+              },
+              data: { currentQuantity: { decrement: -delta } },
+            });
+      if (stockUpdate.count === 0) {
         throw new Error("INSUFFICIENT_STOCK");
       }
 
@@ -108,10 +120,10 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      const updatedItem = await tx.inventoryItem.update({
+      const updatedItem = await tx.inventoryItem.findUniqueOrThrow({
         where: { id: item.id },
-        data: { currentQuantity: nextQty },
       });
+      const nextQty = updatedItem.currentQuantity;
 
       await recordAuditLog(
         {
@@ -120,7 +132,7 @@ export async function POST(req: NextRequest) {
           action: `INVENTORY_${parsed.txType}`,
           entityType: "InventoryItem",
           entityId: item.id,
-          previousValue: { currentQuantity: item.currentQuantity },
+          previousValue: { currentQuantity: nextQty - delta },
           newValue: { currentQuantity: nextQty, txId: invTx.id },
           reason: parsed.description,
         },

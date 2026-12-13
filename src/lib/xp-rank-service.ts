@@ -1,11 +1,14 @@
 import type { Prisma, XpTxType } from "@/generated/prisma/client";
+import { selectAutoRank } from "./data-integrity";
 import { prisma } from "./prisma";
 
 type DbClient = Prisma.TransactionClient | typeof prisma;
 
 /**
- * Evaluates a member's totalXp against configured HoodRank thresholds (minXp != null)
- * and updates their rank + RankHistory if it changed.
+ * Evaluates a member's totalXp against HoodRank thresholds and updates their
+ * rank + RankHistory if it changed. Automatic rank only runs when every rank
+ * has a valid threshold; partial configuration leaves promotion manual and
+ * can never demote a member to the only configured rank.
  */
 export async function syncMemberHoodRank(
   memberId: string,
@@ -18,15 +21,11 @@ export async function syncMemberHoodRank(
   });
   if (!member) return;
 
-  const configuredRanks = await db.hoodRank.findMany({
-    where: { minXp: { not: null } },
-    orderBy: [{ minXp: "desc" }, { order: "desc" }],
+  const ranks = await db.hoodRank.findMany({
+    orderBy: { order: "asc" },
   });
 
-  if (configuredRanks.length === 0) return;
-
-  const matched =
-    configuredRanks.find((r) => (r.minXp ?? 0) <= member.totalXp) ?? null;
+  const matched = selectAutoRank(member.totalXp, ranks);
 
   if (!matched || matched.id === member.currentRankId) return;
 

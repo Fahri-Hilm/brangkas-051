@@ -243,7 +243,8 @@ model FinancialTransaction {
   publicVisible         Boolean            @default(false)
   relatedContributionId String?            @db.Uuid
   relatedContribution   Contribution?      @relation(fields: [relatedContributionId], references: [id])
-  reversalOfId          String?            @db.Uuid
+  reversalOfId          String?            @unique @db.Uuid
+  idempotencyKey        String?            @unique
   userId                String             @db.Uuid
   user                  User               @relation(fields: [userId], references: [id])
   createdAt             DateTime           @default(now())

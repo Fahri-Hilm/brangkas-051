@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { validateRankThresholds } from "@/lib/data-integrity";
 import { syncMemberHoodRank } from "@/lib/xp-rank-service";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
@@ -39,6 +40,31 @@ export async function PATCH(req: NextRequest) {
     const previousRanks = await prisma.hoodRank.findMany({
       orderBy: { order: "asc" },
     });
+
+    const updatesById = new Map(parsed.ranks.map((rank) => [rank.id, rank]));
+    if (updatesById.size !== parsed.ranks.length) {
+      return NextResponse.json(
+        { error: "Each rank may only be updated once per request." },
+        { status: 400 }
+      );
+    }
+    if (parsed.ranks.some((rank) => !previousRanks.some((p) => p.id === rank.id))) {
+      return NextResponse.json({ error: "Rank not found" }, { status: 404 });
+    }
+
+    const mergedRanks = previousRanks.map((rank) => ({
+      ...rank,
+      minXp: updatesById.has(rank.id)
+        ? updatesById.get(rank.id)!.minXp
+        : rank.minXp,
+    }));
+    const thresholdError = validateRankThresholds(mergedRanks);
+    const thresholdsChanged = mergedRanks.some(
+      (rank, index) => rank.minXp !== previousRanks[index].minXp
+    );
+    if (thresholdError && thresholdsChanged) {
+      return NextResponse.json({ error: thresholdError }, { status: 400 });
+    }
 
     await prisma.$transaction(async (tx) => {
       for (const r of parsed.ranks) {

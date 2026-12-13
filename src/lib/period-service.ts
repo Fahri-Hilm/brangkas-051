@@ -1,23 +1,80 @@
+import { recordAuditLog } from "./audit";
+import { shouldResetStreak } from "./data-integrity";
 import { prisma } from "./prisma";
 import { getJakartaWeekBounds } from "./rules";
 
 /**
  * Idempotently ensures the current Asia/Jakarta weekly period exists
  * and all ACTIVE members have a PENDING contribution row for it.
- * Never resets XP, Hood Rank, or historical periods.
+ * Closing an expired period resets streaks that did not qualify in it.
+ * Never resets XP or Hood Rank.
  */
 export async function ensureCurrentPeriod(referenceDate: Date = new Date()) {
   const bounds = getJakartaWeekBounds(referenceDate);
 
   const period = await prisma.$transaction(async (tx) => {
-    // Close any expired prior periods
-    await tx.contributionPeriod.updateMany({
+    const expiredPeriods = await tx.contributionPeriod.findMany({
       where: {
         endAt: { lt: bounds.startAt },
         isClosed: false,
       },
-      data: { isClosed: true },
+      orderBy: { endAt: "asc" },
+      select: { id: true, weekKey: true },
     });
+
+    if (expiredPeriods.length > 0) {
+      const lateStreakSetting = await tx.systemSetting.findUnique({
+        where: { key: "late_preserves_streak" },
+      });
+      const latePreservesStreak = lateStreakSetting?.value === "true";
+
+      for (const expired of expiredPeriods) {
+        // Only the transaction that wins this conditional update may reset
+        // streaks for the period, so concurrent ensure calls cannot repeat it.
+        const claimed = await tx.contributionPeriod.updateMany({
+          where: { id: expired.id, isClosed: false },
+          data: { isClosed: true },
+        });
+        if (claimed.count === 0) continue;
+
+        const contributions = await tx.contribution.findMany({
+          where: { periodId: expired.id },
+          select: { memberId: true, status: true },
+        });
+        // Only members with an obligation row in this period are evaluated.
+        // Someone who joined after it ended must not lose a later streak.
+        const resetMemberIds = contributions
+          .filter((contribution) =>
+            shouldResetStreak(contribution.status, latePreservesStreak)
+          )
+          .map((contribution) => contribution.memberId);
+
+        if (resetMemberIds.length > 0) {
+          await tx.member.updateMany({
+            where: {
+              id: { in: resetMemberIds },
+              weeklyStreak: { not: 0 },
+            },
+            data: { weeklyStreak: 0 },
+          });
+        }
+
+        await recordAuditLog(
+          {
+            actorName: "System",
+            action: "PERIOD_CLOSED_STREAKS_EVALUATED",
+            entityType: "ContributionPeriod",
+            entityId: expired.id,
+            newValue: {
+              weekKey: expired.weekKey,
+              latePreservesStreak,
+              resetMemberIds,
+            },
+          },
+          tx
+        );
+      }
+    }
 
     const current = await tx.contributionPeriod.upsert({
       where: { weekKey: bounds.weekKey },

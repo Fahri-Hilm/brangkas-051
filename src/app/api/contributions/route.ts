@@ -119,38 +119,42 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      if (existing && (existing.status === "COMPLETE" || existing.status === "LATE")) {
-        throw new Error("Contribution for this period is already verified.");
-      }
+      const data = {
+        method: parsed.method,
+        quantity: parsed.quantity,
+        status: "REVIEW" as const,
+        isLate: parsed.isLate ?? false,
+        submittedAt: new Date(),
+        recordedById: session.userId,
+        notes: noteWithValidation,
+      };
 
-      const upserted = await tx.contribution.upsert({
-        where: {
-          memberId_periodId: {
+      let upserted;
+      if (existing) {
+        // Conditional update: a concurrent approval wins and this record
+        // request cannot overwrite a verified contribution back to REVIEW.
+        const claimed = await tx.contribution.updateMany({
+          where: {
+            id: existing.id,
+            status: { in: ["PENDING", "REVIEW"] },
+          },
+          data,
+        });
+        if (claimed.count === 0) {
+          throw new Error("Contribution for this period is already verified.");
+        }
+        upserted = await tx.contribution.findUniqueOrThrow({
+          where: { id: existing.id },
+        });
+      } else {
+        upserted = await tx.contribution.create({
+          data: {
             memberId: parsed.memberId,
             periodId: targetPeriodId,
+            ...data,
           },
-        },
-        update: {
-          method: parsed.method,
-          quantity: parsed.quantity,
-          status: "REVIEW",
-          isLate: parsed.isLate ?? false,
-          submittedAt: new Date(),
-          recordedById: session.userId,
-          notes: noteWithValidation,
-        },
-        create: {
-          memberId: parsed.memberId,
-          periodId: targetPeriodId,
-          method: parsed.method,
-          quantity: parsed.quantity,
-          status: "REVIEW",
-          isLate: parsed.isLate ?? false,
-          submittedAt: new Date(),
-          recordedById: session.userId,
-          notes: noteWithValidation,
-        },
-      });
+        });
+      }
 
       await recordAuditLog(
         {
