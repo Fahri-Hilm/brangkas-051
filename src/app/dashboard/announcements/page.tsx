@@ -2,6 +2,7 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { Megaphone, PlusCircle } from "lucide-react";
+import { TextReveal } from "@/components/SceneMotion";
 
 interface AnnouncementRow {
   id: string;
@@ -68,29 +69,29 @@ export default function DashboardAnnouncementsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
           OWNER BROADCAST
         </p>
-        <h1 className="font-display text-3xl tracking-wider uppercase flex items-center gap-2">
+        <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase flex items-center gap-2">
           <Megaphone className="h-6 w-6 text-[#E32935]" />
-          Announcements
-        </h1>
+          Pengumuman
+        </TextReveal>
       </div>
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
           {message}
         </div>
       )}
 
       <form
         onSubmit={handleCreate}
-        className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4"
+        className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
       >
         <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-[#E32935]" />
@@ -103,12 +104,12 @@ export default function DashboardAnnouncementsPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title"
-            className="sm:col-span-2 rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 min-h-[44px] text-sm"
+            className="sm:col-span-2 rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] text-sm"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] text-sm"
           >
             <option value="GENERAL">General</option>
             <option value="CONTRIBUTION">Contribution</option>
@@ -124,13 +125,13 @@ export default function DashboardAnnouncementsPage() {
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder="Announcement content..."
-          className="w-full rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 text-sm"
+          className="w-full rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 text-sm"
         />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as "PUBLISHED" | "DRAFT")}
-            className="rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] text-sm"
           >
             <option value="PUBLISHED">Publish Immediately</option>
             <option value="DRAFT">Save as Draft</option>
@@ -153,17 +154,17 @@ export default function DashboardAnnouncementsPage() {
             <div>
               <div className="flex items-center gap-2 font-mono text-[10px] uppercase">
                 <span className="text-[#E32935]">{a.category}</span>
-                <span className="text-[#999999]">• {a.status}</span>
+                <span className="text-[#9E9A97]">• {a.status}</span>
               </div>
               <h3 className="font-display text-lg mt-1">{a.title}</h3>
-              <p className="text-xs text-[#999999] mt-1">{a.content}</p>
+              <p className="text-xs text-[#9E9A97] mt-1">{a.content}</p>
             </div>
             <div className="flex gap-2 shrink-0">
               {a.status !== "PUBLISHED" && (
                 <button
                   type="button"
                   onClick={() => handleStatusChange(a.id, "PUBLISHED")}
-                  className="rounded border border-[#36B56B]/50 px-3 py-2 min-h-[40px] font-mono text-xs text-[#36B56B]"
+                  className="rounded border border-[#22C55E]/50 px-3 py-2 min-h-[40px] font-mono text-xs text-[#22C55E]"
                 >
                   Publish
                 </button>
@@ -172,7 +173,7 @@ export default function DashboardAnnouncementsPage() {
                 <button
                   type="button"
                   onClick={() => handleStatusChange(a.id, "ARCHIVED")}
-                  className="rounded border border-white/15 px-3 py-2 min-h-[40px] font-mono text-xs text-[#999999]"
+                  className="rounded border border-[#524E4C] px-3 py-2 min-h-[40px] font-mono text-xs text-[#9E9A97]"
                 >
                   Archive
                 </button>

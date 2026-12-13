@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, ArrowLeft } from "lucide-react";
 import { OfficialLogo } from "@/components/OfficialLogo";
+import { EmberCanvas } from "@/components/EmberCanvas";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,10 +39,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] hero-atmosphere grain-overlay flex flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-xl bg-[#111111] red-accent-border p-6 sm:p-8 shadow-2xl">
+    <div className="relative min-h-screen overflow-hidden bg-[#080808] text-[#F2F0EC] hero-atmosphere grain-overlay flex flex-col items-center justify-center px-4 py-10">
+      <EmberCanvas />
+      <div className="relative z-10 w-full max-w-md rounded-xl bg-[#111111]/95 red-accent-border p-6 sm:p-8 shadow-[0_24px_64px_rgba(167,25,36,0.35)] animate-fade-up">
         <div className="flex flex-col items-center text-center mb-6">
-          <OfficialLogo size="lg" className="mb-3" />
+          <OfficialLogo size="lg" withStage className="mb-4" />
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#E32935]">
             RESTRICTED ACCESS
           </p>

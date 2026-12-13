@@ -13,6 +13,12 @@ import {
   computeWeeklyRecap,
   findLowStockItems,
 } from "@/lib/treasurer-ops";
+import { OfficialLogo } from "@/components/OfficialLogo";
+import { EmberCanvas } from "@/components/EmberCanvas";
+import { SpotlightCard } from "@/components/SpotlightCard";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { PeriodCountdown } from "@/components/PeriodCountdown";
+import { Magnetic, RevealOnScroll, TextReveal } from "@/components/SceneMotion";
 
 export const dynamic = "force-dynamic";
 
@@ -132,83 +138,117 @@ export default async function DashboardOverviewPage() {
     if (t.txType === "OUTGOING") return acc - t.amount;
     return acc + t.amount;
   }, 0);
+  const compliancePct =
+    contributions.length > 0
+      ? Math.round((completed / contributions.length) * 100)
+      : 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
-            WELCOME BACK, {session?.displayName}
-          </p>
-          <h1 className="font-display text-3xl tracking-wider uppercase">
-            Command Overview
-          </h1>
+      {/* Immersive hero: official emblem stage + ember field */}
+      <section className="dash-hero relative overflow-hidden rounded-lg border border-[#A71924]/60 px-5 py-6 sm:px-7">
+        <EmberCanvas />
+        <div className="relative z-10 flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+          <OfficialLogo size="lg" withStage className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
+              SELAMAT DATANG, {session?.displayName}
+            </p>
+            <TextReveal
+              as="h1"
+              className="font-display text-3xl tracking-wider uppercase"
+            >
+              Command Overview
+            </TextReveal>
+            <p className="font-mono text-xs text-[#9E9A97] mt-1">
+              {period.label} • Compliance{" "}
+              <span className="text-[#22C55E] font-bold">
+                <AnimatedNumber value={compliancePct} suffix="%" />
+              </span>{" "}
+              ({completed}/{contributions.length} terverifikasi)
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+              <PeriodCountdown endAtIso={period.endAt.toISOString()} />
+              <Magnetic>
+                <Link
+                  href="/dashboard/contributions"
+                  className="inline-flex items-center justify-center rounded bg-[#A71924] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-[0.14em] uppercase hover:bg-[#E32935] shadow-[0_10px_28px_rgba(167,25,36,0.45)] transition-colors"
+                >
+                  Kelola Setoran
+                </Link>
+              </Magnetic>
+            </div>
+          </div>
         </div>
-        <span className="font-mono text-xs text-[#999999] bg-[#111111] border border-white/10 rounded px-3 py-1.5">
-          {period.label}
-        </span>
-      </div>
+      </section>
 
       {/* Key Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#999999]">
-            <span>Active Members</span>
-            <Users className="h-4 w-4 text-[#A71924]" />
+      <RevealOnScroll
+        staggerChildren=".dash-stat-card"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+      >
+        <SpotlightCard className="dash-stat-card p-4">
+          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#9E9A97]">
+            <span>Member Aktif</span>
+            <Users className="h-4 w-4 text-[#FF6B73]" />
           </div>
-          <p className="font-mono text-2xl font-bold mt-2">{activeMembers}</p>
-        </div>
-
-        <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#999999]">
-            <span>Completed</span>
-            <CheckCircle2 className="h-4 w-4 text-[#36B56B]" />
-          </div>
-          <p className="font-mono text-2xl font-bold text-[#36B56B] mt-2">
-            {completed}
+          <p className="font-mono text-2xl font-bold mt-2">
+            <AnimatedNumber value={activeMembers} />
           </p>
-        </div>
+        </SpotlightCard>
 
-        <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#999999]">
-            <span>Needs Review</span>
-            <AlertCircle className="h-4 w-4 text-[#E4B94D]" />
+        <SpotlightCard className="dash-stat-card p-4">
+          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#9E9A97]">
+            <span>Selesai</span>
+            <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
           </div>
-          <p className="font-mono text-2xl font-bold text-[#E4B94D] mt-2">
-            {review}
+          <p className="font-mono text-2xl font-bold text-[#22C55E] mt-2">
+            <AnimatedNumber value={completed} />
           </p>
-        </div>
+        </SpotlightCard>
 
-        <div className="rounded-lg bg-[#191919] red-accent-border p-4">
-          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#999999]">
+        <SpotlightCard className="dash-stat-card p-4">
+          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#9E9A97]">
+            <span>Perlu Review</span>
+            <AlertCircle className="h-4 w-4 text-[#F59E0B]" />
+          </div>
+          <p className="font-mono text-2xl font-bold text-[#F59E0B] mt-2">
+            <AnimatedNumber value={review} />
+          </p>
+        </SpotlightCard>
+
+        <SpotlightCard className="dash-stat-card red-accent-border p-4">
+          <div className="flex justify-between text-xs font-display tracking-wider uppercase text-[#9E9A97]">
             <span>Kas Uang IC</span>
             <DollarSign className="h-4 w-4 text-[#E32935]" />
           </div>
           <p className="font-mono text-xl sm:text-2xl font-bold mt-2 truncate">
-            {formatCurrencyIc(icBalance)}
+            $<AnimatedNumber value={icBalance} /> IC
           </p>
-        </div>
-      </div>
+        </SpotlightCard>
+      </RevealOnScroll>
 
       {/* Pending / Review Banner */}
-      <div className="rounded-lg bg-[#111111] metal-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-lg bg-[#141414] metal-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <Clock className="h-5 w-5 text-[#E4B94D] shrink-0 mt-0.5" />
+          <Clock className="h-5 w-5 text-[#F59E0B] shrink-0 mt-0.5" />
           <div>
             <h2 className="font-display text-lg tracking-wide uppercase">
-              Weekly Contribution Queue
+              Antrean Setoran Mingguan
             </h2>
-            <p className="text-xs text-[#999999] mt-0.5">
-              {review} awaiting verification • {pending} still pending this week.
+            <p className="text-xs text-[#9E9A97] mt-0.5">
+              {review} menunggu verifikasi • {pending} belum setor minggu ini.
             </p>
           </div>
         </div>
-        <Link
-          href="/dashboard/contributions"
-          className="inline-flex items-center justify-center rounded bg-[#A71924] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-[0.14em] uppercase hover:bg-[#E32935] transition-colors shrink-0"
-        >
-          Manage Contributions
-        </Link>
+        <Magnetic className="shrink-0">
+          <Link
+            href="/dashboard/contributions"
+            className="inline-flex items-center justify-center rounded bg-[#A71924] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-[0.14em] uppercase hover:bg-[#E32935] shadow-[0_10px_28px_rgba(167,25,36,0.4)] transition-colors"
+          >
+            Kelola Setoran
+          </Link>
+        </Magnetic>
       </div>
 
       {/* Treasurer reminder: who still owes this week (in-app only) */}
@@ -216,21 +256,21 @@ export default async function DashboardOverviewPage() {
         <div
           className={`rounded-lg p-5 ${
             reminderWindow
-              ? "bg-[#1A0E0E] border border-[#A71924]/70"
-              : "bg-[#111111] metal-border"
+              ? "bg-[#410005] border border-[#A71924]/70"
+              : "bg-[#141414] metal-border"
           }`}
         >
           <div className="flex items-start gap-3">
             <Clock
               className={`h-5 w-5 shrink-0 mt-0.5 ${
-                reminderWindow ? "text-[#E32935]" : "text-[#E4B94D]"
+                reminderWindow ? "text-[#E32935]" : "text-[#F59E0B]"
               }`}
             />
             <div>
               <h2 className="font-display text-lg tracking-wide uppercase">
                 Pengingat Setoran
               </h2>
-              <p className="text-xs text-[#999999] mt-0.5">
+              <p className="text-xs text-[#9E9A97] mt-0.5">
                 {reminderWindow === "OVERDUE"
                   ? `Deadline ${deadlineText} sudah lewat.`
                   : reminderWindow === "H6"
@@ -240,13 +280,13 @@ export default async function DashboardOverviewPage() {
                       : `Deadline ${deadlineText}.`}
               </p>
               {pendingNames.length > 0 && (
-                <p className="font-mono text-xs text-[#CCCCCC] mt-2">
+                <p className="font-mono text-xs text-[#D6D3D1] mt-2">
                   Belum setor ({pendingNames.length}):{" "}
                   {pendingNames.join(", ")}
                 </p>
               )}
               {reviewNames.length > 0 && (
-                <p className="font-mono text-xs text-[#E4B94D] mt-1">
+                <p className="font-mono text-xs text-[#F59E0B] mt-1">
                   Menunggu verifikasi ({reviewNames.length}):{" "}
                   {reviewNames.join(", ")}
                 </p>
@@ -258,12 +298,12 @@ export default async function DashboardOverviewPage() {
 
       {/* Weekly cash target (only when Owner set a target) */}
       {cashTarget && (
-        <div className="rounded-lg bg-[#111111] metal-border p-5">
+        <div className="rounded-lg bg-[#141414] metal-border p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h2 className="font-display text-lg tracking-wide uppercase">
               Target Kas Mingguan
             </h2>
-            <p className="font-mono text-xs text-[#999999]">
+            <p className="font-mono text-xs text-[#9E9A97]">
               {formatCurrencyIc(cashTarget.collected)} /{" "}
               {formatCurrencyIc(cashTarget.target)} • {cashTarget.percent}%
               {cashTarget.remaining > 0 &&
@@ -271,14 +311,14 @@ export default async function DashboardOverviewPage() {
             </p>
           </div>
           <div
-            className="mt-3 h-2.5 rounded bg-[#191919] border border-white/10 overflow-hidden"
+            className="mt-3 h-2.5 rounded bg-[#191919] border border-[#2E2C2B] overflow-hidden"
             role="progressbar"
             aria-valuenow={cashTarget.percent}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
-              className="h-full bg-[#36B56B]"
+              className="dash-progress-fill h-full bg-[#22C55E] shadow-[0_0_12px_rgba(34,197,94,0.55)]"
               style={{ width: `${cashTarget.percent}%` }}
             />
           </div>
@@ -287,9 +327,9 @@ export default async function DashboardOverviewPage() {
 
       {/* Low-stock alert (only when items are at/below threshold) */}
       {lowStockItems.length > 0 && (
-        <div className="rounded-lg bg-[#111111] border border-[#E4B94D]/50 p-5">
+        <div className="rounded-lg bg-[#141414] border border-[#F59E0B]/50 p-5">
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-[#E4B94D] shrink-0 mt-0.5" />
+            <AlertCircle className="h-5 w-5 text-[#F59E0B] shrink-0 mt-0.5" />
             <div>
               <h2 className="font-display text-lg tracking-wide uppercase">
                 Stok Menipis
@@ -298,7 +338,7 @@ export default async function DashboardOverviewPage() {
                 {lowStockItems.map((item) => (
                   <li
                     key={item.name}
-                    className="font-mono text-xs text-[#999999]"
+                    className="font-mono text-xs text-[#9E9A97]"
                   >
                     {item.name}: sisa{" "}
                     {item.currentQuantity.toLocaleString("id-ID")} {item.unit}{" "}
@@ -313,16 +353,16 @@ export default async function DashboardOverviewPage() {
 
       {/* Previous period recap (in-app only) */}
       {previousPeriod && previousRecap && (
-        <div className="rounded-lg bg-[#111111] metal-border p-5">
+        <div className="rounded-lg bg-[#141414] metal-border p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h2 className="font-display text-lg tracking-wide uppercase">
               Rekap Periode Sebelumnya
             </h2>
-            <span className="font-mono text-xs text-[#999999]">
+            <span className="font-mono text-xs text-[#9E9A97]">
               {previousPeriod.label}
             </span>
           </div>
-          <p className="font-mono text-xs text-[#CCCCCC] mt-2">
+          <p className="font-mono text-xs text-[#D6D3D1] mt-2">
             Compliance {previousRecap.compliancePercent}% (
             {previousRecap.verified}/{previousRecap.obligated} terverifikasi)
             {" • "}
@@ -335,12 +375,12 @@ export default async function DashboardOverviewPage() {
             {OFFICIAL_CONTRIBUTION_RULES.UANG_IC.label}{" "}
             {formatCurrencyIc(previousRecap.totalsByMethod.UANG_IC)}
           </p>
-          <p className="font-mono text-xs text-[#999999] mt-1">
+          <p className="font-mono text-xs text-[#9E9A97] mt-1">
             Belum setor {previousRecap.pendingCount} • menunggu verifikasi{" "}
             {previousRecap.reviewCount}
           </p>
           {previousRecap.topStreaks.length > 0 && (
-            <p className="font-mono text-xs text-[#999999] mt-1">
+            <p className="font-mono text-xs text-[#9E9A97] mt-1">
               Top streak:{" "}
               {previousRecap.topStreaks
                 .map((t) => `${t.name} (${t.streak} minggu)`)
@@ -352,27 +392,30 @@ export default async function DashboardOverviewPage() {
 
       {/* Inventory + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-lg bg-[#111111] metal-border p-5">
+        <div className="rounded-lg bg-[#141414] metal-border p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-lg tracking-wider uppercase">
-              Inventory Snapshot
+              Snapshot Inventory
             </h2>
             <Link
               href="/dashboard/inventory"
-              className="font-mono text-xs text-[#E32935] hover:underline"
+              className="font-mono text-xs text-[#FF6B73] hover:underline"
             >
-              MANAGE →
+              KELOLA →
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {items.map((i) => (
-              <div key={i.id} className="rounded bg-[#191919] p-3 metal-border">
-                <p className="font-mono text-[10px] text-[#999999] uppercase">
+              <div
+                key={i.id}
+                className="dash-glow-card rounded bg-[#191919] p-3 metal-border"
+              >
+                <p className="font-mono text-[10px] text-[#9E9A97] uppercase">
                   {i.name}
                 </p>
                 <p className="font-mono text-xl font-bold mt-1">
-                  {i.currentQuantity.toLocaleString("id-ID")}{" "}
-                  <span className="text-xs font-normal text-[#999999]">
+                  <AnimatedNumber value={i.currentQuantity} />{" "}
+                  <span className="text-xs font-normal text-[#9E9A97]">
                     {i.unit}
                   </span>
                 </p>
@@ -381,24 +424,24 @@ export default async function DashboardOverviewPage() {
           </div>
         </div>
 
-        <div className="rounded-lg bg-[#111111] metal-border p-5">
+        <div className="rounded-lg bg-[#141414] metal-border p-5">
           <h2 className="font-display text-lg tracking-wider uppercase mb-4">
-            Recent System Activity
+            Aktivitas Sistem Terbaru
           </h2>
-          <div className="space-y-2">
+          <RevealOnScroll staggerChildren=".dash-activity-row" className="space-y-2">
             {recentAudits.length === 0 ? (
-              <p className="text-xs text-[#666666]">No activity logged yet.</p>
+              <p className="text-xs text-[#9E9A97]">Belum ada aktivitas tercatat.</p>
             ) : (
               recentAudits.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center justify-between gap-2 rounded bg-[#191919] px-3.5 py-2.5 text-xs font-mono"
+                  className="dash-activity-row flex items-center justify-between gap-2 rounded bg-[#191919] px-3.5 py-2.5 text-xs font-mono"
                 >
                   <div className="min-w-0 truncate">
-                    <span className="text-[#E32935]">{log.action}</span>{" "}
-                    <span className="text-[#999999]">by {log.actorName}</span>
+                    <span className="text-[#FF6B73]">{log.action}</span>{" "}
+                    <span className="text-[#9E9A97]">by {log.actorName}</span>
                   </div>
-                  <span className="text-[#666666] shrink-0">
+                  <span className="text-[#9E9A97] shrink-0">
                     {new Date(log.createdAt).toLocaleTimeString("id-ID", {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -407,7 +450,7 @@ export default async function DashboardOverviewPage() {
                 </div>
               ))
             )}
-          </div>
+          </RevealOnScroll>
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { Award, Zap } from "lucide-react";
+import { TextReveal } from "@/components/SceneMotion";
 
 interface RankRow {
   id: string;
@@ -103,21 +104,21 @@ export default function DashboardXpRanksPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
           PROGRESSION SYSTEM
         </p>
-        <h1 className="font-display text-3xl tracking-wider uppercase">
-          XP &amp; Hood Rank Configuration
-        </h1>
+        <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase">
+          Konfigurasi XP &amp; Rank
+        </TextReveal>
       </div>
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
           {message}
         </div>
       )}
@@ -125,15 +126,15 @@ export default function DashboardXpRanksPage() {
       {/* Hood Rank Thresholds */}
       <form
         onSubmit={handleSaveRanks}
-        className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4"
+        className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl tracking-wider uppercase flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#E4B94D]" />
+            <Award className="h-5 w-5 text-[#F59E0B]" />
             Hood Rank Thresholds (XP)
           </h2>
           {!isOwner && (
-            <span className="font-mono text-[10px] text-[#999999]">
+            <span className="font-mono text-[10px] text-[#9E9A97]">
               OWNER ONLY TO EDIT
             </span>
           )}
@@ -149,7 +150,7 @@ export default function DashboardXpRanksPage() {
                 {r.order}. {r.name}
               </span>
               <div className="flex items-center gap-3">
-                <label className="font-mono text-xs text-[#999999]">
+                <label className="font-mono text-xs text-[#9E9A97]">
                   Min XP:
                 </label>
                 <input
@@ -166,7 +167,7 @@ export default function DashboardXpRanksPage() {
                       )
                     );
                   }}
-                  className="w-32 rounded bg-[#111111] border border-white/15 px-3 py-2 min-h-[40px] font-mono text-sm disabled:opacity-60"
+                  className="w-32 rounded bg-[#141414] border border-[#524E4C] px-3 py-2 min-h-[40px] font-mono text-sm disabled:opacity-60"
                 />
               </div>
             </div>
@@ -189,7 +190,7 @@ export default function DashboardXpRanksPage() {
       {isOwner && (
         <form
           onSubmit={handleAdjustXp}
-          className="rounded-lg bg-[#111111] metal-border p-5 space-y-4"
+          className="rounded-lg bg-[#141414] metal-border p-5 space-y-4"
         >
           <h2 className="font-display text-xl tracking-wider uppercase flex items-center gap-2">
             <Zap className="h-5 w-5 text-[#E32935]" />
@@ -199,7 +200,7 @@ export default function DashboardXpRanksPage() {
             <select
               value={memberId}
               onChange={(e) => setMemberId(e.target.value)}
-              className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             >
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -213,7 +214,7 @@ export default function DashboardXpRanksPage() {
               value={xpAmount}
               onChange={(e) => setXpAmount(e.target.value)}
               placeholder="XP Delta (+ / -)"
-              className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] font-mono text-sm"
+              className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] font-mono text-sm"
             />
             <input
               type="text"
@@ -221,7 +222,7 @@ export default function DashboardXpRanksPage() {
               value={xpReason}
               onChange={(e) => setXpReason(e.target.value)}
               placeholder="Required reason for audit log"
-              className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             />
           </div>
           <div className="flex justify-end">

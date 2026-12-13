@@ -79,28 +79,28 @@ export const CONTRIBUTION_STATUS_META: Record<
 > = {
   COMPLETE: {
     label: "COMPLETE",
-    colorClass: "bg-[#36B56B]/15 text-[#36B56B] border-[#36B56B]/40",
-    hex: "#36B56B",
+    colorClass: "bg-[#0F291A] text-[#86EFAC] border-[#22C55E]/40",
+    hex: "#22C55E",
   },
   PENDING: {
     label: "PENDING",
-    colorClass: "bg-[#D94B4B]/15 text-[#D94B4B] border-[#D94B4B]/40",
-    hex: "#D94B4B",
+    colorClass: "bg-[#242322] text-[#D6D3D1] border-[#9E9A97]/40",
+    hex: "#9E9A97",
   },
   REVIEW: {
     label: "REVIEW",
-    colorClass: "bg-[#E4B94D]/15 text-[#E4B94D] border-[#E4B94D]/40",
-    hex: "#E4B94D",
+    colorClass: "bg-[#2B1D08] text-[#FDE68A] border-[#F59E0B]/40",
+    hex: "#F59E0B",
   },
   LATE: {
     label: "LATE",
-    colorClass: "bg-orange-500/15 text-orange-400 border-orange-500/40",
+    colorClass: "bg-[#2D1608] text-[#FDBA74] border-[#F97316]/40",
     hex: "#F97316",
   },
   INACTIVE: {
     label: "INACTIVE",
-    colorClass: "bg-[#666666]/20 text-[#999999] border-[#666666]/40",
-    hex: "#666666",
+    colorClass: "bg-[#242322] text-[#9E9A97] border-[#524E4C]/60",
+    hex: "#524E4C",
   },
 };
 

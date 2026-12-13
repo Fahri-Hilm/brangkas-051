@@ -2,6 +2,7 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { Check, X, PlusCircle } from "lucide-react";
+import { TextReveal } from "@/components/SceneMotion";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
@@ -207,17 +208,17 @@ export default function DashboardContributionsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
             WEEKLY SETORAN
           </p>
-          <h1 className="font-display text-3xl tracking-wider uppercase">
-            Contribution Management
-          </h1>
+          <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase">
+            Manajemen Setoran
+          </TextReveal>
         </div>
         <select
           value={periodId}
           onChange={(e) => setPeriodId(e.target.value)}
-          className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs"
+          className="rounded bg-[#141414] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] font-mono text-xs"
         >
           {periods.map((p) => (
             <option key={p.id} value={p.id}>
@@ -228,12 +229,12 @@ export default function DashboardContributionsPage() {
       </div>
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
           {message}
         </div>
       )}
@@ -241,7 +242,7 @@ export default function DashboardContributionsPage() {
       {/* Record Contribution Form */}
       <form
         onSubmit={handleRecord}
-        className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4"
+        className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
       >
         <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-[#E32935]" />
@@ -249,14 +250,14 @@ export default function DashboardContributionsPage() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Member
             </label>
             <select
               value={memberId}
               onChange={(e) => setMemberId(e.target.value)}
               required
-              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             >
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -266,7 +267,7 @@ export default function DashboardContributionsPage() {
             </select>
           </div>
           <div>
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Method
             </label>
             <select
@@ -278,7 +279,7 @@ export default function DashboardContributionsPage() {
                 if (val === "MATERIAL") setQuantity("200");
                 if (val === "UANG_IC") setQuantity("25000");
               }}
-              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             >
               <option value="DAUN_KANABIS">Daun Kanabis (100–150)</option>
               <option value="MATERIAL">Material (200–250)</option>
@@ -286,7 +287,7 @@ export default function DashboardContributionsPage() {
             </select>
           </div>
           <div>
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Quantity
             </label>
             <input
@@ -294,11 +295,11 @@ export default function DashboardContributionsPage() {
               required
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] font-mono text-sm"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] font-mono text-sm"
             />
           </div>
           <div>
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Notes (optional)
             </label>
             <input
@@ -306,11 +307,11 @@ export default function DashboardContributionsPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="IC note"
-              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Link Bukti (https, optional)
             </label>
             <input
@@ -319,11 +320,11 @@ export default function DashboardContributionsPage() {
               onChange={(e) => setProofUrl(e.target.value)}
               placeholder="https://… (screenshot setoran)"
               maxLength={500}
-              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Upload Bukti Gambar (optional, otomatis dikompres, maks 1 MB)
             </label>
             <input
@@ -339,10 +340,10 @@ export default function DashboardContributionsPage() {
                     : ""
                 );
               }}
-              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm file:mr-3 file:rounded file:border-0 file:bg-[#A71924] file:px-3 file:py-1.5 file:font-mono file:text-xs file:text-white"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm file:mr-3 file:rounded file:border-0 file:bg-[#A71924] file:px-3 file:py-1.5 file:font-mono file:text-xs file:text-white"
             />
             {proofInfo && (
-              <p className="font-mono text-xs text-[#999999] mt-1">{proofInfo}</p>
+              <p className="font-mono text-xs text-[#9E9A97] mt-1">{proofInfo}</p>
             )}
           </div>
         </div>
@@ -374,19 +375,19 @@ export default function DashboardContributionsPage() {
                   </span>
                   <StatusBadge status={r.status} />
                 </div>
-                <p className="font-mono text-xs text-[#999999] mt-1">
+                <p className="font-mono text-xs text-[#9E9A97] mt-1">
                   {r.method ? r.method.replace("_", " ") : "No method"} •{" "}
                   {r.quantity > 0 ? r.quantity.toLocaleString("id-ID") : "0"}
                 </p>
                 {r.notes && (
-                  <p className="text-xs text-[#E4B94D] mt-1">{r.notes}</p>
+                  <p className="text-xs text-[#F59E0B] mt-1">{r.notes}</p>
                 )}
                 {r.status === "REVIEW" && r.hasProof && (
                   <a
                     href={`/api/contributions/${r.id}/proof`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block font-mono text-xs text-[#36B56B] hover:underline mt-1 mr-3"
+                    className="inline-block font-mono text-xs text-[#22C55E] hover:underline mt-1 mr-3"
                   >
                     Lihat Bukti ↗
                   </a>
@@ -408,7 +409,7 @@ export default function DashboardContributionsPage() {
                   <button
                     type="button"
                     onClick={() => handleVerify(r.id, "APPROVE")}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#36B56B]/20 border border-[#36B56B]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#36B56B] hover:bg-[#36B56B] hover:text-black"
+                    className="inline-flex items-center gap-1.5 rounded bg-[#22C55E]/20 border border-[#22C55E]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#22C55E] hover:bg-[#22C55E] hover:text-black"
                   >
                     <Check className="h-4 w-4" />
                     Verify &amp; Grant XP
@@ -416,7 +417,7 @@ export default function DashboardContributionsPage() {
                   <button
                     type="button"
                     onClick={() => handleVerify(r.id, "REJECT")}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#D94B4B]/20 border border-[#D94B4B]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#D94B4B] hover:bg-[#D94B4B] hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded bg-[#FF6B73]/20 border border-[#FF6B73]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#FF6B73] hover:bg-[#A71924] hover:text-[#F2EFE9]"
                   >
                     <X className="h-4 w-4" />
                     Reject

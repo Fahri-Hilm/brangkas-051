@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Download, Printer } from "lucide-react";
+import { Magnetic, TextReveal } from "@/components/SceneMotion";
 import { ReportsCharts } from "@/components/ReportsCharts";
 
 const EXPORT_TYPES = [
@@ -32,21 +33,23 @@ export default function DashboardReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
             ANALYTICS &amp; EXPORTS
           </p>
-          <h1 className="font-display text-3xl tracking-wider uppercase">
-            Reports &amp; CSV Export
-          </h1>
+          <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase">
+            Laporan &amp; Rekonsiliasi
+          </TextReveal>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center justify-center gap-2 rounded border border-white/15 bg-[#191919] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase hover:border-[#A71924]"
-        >
-          <Printer className="h-4 w-4" />
-          Print Report
-        </button>
+        <Magnetic>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-2 rounded border border-[#524E4C] bg-[#191919] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase hover:border-[#A71924]"
+          >
+            <Printer className="h-4 w-4" />
+            Print Report
+          </button>
+        </Magnetic>
       </div>
 
       <ReportsCharts />
@@ -55,13 +58,13 @@ export default function DashboardReportsPage() {
         {EXPORT_TYPES.map((item) => (
           <div
             key={item.type}
-            className="rounded-lg bg-[#191919] metal-border p-5 flex flex-col justify-between gap-4"
+            className="dash-glow-card rounded-lg bg-[#191919] metal-border p-5 flex flex-col justify-between gap-4"
           >
             <div>
               <h2 className="font-display text-xl tracking-wide uppercase">
                 {item.title}
               </h2>
-              <p className="text-xs text-[#999999] mt-1">{item.desc}</p>
+              <p className="text-xs text-[#9E9A97] mt-1">{item.desc}</p>
             </div>
             <a
               href={`/api/reports/export?type=${item.type}`}

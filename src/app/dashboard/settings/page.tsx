@@ -2,6 +2,7 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { Settings, UserPlus } from "lucide-react";
+import { TextReveal } from "@/components/SceneMotion";
 
 interface SettingRow {
   id: string;
@@ -82,28 +83,28 @@ export default function DashboardSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
           OWNER CONFIGURATION
         </p>
-        <h1 className="font-display text-3xl tracking-wider uppercase flex items-center gap-2">
+        <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase flex items-center gap-2">
           <Settings className="h-6 w-6 text-[#E32935]" />
-          System Settings &amp; Accounts
-        </h1>
+          Pengaturan Brangkas
+        </TextReveal>
       </div>
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
           {message}
         </div>
       )}
 
       {/* Configurable Rules */}
-      <section className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4">
+      <section className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4">
         <h2 className="font-display text-xl tracking-wider uppercase">
           Policy &amp; System Parameters
         </h2>
@@ -114,11 +115,11 @@ export default function DashboardSettingsPage() {
               className="rounded bg-[#191919] p-4 metal-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div>
-                <p className="font-mono text-xs font-bold text-[#F2F0EC]">
+                <p className="font-mono text-xs font-bold text-[#F2EFE9]">
                   {s.key}
                 </p>
                 {s.description && (
-                  <p className="text-xs text-[#999999] mt-0.5">{s.description}</p>
+                  <p className="text-xs text-[#9E9A97] mt-0.5">{s.description}</p>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -133,7 +134,7 @@ export default function DashboardSettingsPage() {
                       )
                     );
                   }}
-                  className="w-full sm:w-56 rounded bg-[#111111] border border-white/15 px-3 py-2 min-h-[40px] font-mono text-xs"
+                  className="w-full sm:w-56 rounded bg-[#141414] border border-[#524E4C] px-3 py-2 min-h-[40px] font-mono text-xs"
                 />
                 <button
                   type="button"
@@ -149,7 +150,7 @@ export default function DashboardSettingsPage() {
       </section>
 
       {/* Bendahara / Admin Account Management */}
-      <section className="rounded-lg bg-[#111111] metal-border p-5 space-y-4">
+      <section className="rounded-lg bg-[#141414] metal-border p-5 space-y-4">
         <h2 className="font-display text-xl tracking-wider uppercase flex items-center gap-2">
           <UserPlus className="h-5 w-5 text-[#E32935]" />
           Bendahara &amp; Owner Accounts
@@ -162,7 +163,7 @@ export default function DashboardSettingsPage() {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="Username"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           />
           <input
             type="text"
@@ -170,7 +171,7 @@ export default function DashboardSettingsPage() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Display Name"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           />
           <input
             type="password"
@@ -179,13 +180,13 @@ export default function DashboardSettingsPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password (min 8 chars)"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           />
           <div className="flex gap-2">
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as "BENDAHARA" | "OWNER")}
-              className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+              className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             >
               <option value="BENDAHARA">BENDAHARA</option>
               <option value="OWNER">OWNER</option>
@@ -206,7 +207,7 @@ export default function DashboardSettingsPage() {
               className="flex items-center justify-between rounded bg-[#191919] px-4 py-3 metal-border text-xs font-mono"
             >
               <span>
-                <strong className="text-[#F2F0EC]">{u.displayName}</strong> (@
+                <strong className="text-[#F2EFE9]">{u.displayName}</strong> (@
                 {u.username})
               </span>
               <span className="text-[#E32935]">{u.role.name}</span>

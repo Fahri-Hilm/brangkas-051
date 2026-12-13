@@ -2,6 +2,9 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { Package, PlusCircle } from "lucide-react";
+import { RevealOnScroll, TextReveal } from "@/components/SceneMotion";
+import { SpotlightCard } from "@/components/SpotlightCard";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 interface InvItem {
   id: string;
@@ -75,44 +78,47 @@ export default function DashboardInventoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
           BRANGKAS STOCK
         </p>
-        <h1 className="font-display text-3xl tracking-wider uppercase">
-          Inventory Management
-        </h1>
+        <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase">
+          Inventory Brangkas
+        </TextReveal>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <RevealOnScroll
+        staggerChildren=".dash-stock-card"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+      >
         {items.map((item) => (
-          <div key={item.id} className="rounded-lg bg-[#191919] metal-border p-4">
-            <div className="flex items-center justify-between text-[#999999]">
+          <SpotlightCard key={item.id} className="dash-stock-card p-4">
+            <div className="flex items-center justify-between text-[#9E9A97]">
               <span className="font-mono text-[10px] uppercase">{item.category}</span>
-              <Package className="h-4 w-4 text-[#A71924]" />
+              <Package className="h-4 w-4 text-[#FF6B73]" />
             </div>
             <p className="font-display text-lg mt-1">{item.name}</p>
             <p className="font-mono text-2xl font-bold mt-1">
-              {item.currentQuantity.toLocaleString("id-ID")}{" "}
-              <span className="text-xs font-normal text-[#999999]">{item.unit}</span>
+              <AnimatedNumber value={item.currentQuantity} />{" "}
+              <span className="text-xs font-normal text-[#9E9A97]">{item.unit}</span>
             </p>
-          </div>
+          </SpotlightCard>
         ))}
-      </div>
+      </RevealOnScroll>
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
           {message}
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4"
+        className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
       >
         <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-[#E32935]" />
@@ -122,7 +128,7 @@ export default function DashboardInventoryPage() {
           <select
             value={itemId}
             onChange={(e) => setItemId(e.target.value)}
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           >
             {items.map((i) => (
               <option key={i.id} value={i.id}>
@@ -133,7 +139,7 @@ export default function DashboardInventoryPage() {
           <select
             value={txType}
             onChange={(e) => setTxType(e.target.value as "IN" | "OUT" | "ADJUSTMENT")}
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           >
             <option value="IN">IN (Barang Masuk)</option>
             <option value="OUT">OUT (Barang Keluar)</option>
@@ -145,7 +151,7 @@ export default function DashboardInventoryPage() {
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             placeholder="Quantity"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] font-mono text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] font-mono text-sm"
           />
           <input
             type="text"
@@ -153,7 +159,7 @@ export default function DashboardInventoryPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Reason / Description"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           />
         </div>
         <div className="flex justify-end">
@@ -166,7 +172,7 @@ export default function DashboardInventoryPage() {
         </div>
       </form>
 
-      <div className="rounded-lg bg-[#111111] metal-border p-5 space-y-2.5">
+      <div className="rounded-lg bg-[#141414] metal-border p-5 space-y-2.5">
         <h2 className="font-display text-lg tracking-wider uppercase mb-2">
           Recent Stock Ledger
         </h2>
@@ -179,20 +185,20 @@ export default function DashboardInventoryPage() {
               <span
                 className={
                   t.txType === "IN"
-                    ? "text-[#36B56B]"
+                    ? "text-[#22C55E]"
                     : t.txType === "OUT"
-                    ? "text-[#D94B4B]"
-                    : "text-[#E4B94D]"
+                    ? "text-[#FF6B73]"
+                    : "text-[#F59E0B]"
                 }
               >
                 [{t.txType}]
               </span>{" "}
-              <strong className="text-[#F2F0EC]">
+              <strong className="text-[#F2EFE9]">
                 {t.item.name} ({t.quantity} {t.item.unit})
               </strong>{" "}
-              — <span className="text-[#999999]">{t.description}</span>
+              — <span className="text-[#9E9A97]">{t.description}</span>
             </div>
-            <span className="text-[#666666]">
+            <span className="text-[#9E9A97]">
               {t.user?.displayName} • {new Date(t.createdAt).toLocaleString("id-ID")}
             </span>
           </div>

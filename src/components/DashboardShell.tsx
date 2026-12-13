@@ -20,7 +20,9 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { RoleName } from "@/generated/prisma/client";
+import { AnimatePresence, motion } from "motion/react";
 import { OfficialLogo } from "./OfficialLogo";
+import { EmberCanvas } from "./EmberCanvas";
 
 interface NavItem {
   href: string;
@@ -31,15 +33,15 @@ interface NavItem {
 
 const PRIVATE_NAV: NavItem[] = [
   { href: "/dashboard", label: "OVERVIEW", icon: LayoutDashboard },
-  { href: "/dashboard/members", label: "MEMBERS", icon: Users },
-  { href: "/dashboard/contributions", label: "CONTRIBUTIONS", icon: CheckSquare },
+  { href: "/dashboard/members", label: "MEMBER", icon: Users },
+  { href: "/dashboard/contributions", label: "SETORAN", icon: CheckSquare },
   { href: "/dashboard/inventory", label: "INVENTORY", icon: Package },
-  { href: "/dashboard/transactions", label: "TRANSACTIONS", icon: DollarSign },
+  { href: "/dashboard/transactions", label: "TRANSAKSI", icon: DollarSign },
   { href: "/dashboard/xp-ranks", label: "XP & RANK", icon: Award },
-  { href: "/dashboard/reports", label: "REPORTS", icon: FileBarChart },
-  { href: "/dashboard/announcements", label: "ANNOUNCEMENTS", icon: Megaphone, ownerOnly: true },
+  { href: "/dashboard/reports", label: "LAPORAN", icon: FileBarChart },
+  { href: "/dashboard/announcements", label: "PENGUMUMAN", icon: Megaphone, ownerOnly: true },
   { href: "/dashboard/audit-logs", label: "AUDIT LOG", icon: ScrollText, ownerOnly: true },
-  { href: "/dashboard/settings", label: "SETTINGS", icon: Settings, ownerOnly: true },
+  { href: "/dashboard/settings", label: "PENGATURAN", icon: Settings, ownerOnly: true },
 ];
 
 export function DashboardShell({
@@ -64,16 +66,23 @@ export function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] flex flex-col lg:flex-row">
+    <div className="dashboard relative min-h-screen flex flex-col lg:flex-row">
+      {/* Immersive ember field behind content (previous animation system) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 lg:left-60 z-0 opacity-60"
+      >
+        <EmberCanvas />
+      </div>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/10 bg-[#111111]">
-        <div className="flex items-center gap-3 px-5 h-16 border-b border-white/10">
-          <OfficialLogo size="sm" />
-          <div className="min-w-0">
-            <p className="font-display text-sm tracking-[0.14em] uppercase truncate">
+      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 z-20 border-r border-[#2E2C2B] bg-[#141414]/95">
+        <div className="relative flex flex-col items-center gap-2 px-5 pt-7 pb-5 border-b border-[#2E2C2B] overflow-visible">
+          <OfficialLogo size="md" withStage />
+          <div className="text-center min-w-0">
+            <p className="font-display text-base tracking-[0.18em] uppercase truncate">
               BRANGKAS 051
             </p>
-            <p className="font-mono text-[10px] text-[#E32935] uppercase">
+            <p className="font-mono text-[10px] text-[#FF6B73] uppercase tracking-[0.2em]">
               {user.role} PORTAL
             </p>
           </div>
@@ -91,32 +100,40 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded px-3 py-2.5 min-h-[40px] text-xs font-display tracking-[0.14em] transition-colors ${
+                className={`relative flex items-center gap-3 rounded px-3 py-2.5 min-h-[40px] text-xs font-display tracking-[0.14em] transition-colors ${
                   active
-                    ? "bg-[#A71924]/25 text-[#F2F0EC] border border-[#A71924]/60"
-                    : "text-[#A8A5A0] hover:bg-white/5 hover:text-[#F2F0EC]"
+                    ? "text-[#F2EFE9]"
+                    : "text-[#9E9A97] hover:bg-[#222222] hover:text-[#F2EFE9]"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="dash-nav-active"
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded bg-[#410005] border border-[#A71924] border-l-4 border-l-[#E32935] shadow-[0_0_18px_rgba(227,41,53,0.35)]"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <Icon className="relative z-10 h-4 w-4 shrink-0" />
+                <span className="relative z-10">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-4 space-y-2.5">
-          <div className="rounded bg-[#191919] px-3 py-2">
-            <p className="text-xs font-medium text-[#F2F0EC] truncate">
+        <div className="border-t border-[#2E2C2B] p-4 space-y-2.5">
+          <div className="dash-glow-card rounded bg-[#191919] px-3 py-2">
+            <p className="text-xs font-medium text-[#F2EFE9] truncate">
               {user.displayName}
             </p>
-            <p className="font-mono text-[10px] text-[#999999]">
+            <p className="font-mono text-[10px] text-[#9E9A97]">
               @{user.username} • {user.role}
             </p>
           </div>
           <div className="flex gap-2">
             <Link
               href="/"
-              className="flex-1 flex items-center justify-center gap-1.5 rounded border border-white/15 bg-[#191919] py-2 font-mono text-[11px] text-[#999999] hover:text-[#F2F0EC]"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded border border-[#524E4C] bg-[#191919] py-2 font-mono text-[11px] text-[#9E9A97] hover:text-[#F2EFE9]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               Public
@@ -124,7 +141,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={handleLogout}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded border border-[#A71924]/50 bg-[#A71924]/15 py-2 font-mono text-[11px] text-[#F2F0EC] hover:bg-[#A71924]"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded border border-[#A71924]/50 bg-[#A71924]/15 py-2 font-mono text-[11px] text-[#F2EFE9] hover:bg-[#A71924]"
             >
               <LogOut className="h-3.5 w-3.5" />
               Logout
@@ -134,29 +151,38 @@ export function DashboardShell({
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="lg:hidden sticky top-0 z-40 flex h-16 items-center justify-between border-b border-white/10 bg-[#111111]/95 backdrop-blur-md px-4">
-        <div className="flex items-center gap-2.5">
-          <OfficialLogo size="sm" />
+      <header className="lg:hidden sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#2E2C2B] bg-[#141414]/95 px-5">
+        <div className="flex items-center gap-3">
+          <OfficialLogo size="sm" withStage className="shrink-0" />
           <div>
             <p className="font-display text-sm tracking-[0.14em] uppercase">
-              051 ADMIN
+              BRANGKAS 051
             </p>
-            <p className="font-mono text-[10px] text-[#E32935]">{user.role}</p>
+            <p className="font-mono text-[10px] text-[#FF6B73]">{user.role}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="inline-flex items-center justify-center rounded border border-white/15 bg-[#191919] p-2.5 min-h-[44px] min-w-[44px]"
-          aria-label="Toggle dashboard menu"
+          className="inline-flex items-center justify-center rounded border border-[#524E4C] bg-[#191919] p-2.5 min-h-[44px] min-w-[44px]"
+          aria-label="Buka/tutup menu dashboard"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </header>
 
       {/* Mobile Drawer */}
+      <AnimatePresence initial={false}>
       {mobileOpen && (
-        <div className="lg:hidden border-b border-white/10 bg-[#111111] px-4 py-4 space-y-1.5">
+        <motion.div
+          key="mobile-drawer"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="lg:hidden relative z-30 overflow-hidden border-b border-[#2E2C2B] bg-[#141414]/95 px-4 py-4 space-y-1.5"
+        >
           {visibleNav.map((item) => {
             const Icon = item.icon;
             const active =
@@ -170,8 +196,8 @@ export function DashboardShell({
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded px-3.5 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] ${
                   active
-                    ? "bg-[#A71924]/20 text-[#F2F0EC] border border-[#A71924]/50"
-                    : "text-[#999999] hover:bg-[#191919]"
+                    ? "bg-[#410005] text-[#F2EFE9] border border-[#A71924] border-l-4 border-l-[#E32935]"
+                    : "text-[#9E9A97] hover:bg-[#191919]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -183,7 +209,7 @@ export function DashboardShell({
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded border border-white/15 bg-[#191919] py-3 min-h-[44px] font-mono text-xs"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded border border-[#524E4C] bg-[#191919] py-3 min-h-[44px] font-mono text-xs"
             >
               <ExternalLink className="h-4 w-4" />
               Public
@@ -197,12 +223,13 @@ export function DashboardShell({
               Logout
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Main Content */}
-      <main className="flex-1 lg:pl-64 min-w-0">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+      <main className="relative z-10 flex-1 lg:pl-60 min-w-0">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
       </main>

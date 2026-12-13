@@ -164,3 +164,180 @@ body {
     opacity: 1 !important;
   }
 }
+
+/* ============================================================
+   Dashboard design system — DESIGN.md (Google Stitch export)
+   Scoped to .dashboard so public pages keep their own styling.
+   ============================================================ */
+.dashboard {
+  --dash-surface: #0d0d0d;
+  --dash-panel-low: #141414;
+  --dash-panel: #191919;
+  --dash-panel-high: #222222;
+  --dash-on-surface: #f2efe9;
+  --dash-on-variant: #9e9a97;
+  --dash-primary: #a71924;
+  --dash-primary-container: #410005;
+  --dash-blood-bright: #e32935;
+  --dash-blood-text: #ff6b73;
+  --dash-outline: #524e4c;
+  --dash-outline-variant: #2e2c2b;
+  --dash-complete: #22c55e;
+  --dash-review: #f59e0b;
+  --dash-late: #f97316;
+  --dash-pending: #9e9a97;
+
+  background-color: var(--dash-surface);
+  /* Subtle 45deg metal pinstripe over the canvas */
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(242, 239, 233, 0.016) 0,
+    rgba(242, 239, 233, 0.016) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+  color: var(--dash-on-surface);
+  font-family: var(--font-commissioner), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Typography roles from DESIGN.md */
+.dashboard .font-display {
+  font-family: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+.dashboard .font-mono {
+  font-family: var(--font-fira), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard h1 {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .dashboard h1 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+}
+
+/* Mechanical 120ms state changes */
+.dashboard a,
+.dashboard button,
+.dashboard input,
+.dashboard select,
+.dashboard textarea,
+.dashboard tbody tr {
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+/* Dark form controls (utilities on elements still win where set) */
+.dashboard input,
+.dashboard select,
+.dashboard textarea {
+  background-color: var(--dash-panel-low);
+  border: 1px solid var(--dash-outline-variant);
+  border-radius: 4px;
+  color: var(--dash-on-surface);
+}
+.dashboard input::placeholder,
+.dashboard textarea::placeholder {
+  color: var(--dash-on-variant);
+}
+.dashboard input:focus,
+.dashboard select:focus,
+.dashboard textarea:focus {
+  border-color: var(--dash-blood-bright);
+}
+.dashboard label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Ledger tables: 1px borders, tonal hover, mono numerals */
+.dashboard table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.dashboard thead th {
+  font-family: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 12px;
+  color: var(--dash-on-variant);
+  border-bottom: 1px solid var(--dash-outline-variant);
+  text-align: left;
+}
+.dashboard tbody td {
+  border-bottom: 1px solid var(--dash-outline-variant);
+}
+.dashboard tbody tr:hover {
+  background-color: var(--dash-panel-high);
+}
+
+/* Immersive layer: previous logo/animation system, full strength.
+   Wow comes from emblem stage, embers, glow and motion — same tokens. */
+.dashboard .dash-hero {
+  background:
+    radial-gradient(circle at 18% 30%, rgba(227, 41, 53, 0.28) 0%, rgba(167, 25, 36, 0.12) 42%, transparent 68%),
+    linear-gradient(135deg, #191919 0%, #141414 55%, #0d0d0d 100%);
+  box-shadow: 0 18px 48px rgba(167, 25, 36, 0.22), inset 0 0 0 1px rgba(227, 41, 53, 0.12);
+}
+.dashboard .dash-glow-card {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease, box-shadow 200ms ease;
+}
+.dashboard .dash-glow-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(227, 41, 53, 0.65);
+  box-shadow: 0 14px 36px rgba(167, 25, 36, 0.28);
+}
+@keyframes dashProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.dashboard .dash-progress-fill {
+  transform-origin: left center;
+  animation: dashProgress 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Ledger row entrance stagger (transform/opacity only) */
+.dashboard tbody tr {
+  animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dashboard tbody tr:nth-child(2) { animation-delay: 40ms; }
+.dashboard tbody tr:nth-child(3) { animation-delay: 80ms; }
+.dashboard tbody tr:nth-child(4) { animation-delay: 120ms; }
+.dashboard tbody tr:nth-child(5) { animation-delay: 160ms; }
+.dashboard tbody tr:nth-child(6) { animation-delay: 200ms; }
+.dashboard tbody tr:nth-child(7) { animation-delay: 240ms; }
+.dashboard tbody tr:nth-child(8) { animation-delay: 280ms; }
+.dashboard tbody tr:nth-child(9) { animation-delay: 320ms; }
+.dashboard tbody tr:nth-child(10) { animation-delay: 360ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard a,
+  .dashboard button,
+  .dashboard input,
+  .dashboard select,
+  .dashboard textarea,
+  .dashboard tbody tr {
+    transition: none !important;
+  }
+  .dashboard tbody tr,
+  .dashboard .dash-progress-fill {
+    animation: none !important;
+  }
+  .dashboard .dash-glow-card {
+    transition: none !important;
+  }
+  .dashboard .dash-glow-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

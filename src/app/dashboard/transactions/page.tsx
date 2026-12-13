@@ -2,6 +2,8 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { DollarSign, PlusCircle } from "lucide-react";
+import { TextReveal } from "@/components/SceneMotion";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { formatCurrencyIc } from "@/lib/rules";
 
 interface FinTx {
@@ -69,38 +71,38 @@ export default function DashboardTransactionsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
             IC FINANCIAL LEDGER
           </p>
-          <h1 className="font-display text-3xl tracking-wider uppercase">
-            Financial Records &amp; Transactions
-          </h1>
+          <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase">
+            Transaksi Brangkas
+          </TextReveal>
         </div>
-        <div className="rounded-lg bg-[#191919] red-accent-border px-4 py-2.5">
-          <span className="font-mono text-[10px] uppercase text-[#999999] block">
+        <div className="dash-glow-card rounded-lg bg-[#191919] red-accent-border px-4 py-2.5">
+          <span className="font-mono text-[10px] uppercase text-[#9E9A97] block">
             TOTAL VERIFIED KAS IC
           </span>
-          <span className="font-mono text-xl font-bold text-[#F2F0EC] flex items-center gap-1">
-            <DollarSign className="h-4 w-4 text-[#36B56B]" />
-            {formatCurrencyIc(balance)}
+          <span className="font-mono text-xl font-bold text-[#F2EFE9] flex items-center gap-1">
+            <DollarSign className="h-4 w-4 text-[#22C55E]" />
+            $<AnimatedNumber value={balance} /> IC
           </span>
         </div>
       </div>
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded border border-[#36B56B]/50 bg-[#36B56B]/10 px-4 py-3 text-xs text-[#36B56B]">
+        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
           {message}
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-lg bg-[#111111] metal-border p-5 space-y-4"
+        className="rounded-lg bg-[#141414] metal-border p-5 space-y-4"
       >
         <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-[#E32935]" />
@@ -110,7 +112,7 @@ export default function DashboardTransactionsPage() {
           <select
             value={txType}
             onChange={(e) => setTxType(e.target.value as "INCOMING" | "OUTGOING" | "ADJUSTMENT")}
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           >
             <option value="INCOMING">INCOMING (+)</option>
             <option value="OUTGOING">OUTGOING (-)</option>
@@ -122,7 +124,7 @@ export default function DashboardTransactionsPage() {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="Amount ($ IC)"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] font-mono text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] font-mono text-sm"
           />
           <input
             type="text"
@@ -130,7 +132,7 @@ export default function DashboardTransactionsPage() {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             placeholder="Category (e.g. Ammo Purchase)"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           />
           <input
             type="text"
@@ -138,11 +140,11 @@ export default function DashboardTransactionsPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description"
-            className="rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            className="rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
           />
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-xs font-mono text-[#999999]">
+          <label className="inline-flex items-center gap-2 text-xs font-mono text-[#9E9A97]">
             <input
               type="checkbox"
               checked={publicVisible}
@@ -160,7 +162,7 @@ export default function DashboardTransactionsPage() {
         </div>
       </form>
 
-      <div className="rounded-lg bg-[#111111] metal-border p-5 space-y-2.5">
+      <div className="rounded-lg bg-[#141414] metal-border p-5 space-y-2.5">
         <h2 className="font-display text-lg tracking-wider uppercase mb-2">
           Immutable Financial Ledger
         </h2>
@@ -173,21 +175,21 @@ export default function DashboardTransactionsPage() {
               <span
                 className={
                   t.txType === "INCOMING"
-                    ? "text-[#36B56B]"
+                    ? "text-[#22C55E]"
                     : t.txType === "OUTGOING"
-                    ? "text-[#D94B4B]"
-                    : "text-[#E4B94D]"
+                    ? "text-[#FF6B73]"
+                    : "text-[#F59E0B]"
                 }
               >
                 [{t.txType}]
               </span>{" "}
-              <strong className="text-[#F2F0EC]">
+              <strong className="text-[#F2EFE9]">
                 {formatCurrencyIc(t.amount)}
               </strong>{" "}
               • {t.category} —{" "}
-              <span className="text-[#999999]">{t.description}</span>
+              <span className="text-[#9E9A97]">{t.description}</span>
             </div>
-            <span className="text-[#666666]">
+            <span className="text-[#9E9A97]">
               {t.user?.displayName} • {new Date(t.createdAt).toLocaleString("id-ID")}
             </span>
           </div>

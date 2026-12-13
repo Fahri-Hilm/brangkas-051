@@ -2,6 +2,7 @@
 
 import React, { startTransition, useEffect, useState } from "react";
 import { UserPlus, Edit3, Power, ShieldAlert } from "lucide-react";
+import { Magnetic, TextReveal } from "@/components/SceneMotion";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
@@ -118,27 +119,29 @@ export default function DashboardMembersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#FF6B73]">
             FAMILY ROSTER
           </p>
-          <h1 className="font-display text-3xl tracking-wider uppercase">
-            Member Management
-          </h1>
+          <TextReveal as="h1" className="font-display text-3xl tracking-wider uppercase">
+            Daftar Member
+          </TextReveal>
         </div>
         {isOwner && (
-          <button
-            type="button"
-            onClick={() => setShowAdd((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-[0.14em] uppercase hover:bg-[#E32935]"
-          >
-            <UserPlus className="h-4 w-4" />
-            Add Member
-          </button>
+          <Magnetic>
+            <button
+              type="button"
+              onClick={() => setShowAdd((v) => !v)}
+              className="inline-flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-2.5 min-h-[44px] font-display text-xs tracking-[0.14em] uppercase hover:bg-[#E32935] shadow-[0_10px_28px_rgba(167,25,36,0.4)]"
+            >
+              <UserPlus className="h-4 w-4" />
+              Add Member
+            </button>
+          </Magnetic>
         )}
       </div>
 
       {!isOwner && userRole && (
-        <div className="flex items-center gap-2.5 rounded-lg border border-[#E4B94D]/40 bg-[#E4B94D]/10 px-4 py-3 text-xs text-[#E4B94D]">
+        <div className="flex items-center gap-2.5 rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-4 py-3 text-xs text-[#F59E0B]">
           <ShieldAlert className="h-4 w-4 shrink-0" />
           <span>
             Bendahara/Admin view is read-only for member identity. Only Owner
@@ -148,7 +151,7 @@ export default function DashboardMembersPage() {
       )}
 
       {error && (
-        <div className="rounded border border-[#D94B4B]/50 bg-[#D94B4B]/10 px-4 py-3 text-xs text-[#D94B4B]">
+        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
           {error}
         </div>
       )}
@@ -156,14 +159,14 @@ export default function DashboardMembersPage() {
       {showAdd && isOwner && (
         <form
           onSubmit={handleAddMember}
-          className="rounded-lg bg-[#111111] red-accent-border p-5 space-y-4"
+          className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
         >
           <h2 className="font-display text-lg tracking-wider uppercase">
             New Family Member
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-mono text-xs text-[#999999] mb-1">
+              <label className="block font-mono text-xs text-[#9E9A97] mb-1">
                 RP Nickname *
               </label>
               <input
@@ -171,39 +174,39 @@ export default function DashboardMembersPage() {
                 required
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                className="w-full rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 min-h-[44px] text-sm"
+                className="w-full rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] text-sm"
                 placeholder="e.g. Tyrese_Washington"
               />
             </div>
             <div>
-              <label className="block font-mono text-xs text-[#999999] mb-1">
+              <label className="block font-mono text-xs text-[#9E9A97] mb-1">
                 Profile Image URL (optional)
               </label>
               <input
                 type="url"
                 value={profileImage}
                 onChange={(e) => setProfileImage(e.target.value)}
-                className="w-full rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 min-h-[44px] text-sm"
+                className="w-full rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] text-sm"
                 placeholder="https://..."
               />
             </div>
           </div>
           <div>
-            <label className="block font-mono text-xs text-[#999999] mb-1">
+            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
               Private Notes (Owner/Admin only)
             </label>
             <textarea
               value={privateNotes}
               onChange={(e) => setPrivateNotes(e.target.value)}
               rows={2}
-              className="w-full rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 text-sm"
+              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 text-sm"
             />
           </div>
           <div className="flex gap-2 justify-end">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="rounded border border-white/15 px-4 py-2.5 min-h-[44px] text-xs font-mono"
+              className="rounded border border-[#524E4C] px-4 py-2.5 min-h-[44px] text-xs font-mono"
             >
               Cancel
             </button>
@@ -222,13 +225,13 @@ export default function DashboardMembersPage() {
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-md rounded-lg bg-[#111111] red-accent-border p-6 space-y-4"
+            className="w-full max-w-md rounded-lg bg-[#141414] red-accent-border p-6 space-y-4"
           >
             <h2 className="font-display text-xl tracking-wider uppercase">
               Edit Member
             </h2>
             <div>
-              <label className="block font-mono text-xs text-[#999999] mb-1">
+              <label className="block font-mono text-xs text-[#9E9A97] mb-1">
                 RP Nickname
               </label>
               <input
@@ -236,25 +239,25 @@ export default function DashboardMembersPage() {
                 required
                 value={editNickname}
                 onChange={(e) => setEditNickname(e.target.value)}
-                className="w-full rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 min-h-[44px] text-sm"
+                className="w-full rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] text-sm"
               />
             </div>
             <div>
-              <label className="block font-mono text-xs text-[#999999] mb-1">
+              <label className="block font-mono text-xs text-[#9E9A97] mb-1">
                 Private Notes
               </label>
               <textarea
                 rows={3}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                className="w-full rounded bg-[#191919] border border-white/15 px-3.5 py-2.5 text-sm"
+                className="w-full rounded bg-[#191919] border border-[#524E4C] px-3.5 py-2.5 text-sm"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="rounded border border-white/15 px-4 py-2.5 min-h-[44px] text-xs font-mono"
+                className="rounded border border-[#524E4C] px-4 py-2.5 min-h-[44px] text-xs font-mono"
               >
                 Cancel
               </button>
@@ -272,7 +275,7 @@ export default function DashboardMembersPage() {
       {loading ? (
         <div className="h-48 rounded-lg bg-[#191919] animate-pulse metal-border" />
       ) : members.length === 0 ? (
-        <div className="rounded-lg bg-[#111111] metal-border p-8 text-center text-sm text-[#A8A5A0]">
+        <div className="rounded-lg bg-[#141414] metal-border p-8 text-center text-sm text-[#9E9A97]">
           Belum ada anggota keluarga terdaftar.{" "}
           {isOwner && "Klik tombol Add Member di atas untuk menambahkan anggota pertama."}
         </div>
@@ -291,19 +294,19 @@ export default function DashboardMembersPage() {
                   <span
                     className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
                       m.status === "ACTIVE"
-                        ? "border-[#36B56B]/40 text-[#36B56B]"
-                        : "border-[#666666]/40 text-[#999999]"
+                        ? "border-[#22C55E]/40 text-[#22C55E]"
+                        : "border-[#9E9A97]/40 text-[#9E9A97]"
                     }`}
                   >
                     {m.status}
                   </span>
                 </div>
-                <p className="font-mono text-xs text-[#999999] mt-0.5">
+                <p className="font-mono text-xs text-[#9E9A97] mt-0.5">
                   {m.currentRank?.name ?? "New Face"} • {m.totalXp} XP • Streak{" "}
                   {m.weeklyStreak}w
                 </p>
                 {m.privateNotes && (
-                  <p className="text-xs text-[#E4B94D] mt-1">
+                  <p className="text-xs text-[#F59E0B] mt-1">
                     Note: {m.privateNotes}
                   </p>
                 )}
@@ -322,7 +325,7 @@ export default function DashboardMembersPage() {
                         setEditNickname(m.rpNickname);
                         setEditNotes(m.privateNotes ?? "");
                       }}
-                      className="inline-flex items-center gap-1 rounded border border-white/15 bg-[#222222] px-3 py-2 min-h-[40px] font-mono text-xs hover:border-[#A71924]"
+                      className="inline-flex items-center gap-1 rounded border border-[#524E4C] bg-[#222222] px-3 py-2 min-h-[40px] font-mono text-xs hover:border-[#A71924]"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Edit
@@ -330,7 +333,7 @@ export default function DashboardMembersPage() {
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(m)}
-                      className="inline-flex items-center gap-1 rounded border border-white/15 bg-[#222222] px-3 py-2 min-h-[40px] font-mono text-xs hover:border-[#E32935]"
+                      className="inline-flex items-center gap-1 rounded border border-[#524E4C] bg-[#222222] px-3 py-2 min-h-[40px] font-mono text-xs hover:border-[#E32935]"
                     >
                       <Power className="h-3.5 w-3.5" />
                       {m.status === "ACTIVE" ? "Deactivate" : "Activate"}

@@ -127,7 +127,7 @@ export function ReportsCharts() {
 
   if (error || !data) {
     return (
-      <div className="rounded-lg border border-[#D94B4B]/40 bg-[#191919] p-4 text-xs text-[#D94B4B]">
+      <div className="rounded-lg border border-[#FF6B73]/40 bg-[#191919] p-4 text-xs text-[#FF6B73]">
         {error ?? "Data analitik belum tersedia."}
       </div>
     );
@@ -165,59 +165,59 @@ export function ReportsCharts() {
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex items-center justify-between text-[#999999]">
+          <div className="flex items-center justify-between text-[#9E9A97]">
             <span className="font-mono text-[10px] uppercase tracking-wider">
               Rata-rata Compliance
             </span>
-            <TrendingUp className="h-4 w-4 text-[#36B56B]" />
+            <TrendingUp className="h-4 w-4 text-[#22C55E]" />
           </div>
-          <p className="mt-2 font-display text-2xl tracking-wider text-[#F2F0EC]">
+          <p className="mt-2 font-display text-2xl tracking-wider text-[#F2EFE9]">
             {overallStats.avgComplianceRate}%
           </p>
-          <p className="mt-0.5 font-mono text-[11px] text-[#888888]">
+          <p className="mt-0.5 font-mono text-[11px] text-[#9E9A97]">
             {weeklyTrends.length} periode terakhir
           </p>
         </div>
 
         <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex items-center justify-between text-[#999999]">
+          <div className="flex items-center justify-between text-[#9E9A97]">
             <span className="font-mono text-[10px] uppercase tracking-wider">
               Anggota Aktif
             </span>
-            <Users className="h-4 w-4 text-[#E4B94D]" />
+            <Users className="h-4 w-4 text-[#F59E0B]" />
           </div>
-          <p className="mt-2 font-display text-2xl tracking-wider text-[#F2F0EC]">
+          <p className="mt-2 font-display text-2xl tracking-wider text-[#F2EFE9]">
             {overallStats.activeMembers}
           </p>
-          <p className="mt-0.5 font-mono text-[11px] text-[#888888]">
+          <p className="mt-0.5 font-mono text-[11px] text-[#9E9A97]">
             Wajib setoran mingguan
           </p>
         </div>
 
         <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex items-center justify-between text-[#999999]">
+          <div className="flex items-center justify-between text-[#9E9A97]">
             <span className="font-mono text-[10px] uppercase tracking-wider">
               Mutasi Brangkas
             </span>
             <Activity className="h-4 w-4 text-[#E32935]" />
           </div>
-          <p className="mt-2 font-display text-2xl tracking-wider text-[#F2F0EC]">
+          <p className="mt-2 font-display text-2xl tracking-wider text-[#F2EFE9]">
             {overallStats.totalTransactions}
           </p>
           <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px]">
-            <span className="text-[#36B56B]">+{overallStats.totalInTx} IN</span>
+            <span className="text-[#22C55E]">+{overallStats.totalInTx} IN</span>
             <span className="text-[#E32935]">-{overallStats.totalOutTx} OUT</span>
           </div>
         </div>
 
         <div className="rounded-lg bg-[#191919] metal-border p-4">
-          <div className="flex items-center justify-between text-[#999999]">
+          <div className="flex items-center justify-between text-[#9E9A97]">
             <span className="font-mono text-[10px] uppercase tracking-wider">
               Metode Terbanyak
             </span>
-            <BarChart3 className="h-4 w-4 text-[#A71924]" />
+            <BarChart3 className="h-4 w-4 text-[#FF6B73]" />
           </div>
-          <p className="mt-2 font-display text-xl tracking-wider text-[#F2F0EC] truncate">
+          <p className="mt-2 font-display text-xl tracking-wider text-[#F2EFE9] truncate">
             {methodTotals.DAUN_KANABIS >= methodTotals.MATERIAL &&
             methodTotals.DAUN_KANABIS >= methodTotals.UANG_IC
               ? "DAUN GANJA"
@@ -225,7 +225,7 @@ export function ReportsCharts() {
               ? "MATERIAL"
               : "UANG IC"}
           </p>
-          <p className="mt-0.5 font-mono text-[11px] text-[#888888]">
+          <p className="mt-0.5 font-mono text-[11px] text-[#9E9A97]">
             {totalMethodCount} setoran terverifikasi
           </p>
         </div>
@@ -237,28 +237,28 @@ export function ReportsCharts() {
         <div className="rounded-lg bg-[#191919] metal-border p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A71924]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF6B73]">
                 TREN MINGGUAN
               </p>
               <h2 className="font-display text-xl tracking-wide uppercase">
                 Compliance Setoran Anggota
               </h2>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[10px] text-[#999999]">
+            <div className="flex items-center gap-3 font-mono text-[10px] text-[#9E9A97]">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#36B56B]" /> Complete
+                <span className="h-2 w-2 rounded-full bg-[#22C55E]" /> Complete
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#E4B94D]" /> Late
+                <span className="h-2 w-2 rounded-full bg-[#F59E0B]" /> Late
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#D94B4B]/60" /> Pending
+                <span className="h-2 w-2 rounded-full bg-[#FF6B73]/60" /> Pending
               </span>
             </div>
           </div>
 
           {weeklyTrends.length === 0 ? (
-            <p className="py-12 text-center font-mono text-xs text-[#777777]">
+            <p className="py-12 text-center font-mono text-xs text-[#9E9A97]">
               Belum ada periode setoran yang tercatat.
             </p>
           ) : (
@@ -273,24 +273,24 @@ export function ReportsCharts() {
                   <div key={w.id} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-[11px] font-semibold text-[#F2F0EC]">
+                        <span className="font-mono text-[11px] font-semibold text-[#F2EFE9]">
                           {w.weekKey}
                         </span>
-                        <span className="truncate text-[11px] text-[#888888]">
+                        <span className="truncate text-[11px] text-[#9E9A97]">
                           {w.label}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0 font-mono text-[11px]">
-                        <span className="text-[#999999]">
+                        <span className="text-[#9E9A97]">
                           {w.complete + w.late}/{w.total}
                         </span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                             w.complianceRate >= 75
-                              ? "bg-[#36B56B]/15 text-[#36B56B]"
+                              ? "bg-[#22C55E]/15 text-[#22C55E]"
                               : w.complianceRate >= 40
-                              ? "bg-[#E4B94D]/15 text-[#E4B94D]"
-                              : "bg-[#D94B4B]/15 text-[#D94B4B]"
+                              ? "bg-[#F59E0B]/15 text-[#F59E0B]"
+                              : "bg-[#FF6B73]/15 text-[#FF6B73]"
                           }`}
                         >
                           {w.complianceRate}%
@@ -301,21 +301,21 @@ export function ReportsCharts() {
                       {completeW > 0 && (
                         <div
                           style={{ width: `${completeW}%` }}
-                          className="h-full bg-[#36B56B] transition-all duration-500"
+                          className="dash-progress-fill h-full bg-[#22C55E] transition-all duration-500"
                           title={`Complete: ${w.complete}`}
                         />
                       )}
                       {lateW > 0 && (
                         <div
                           style={{ width: `${lateW}%` }}
-                          className="h-full bg-[#E4B94D] transition-all duration-500"
+                          className="dash-progress-fill h-full bg-[#F59E0B] transition-all duration-500"
                           title={`Late: ${w.late}`}
                         />
                       )}
                       {pendingW > 0 && (
                         <div
                           style={{ width: `${pendingW}%` }}
-                          className="h-full bg-[#D94B4B]/45 transition-all duration-500"
+                          className="dash-progress-fill h-full bg-[#FF6B73]/45 transition-all duration-500"
                           title={`Pending/Review: ${w.pending}`}
                         />
                       )}
@@ -330,7 +330,7 @@ export function ReportsCharts() {
         {/* Contribution Method Comparison */}
         <div className="rounded-lg bg-[#191919] metal-border p-5 space-y-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A71924]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF6B73]">
               DISTRIBUSI METODE
             </p>
             <h2 className="font-display text-xl tracking-wide uppercase">
@@ -339,8 +339,8 @@ export function ReportsCharts() {
           </div>
 
           {/* Overall Share Bar */}
-          <div className="rounded-md border border-white/10 bg-[#0E0E0E] p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#999999]">
+          <div className="rounded-md border border-[#2E2C2B] bg-[#141414] p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#9E9A97]">
               <span>Komposisi Keseluruhan</span>
               <span>{totalMethodCount} setoran</span>
             </div>
@@ -348,41 +348,41 @@ export function ReportsCharts() {
               {daunPct > 0 && (
                 <div
                   style={{ width: `${daunPct}%` }}
-                  className="h-full bg-[#36B56B]"
+                  className="dash-progress-fill h-full bg-[#22C55E]"
                   title={`Daun Kanabis: ${daunPct}%`}
                 />
               )}
               {materialPct > 0 && (
                 <div
                   style={{ width: `${materialPct}%` }}
-                  className="h-full bg-[#E4B94D]"
+                  className="dash-progress-fill h-full bg-[#F59E0B]"
                   title={`Material: ${materialPct}%`}
                 />
               )}
               {uangPct > 0 && (
                 <div
                   style={{ width: `${uangPct}%` }}
-                  className="h-full bg-[#E32935]"
+                  className="dash-progress-fill h-full bg-[#E32935]"
                   title={`Uang IC: ${uangPct}%`}
                 />
               )}
             </div>
             <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#36B56B] shrink-0" />
-                <span className="truncate text-[#F2F0EC]">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#22C55E] shrink-0" />
+                <span className="truncate text-[#F2EFE9]">
                   Daun ({methodTotals.DAUN_KANABIS})
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#E4B94D] shrink-0" />
-                <span className="truncate text-[#F2F0EC]">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B] shrink-0" />
+                <span className="truncate text-[#F2EFE9]">
                   Material ({methodTotals.MATERIAL})
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#E32935] shrink-0" />
-                <span className="truncate text-[#F2F0EC]">
+                <span className="truncate text-[#F2EFE9]">
                   Uang IC ({methodTotals.UANG_IC})
                 </span>
               </div>
@@ -401,20 +401,20 @@ export function ReportsCharts() {
                   key={`${w.id}-methods`}
                   className="flex items-center justify-between gap-3 rounded border border-white/5 bg-white/[0.02] px-3 py-2 text-xs"
                 >
-                  <span className="font-mono text-[11px] text-[#CCCCCC] shrink-0">
+                  <span className="font-mono text-[11px] text-[#D6D3D1] shrink-0">
                     {w.weekKey}
                   </span>
                   <div className="flex items-center gap-2 font-mono text-[11px] flex-wrap justify-end">
-                    <span className="rounded bg-[#36B56B]/15 px-2 py-0.5 text-[#36B56B]">
+                    <span className="rounded bg-[#22C55E]/15 px-2 py-0.5 text-[#22C55E]">
                       Daun: {w.methods.DAUN_KANABIS}
                     </span>
-                    <span className="rounded bg-[#E4B94D]/15 px-2 py-0.5 text-[#E4B94D]">
+                    <span className="rounded bg-[#F59E0B]/15 px-2 py-0.5 text-[#F59E0B]">
                       Mat: {w.methods.MATERIAL}
                     </span>
                     <span className="rounded bg-[#E32935]/15 px-2 py-0.5 text-[#E32935]">
                       IC: {w.methods.UANG_IC}
                     </span>
-                    <span className="text-[#777777] text-[10px]">
+                    <span className="text-[#9E9A97] text-[10px]">
                       ({totalM})
                     </span>
                   </div>
@@ -431,15 +431,15 @@ export function ReportsCharts() {
         <div className="rounded-lg bg-[#191919] metal-border p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A71924]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF6B73]">
                 PERGERAKAN STOK
               </p>
               <h2 className="font-display text-xl tracking-wide uppercase">
                 Aktivitas Masuk vs Keluar
               </h2>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[10px] text-[#999999]">
-              <span className="inline-flex items-center gap-1 text-[#36B56B]">
+            <div className="flex items-center gap-3 font-mono text-[10px] text-[#9E9A97]">
+              <span className="inline-flex items-center gap-1 text-[#22C55E]">
                 <ArrowDownLeft className="h-3 w-3" /> IN
               </span>
               <span className="inline-flex items-center gap-1 text-[#E32935]">
@@ -449,7 +449,7 @@ export function ReportsCharts() {
           </div>
 
           {periodMovements.length === 0 ? (
-            <p className="py-10 text-center font-mono text-xs text-[#777777]">
+            <p className="py-10 text-center font-mono text-xs text-[#9E9A97]">
               Belum ada mutasi stok antar-periode.
             </p>
           ) : (
@@ -461,9 +461,9 @@ export function ReportsCharts() {
                 return (
                   <div key={pm.weekKey} className="space-y-1">
                     <div className="flex items-center justify-between font-mono text-[11px]">
-                      <span className="text-[#F2F0EC]">{pm.weekKey}</span>
-                      <span className="text-[#999999]">
-                        <span className="text-[#36B56B]">
+                      <span className="text-[#F2EFE9]">{pm.weekKey}</span>
+                      <span className="text-[#9E9A97]">
+                        <span className="text-[#22C55E]">
                           {pm.inCount} IN ({pm.inQty.toLocaleString("id-ID")})
                         </span>{" "}
                         /{" "}
@@ -476,13 +476,13 @@ export function ReportsCharts() {
                       <div className="h-2 rounded-full bg-white/5 overflow-hidden">
                         <div
                           style={{ width: `${inWidth}%` }}
-                          className="h-full bg-[#36B56B]"
+                          className="dash-progress-fill h-full bg-[#22C55E]"
                         />
                       </div>
                       <div className="h-2 rounded-full bg-white/5 overflow-hidden">
                         <div
                           style={{ width: `${outWidth}%` }}
-                          className="h-full bg-[#E32935]"
+                          className="dash-progress-fill h-full bg-[#E32935]"
                         />
                       </div>
                     </div>
@@ -497,14 +497,14 @@ export function ReportsCharts() {
         <div className="rounded-lg bg-[#191919] metal-border p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A71924]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF6B73]">
                 LEMARI BADSIDE
               </p>
               <h2 className="font-display text-xl tracking-wide uppercase">
                 Top Stok Brangkas Saat Ini
               </h2>
             </div>
-            <Package className="h-5 w-5 text-[#A71924]" />
+            <Package className="h-5 w-5 text-[#FF6B73]" />
           </div>
 
           <div className="space-y-2.5">
@@ -516,17 +516,17 @@ export function ReportsCharts() {
               return (
                 <div key={item.id} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#F2F0EC] truncate">
+                    <span className="font-medium text-[#F2EFE9] truncate">
                       {item.name}
                     </span>
-                    <span className="font-mono text-[11px] text-[#E4B94D] shrink-0">
+                    <span className="font-mono text-[11px] text-[#F59E0B] shrink-0">
                       {item.currentQuantity.toLocaleString("id-ID")} {item.unit}
                     </span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
                     <div
                       style={{ width: `${barPct}%` }}
-                      className="h-full bg-gradient-to-r from-[#A71924] to-[#E32935]"
+                      className="dash-progress-fill h-full bg-gradient-to-r from-[#A71924] to-[#E32935]"
                     />
                   </div>
                 </div>
