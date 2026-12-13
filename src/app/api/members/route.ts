@@ -31,7 +31,12 @@ export async function GET(req: NextRequest) {
           ? { rpNickname: { contains: search, mode: "insensitive" } }
           : {}),
       },
-      orderBy: [{ status: "asc" }, { totalXp: "desc" }, { rpNickname: "asc" }],
+      orderBy: [
+        { status: "asc" },
+        { currentRank: { order: "desc" } },
+        { totalXp: "desc" },
+        { rpNickname: "asc" },
+      ],
       select: {
         id: true,
         rpNickname: true,

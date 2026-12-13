@@ -42,8 +42,8 @@ async function getPublicHomeData() {
       }),
       prisma.inventoryItem.findMany({
         where: { publicVisible: true },
-        orderBy: [{ currentQuantity: "desc" }, { category: "asc" }],
-        take: 16,
+        orderBy: [{ currentQuantity: "desc" }, { name: "asc" }],
+        take: 8,
       }),
       prisma.member.findMany({
         where: { status: "ACTIVE" },

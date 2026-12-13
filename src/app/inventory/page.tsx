@@ -20,7 +20,7 @@ export default async function PublicInventoryPage() {
   try {
     items = await prisma.inventoryItem.findMany({
       where: { publicVisible: true },
-      orderBy: { category: "asc" },
+      orderBy: [{ currentQuantity: "desc" }, { name: "asc" }],
     });
     transactions = await prisma.inventoryTransaction.findMany({
       where: { publicVisible: true },

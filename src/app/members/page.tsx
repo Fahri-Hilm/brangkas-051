@@ -26,6 +26,7 @@ export default function MembersDirectoryPage() {
   const [periodLabel, setPeriodLabel] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ACTIVE");
+  const [rankFilter, setRankFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -44,8 +45,18 @@ export default function MembersDirectoryPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
 
-    return () => controller.abort();
+    const filteredMembers =
+    rankFilter === "ALL"
+      ? members
+      : members.filter((m) => (m.currentRank?.name ?? "Prospek") === rankFilter);
+
+  return () => controller.abort();
   }, [query, statusFilter]);
+
+  const filteredMembers =
+    rankFilter === "ALL"
+      ? members
+      : members.filter((m) => (m.currentRank?.name ?? "Prospek") === rankFilter);
 
   return (
     <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
@@ -82,6 +93,20 @@ export default function MembersDirectoryPage() {
               className="w-full rounded bg-[#111111] border border-white/15 pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#F2F0EC] placeholder:text-[#666666] focus:border-[#A71924] focus:outline-none"
             />
           </div>
+          <select
+            value={rankFilter}
+            onChange={(e) => setRankFilter(e.target.value)}
+            aria-label="Filter by rank"
+            className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
+          >
+            <option value="ALL">ALL RANKS ({members.length})</option>
+            <option value="Ketua">Ketua</option>
+            <option value="Wakil">Wakil</option>
+            <option value="Penasihat">Penasihat</option>
+            <option value="Senior">Senior</option>
+            <option value="Junior">Junior</option>
+            <option value="Prospek">Prospek</option>
+          </select>
           <div className="flex gap-2">
             {(["ACTIVE", "INACTIVE", "ALL"] as const).map((s) => (
               <button
@@ -109,13 +134,13 @@ export default function MembersDirectoryPage() {
               />
             ))}
           </div>
-        ) : members.length === 0 ? (
+        ) : filteredMembers.length === 0 ? (
           <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
             No members found.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {members.map((m) => (
+            {filteredMembers.map((m) => (
               <SpotlightCard key={m.id} className="p-4">
                 <Link
                   href={`/members/${m.id}`}
