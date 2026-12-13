@@ -69,11 +69,15 @@ export function StreetIdCard({
         <div className="flex items-center gap-4">
           <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl bg-[#191919] border border-[#A71924]/50 overflow-hidden flex items-center justify-center shrink-0 shadow-lg shadow-[#A71924]/15">
             {profileImage ? (
-              <img
-                src={profileImage}
-                alt={rpNickname}
-                className="h-full w-full object-cover"
-              />
+              <>
+                {/* Profile images are arbitrary member-supplied URLs, so Next Image remote patterns cannot cover them safely. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={profileImage}
+                  alt={rpNickname}
+                  className="h-full w-full object-cover"
+                />
+              </>
             ) : (
               <UserCheck className="h-9 w-9 text-[#A8A5A0]" />
             )}

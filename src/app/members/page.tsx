@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, UserCheck, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
@@ -31,7 +31,7 @@ export default function MembersDirectoryPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
+    startTransition(() => setLoading(true));
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
     if (query.trim()) params.set("q", query.trim());
@@ -45,12 +45,7 @@ export default function MembersDirectoryPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
 
-    const filteredMembers =
-    rankFilter === "ALL"
-      ? members
-      : members.filter((m) => (m.currentRank?.name ?? "Prospek") === rankFilter);
-
-  return () => controller.abort();
+    return () => controller.abort();
   }, [query, statusFilter]);
 
   const filteredMembers =
@@ -150,11 +145,15 @@ export default function MembersDirectoryPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="h-12 w-12 shrink-0 rounded-md bg-[#222222] border border-white/10 overflow-hidden flex items-center justify-center">
                         {m.profileImage ? (
-                          <img
-                            src={m.profileImage}
-                            alt={m.rpNickname}
-                            className="h-full w-full object-cover"
-                          />
+                          <>
+                            {/* Profile images are arbitrary member-supplied URLs, so Next Image remote patterns cannot cover them safely. */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={m.profileImage}
+                              alt={m.rpNickname}
+                              className="h-full w-full object-cover"
+                            />
+                          </>
                         ) : (
                           <UserCheck className="h-5 w-5 text-[#666666]" />
                         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { UserPlus, Edit3, Power, ShieldAlert } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
@@ -52,7 +52,9 @@ export default function DashboardMembersPage() {
   }
 
   useEffect(() => {
-    loadData();
+    startTransition(() => {
+      void loadData();
+    });
   }, []);
 
   async function handleAddMember(e: React.FormEvent) {

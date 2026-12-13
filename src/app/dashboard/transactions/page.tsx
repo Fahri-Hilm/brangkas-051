@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { DollarSign, PlusCircle } from "lucide-react";
 import { formatCurrencyIc } from "@/lib/rules";
 
@@ -35,7 +35,9 @@ export default function DashboardTransactionsPage() {
   }
 
   useEffect(() => {
-    loadData();
+    startTransition(() => {
+      void loadData();
+    });
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {

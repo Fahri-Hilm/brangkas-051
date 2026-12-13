@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { Award, Zap } from "lucide-react";
 
 interface RankRow {
@@ -45,7 +45,9 @@ export default function DashboardXpRanksPage() {
   }
 
   useEffect(() => {
-    loadData();
+    startTransition(() => {
+      void loadData();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

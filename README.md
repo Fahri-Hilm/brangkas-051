@@ -1,36 +1,137 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BRANGKAS 051 — Sex Money Murder
 
-## Getting Started
+Aplikasi kas dan stok mingguan BRANGKAS 051. Bendahara mencatat setoran
+member, Owner/Bendahara memverifikasi, lalu sistem mencatat XP, streak,
+stok, atau kas secara atomik dan dapat diaudit.
 
-First, run the development server:
+## Aturan setoran
+
+Periode berjalan **Jumat 00:00 sampai Kamis 23:59:59 WIB**.
+
+| Metode | Jumlah resmi | Tujuan ledger |
+| --- | ---: | --- |
+| Daun Kanabis | 100–150 | Item inventory `Daun Ganja` |
+| Material | 200–250 | Item inventory `Material` |
+| Uang IC | tepat 25.000 | Ledger finansial |
+
+Nama item inventory tujuan dapat diganti melalui `SystemSetting`
+`contribution_item_daun_kanabis` dan `contribution_item_material`.
+Approval gagal tertutup bila item atau kategorinya tidak cocok.
+
+XP setoran tepat waktu 100, terlambat 50. Streak member yang tidak memenuhi
+syarat direset saat periode ditutup; perilaku setoran terlambat mengikuti
+setting `late_preserves_streak`.
+
+## Teknologi
+
+- Next.js 16, React 19, TypeScript
+- PostgreSQL + Prisma 7
+- Tailwind CSS 4
+- Deploy Heroku melalui `Procfile`
+
+## Menjalankan lokal
+
+Prasyarat: Node.js 22 dan PostgreSQL.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Isi `.env`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```dotenv
+DATABASE_URL="postgresql://user:password@localhost:5432/brangkas_051"
+AUTH_SECRET="ganti-dengan-random-minimal-32-karakter"
+TZ="Asia/Jakarta"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Buat schema dan jalankan aplikasi:
 
-## Learn More
+```bash
+npx prisma migrate deploy
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Buka <http://localhost:3000>.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Seed
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Seed bersifat manual dan tidak berjalan saat deploy.
 
-## Deploy on Vercel
+```bash
+SEED_OWNER_PASSWORD='password-unik-12-sampai-128-karakter' \
+SEED_BENDAHARA_PASSWORD='password-unik-lainnya' \
+npm run db:seed
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Password seed hanya wajib bila akun `owner051` atau `bendahara051` belum ada.
+Seed tidak mengubah password akun yang sudah ada. Jangan memakai password
+production untuk database lokal atau staging.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Perintah pengembangan
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+CI GitHub Actions menjalankan lint, typecheck, test, validasi Prisma,
+migrasi ke PostgreSQL kosong, dan pemeriksaan bahwa hasil migrasi sama
+dengan schema Prisma.
+
+## Database dan migrasi
+
+Perubahan schema berikutnya dibuat sebagai migrasi:
+
+```bash
+npm run db:migrate:dev -- --name nama_perubahan
+npm run db:migrate:status
+```
+
+Jangan mengubah migration yang sudah ter-deploy. Buat migration baru untuk
+perbaikan berikutnya.
+
+Database lama yang sebelumnya dikelola dengan `prisma db push` ditransisikan
+sekali oleh `scripts/migrate-release.mjs`: schema disinkronkan, baseline
+`20261213000000_baseline` ditandai applied tanpa memutar ulang SQL-nya di atas
+tabel live, lalu release berikutnya memakai `prisma migrate deploy`.
+
+## Deploy Heroku
+
+Config vars minimum:
+
+- `DATABASE_URL`
+- `AUTH_SECRET` unik, random, minimal 32 karakter
+- `TZ=Asia/Jakarta`
+
+Release phase menjalankan:
+
+```bash
+node scripts/migrate-release.mjs
+```
+
+Setelah deploy, periksa:
+
+```text
+GET /api/health
+```
+
+Owner/Bendahara juga dapat memeriksa kesesuaian stok, kas, setoran Uang IC,
+dan XP terhadap ledger:
+
+```text
+GET /api/reports/reconciliation
+```
+
+## Operasional dan keamanan
+
+- Backup, restore, dan staging: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
+- Rotasi secret/password production:
+  [`docs/SECURITY-ROTATION.md`](docs/SECURITY-ROTATION.md)
+
+Jangan commit `.env`, password, token, atau dump database. Repository pernah
+mengandung secret lama di Git history, jadi rotasi production tetap wajib
+meskipun kode saat ini sudah tidak memuatnya.

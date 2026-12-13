@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { Settings, UserPlus } from "lucide-react";
 
 interface SettingRow {
@@ -37,7 +37,9 @@ export default function DashboardSettingsPage() {
   }
 
   useEffect(() => {
-    loadData();
+    startTransition(() => {
+      void loadData();
+    });
   }, []);
 
   async function handleSaveSetting(key: string, value: string) {

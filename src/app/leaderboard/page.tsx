@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
@@ -23,7 +23,7 @@ export default function LeaderboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
+    startTransition(() => setLoading(true));
     fetch(`/api/leaderboard?filter=${filter}`)
       .then((r) => r.json())
       .then((data) => setEntries(data.leaderboard ?? []))

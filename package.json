@@ -15,7 +15,10 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:rotate-admin-passwords": "tsx scripts/rotate-admin-passwords.ts"
+    "db:rotate-admin-passwords": "tsx scripts/rotate-admin-passwords.ts",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

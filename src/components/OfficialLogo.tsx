@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 
 interface OfficialLogoProps {
   size?: "sm" | "md" | "lg" | "hero";
@@ -78,10 +79,12 @@ export function OfficialLogo({
         </div>
       )}
 
-      <img
+      <Image
         src="/images/051-logo.png"
         alt="051 Sex Money Murder Official Emblem"
-        className="relative z-10 h-full w-full object-contain drop-shadow-[0_10px_28px_rgba(167,25,36,0.35)]"
+        fill
+        sizes="(max-width: 640px) 192px, 288px"
+        className="z-10 object-contain drop-shadow-[0_10px_28px_rgba(167,25,36,0.35)]"
         draggable={false}
       />
     </div>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentPeriod } from "@/lib/period-service";
+import { logError } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -127,7 +128,7 @@ export async function GET() {
       recentInventoryTxs,
     });
   } catch (error) {
-    console.error("[Public Overview Error]", error);
+    logError("public_overview_error", error);
     return NextResponse.json(
       { error: "Failed to load public overview" },
       { status: 500 }

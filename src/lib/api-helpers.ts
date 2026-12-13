@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AuthError } from "./auth";
+import { logError } from "./logger";
 
 export function handleApiError(error: unknown) {
   if (error instanceof AuthError) {
@@ -21,7 +22,7 @@ export function handleApiError(error: unknown) {
       { status: 400 }
     );
   }
-  console.error("[API Error]", error);
+  logError("api_error", error);
   return NextResponse.json(
     { error: "Internal server error" },
     { status: 500 }

@@ -1,6 +1,7 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import { logError } from "./logger";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -30,7 +31,7 @@ function createPrismaClient(): PrismaClient {
 
   if (!globalForPrisma.pgPool) {
     pool.on("error", (err) => {
-      console.error("[PG Pool Error]", err);
+      logError("postgres_pool_error", err);
     });
     if (!isProduction) {
       globalForPrisma.pgPool = pool;

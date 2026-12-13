@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { Check, X, PlusCircle } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
@@ -58,7 +58,9 @@ export default function DashboardContributionsPage() {
   }
 
   useEffect(() => {
-    loadAll(periodId || undefined);
+    startTransition(() => {
+      void loadAll(periodId || undefined);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodId]);
 

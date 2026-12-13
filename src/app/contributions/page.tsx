@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -37,7 +37,7 @@ export default function PublicContributionsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
+    startTransition(() => setLoading(true));
     const params = new URLSearchParams();
     if (selectedPeriodId) params.set("periodId", selectedPeriodId);
     if (statusFilter !== "ALL") params.set("status", statusFilter);

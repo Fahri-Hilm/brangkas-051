@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { Megaphone, PlusCircle } from "lucide-react";
 
 interface AnnouncementRow {
@@ -28,7 +28,9 @@ export default function DashboardAnnouncementsPage() {
   }
 
   useEffect(() => {
-    loadData();
+    startTransition(() => {
+      void loadData();
+    });
   }, []);
 
   async function handleCreate(e: React.FormEvent) {

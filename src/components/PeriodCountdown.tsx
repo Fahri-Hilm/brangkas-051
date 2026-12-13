@@ -8,8 +8,8 @@ interface PeriodCountdownProps {
   compact?: boolean;
 }
 
-function getRemaining(endMs: number) {
-  const diff = Math.max(0, endMs - Date.now());
+function getRemaining(endMs: number, nowMs: number) {
+  const diff = Math.max(0, endMs - nowMs);
   const days = Math.floor(diff / 86400000);
   const hours = Math.floor((diff % 86400000) / 3600000);
   const minutes = Math.floor((diff % 3600000) / 60000);
@@ -22,15 +22,15 @@ export function PeriodCountdown({
   compact = false,
 }: PeriodCountdownProps) {
   const endMs = new Date(endAtIso).getTime();
-  const [time, setTime] = useState(() => getRemaining(endMs));
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const time = getRemaining(endMs, nowMs);
 
   useEffect(() => {
-    setTime(getRemaining(endMs));
     const timer = setInterval(() => {
-      setTime(getRemaining(endMs));
+      setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(timer);
-  }, [endMs]);
+  }, []);
 
   const isUrgent = time.diff > 0 && time.diff < 24 * 3600 * 1000;
   const isClosed = time.diff === 0;

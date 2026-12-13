@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import { Package, PlusCircle } from "lucide-react";
 
 interface InvItem {
@@ -42,7 +42,9 @@ export default function DashboardInventoryPage() {
   }
 
   useEffect(() => {
-    loadData();
+    startTransition(() => {
+      void loadData();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
