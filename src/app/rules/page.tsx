@@ -1,6 +1,7 @@
 import React from "react";
 import { ShieldCheck, Award, Clock, Crosshair } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
+import { RevealOnScroll, TextReveal } from "@/components/SceneMotion";
 import {
   AMMO_OFFICIAL_PRICE,
   OFFICIAL_CONTRIBUTION_RULES,
@@ -17,9 +18,12 @@ export default function RulesPage() {
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
             OFFICIAL FAMILY REGULATIONS
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl tracking-wider uppercase">
+          <TextReveal
+            as="h1"
+            className="font-display text-3xl sm:text-4xl tracking-wider uppercase"
+          >
             051 Contribution &amp; Rank Rules
-          </h1>
+          </TextReveal>
           <p className="mt-2 text-sm text-[#999999]">
             Setiap anggota aktif wajib memilih <strong>SATU</strong> metode
             setoran per minggu. Periode aktif berjalan Senin 00:00 WIB hingga
@@ -28,8 +32,9 @@ export default function RulesPage() {
         </div>
 
         {/* 3 Official Methods */}
+        <RevealOnScroll y={24} staggerChildren=".rule-method-card">
         <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-lg bg-[#191919] red-accent-border p-5">
+          <div className="rule-method-card rounded-lg bg-[#191919] red-accent-border card-interactive p-5">
             <p className="font-mono text-xs text-[#E32935] uppercase">
               Method A
             </p>
@@ -40,7 +45,7 @@ export default function RulesPage() {
             <p className="text-xs text-[#999999] mt-1">Weekly obligation</p>
           </div>
 
-          <div className="rounded-lg bg-[#191919] red-accent-border p-5">
+          <div className="rule-method-card rounded-lg bg-[#191919] red-accent-border card-interactive p-5">
             <p className="font-mono text-xs text-[#E32935] uppercase">
               Method B
             </p>
@@ -51,7 +56,7 @@ export default function RulesPage() {
             <p className="text-xs text-[#999999] mt-1">Weekly obligation</p>
           </div>
 
-          <div className="rounded-lg bg-[#191919] red-accent-border p-5">
+          <div className="rule-method-card rounded-lg bg-[#191919] red-accent-border card-interactive p-5">
             <p className="font-mono text-xs text-[#E32935] uppercase">
               Method C
             </p>
@@ -64,6 +69,7 @@ export default function RulesPage() {
             </p>
           </div>
         </section>
+        </RevealOnScroll>
 
         {/* Ammunition & Equipment */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -93,6 +99,7 @@ export default function RulesPage() {
         </section>
 
         {/* XP System & Hood Ranks */}
+        <RevealOnScroll y={24} delayMs={80}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-4">
@@ -146,6 +153,7 @@ export default function RulesPage() {
             </ol>
           </section>
         </div>
+        </RevealOnScroll>
       </main>
     </div>
   );

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
+import { TextReveal } from "@/components/SceneMotion";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
 interface PeriodOption {
@@ -60,9 +61,12 @@ export default function PublicContributionsPage() {
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
               WEEKLY OBLIGATION
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl tracking-wider uppercase">
+            <TextReveal
+              as="h1"
+              className="font-display text-3xl sm:text-4xl tracking-wider uppercase"
+            >
               Contributions
-            </h1>
+            </TextReveal>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5">

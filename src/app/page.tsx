@@ -13,7 +13,12 @@ import { PublicNav } from "@/components/PublicNav";
 import { HeroSection } from "@/components/HeroSection";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { SpotlightCard } from "@/components/SpotlightCard";
-import { Reveal } from "@/components/Reveal";
+import {
+  RevealOnScroll,
+  TextReveal,
+  Parallax,
+  Magnetic,
+} from "@/components/SceneMotion";
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
@@ -142,12 +147,12 @@ export default async function HomePage() {
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#E32935]">
                 ACTIVE WEEKLY PERIOD
               </p>
-              <h2
-                id="family-overview-heading"
+              <TextReveal
+                as="h2"
                 className="font-display text-2xl sm:text-3xl tracking-wider uppercase text-[#F2F0EC]"
               >
                 Family Overview
-              </h2>
+              </TextReveal>
             </div>
             <span className="inline-flex items-center gap-2 rounded border border-white/10 bg-[#111111] px-3 py-1.5 font-mono text-xs text-[#A8A5A0]">
               <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -158,8 +163,9 @@ export default async function HomePage() {
             </span>
           </div>
 
+          <RevealOnScroll y={22} staggerChildren=".kpi-stat-card">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <SpotlightCard className="p-4 sm:p-5">
+            <SpotlightCard className="kpi-stat-card p-4 sm:p-5">
               <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
                 <span className="font-display text-xs tracking-widest uppercase">
                   Active Members
@@ -171,7 +177,7 @@ export default async function HomePage() {
               </p>
             </SpotlightCard>
 
-            <SpotlightCard className="p-4 sm:p-5">
+            <SpotlightCard className="kpi-stat-card p-4 sm:p-5">
               <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
                 <span className="font-display text-xs tracking-widest uppercase">
                   Completed
@@ -183,7 +189,7 @@ export default async function HomePage() {
               </p>
             </SpotlightCard>
 
-            <SpotlightCard className="p-4 sm:p-5">
+            <SpotlightCard className="kpi-stat-card p-4 sm:p-5">
               <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
                 <span className="font-display text-xs tracking-widest uppercase">
                   Pending
@@ -195,7 +201,7 @@ export default async function HomePage() {
               </p>
             </SpotlightCard>
 
-            <SpotlightCard className="p-4 sm:p-5 red-accent-border">
+            <SpotlightCard className="kpi-stat-card p-4 sm:p-5 red-accent-border">
               <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
                 <span className="font-display text-xs tracking-widest uppercase">
                   Compliance
@@ -213,10 +219,11 @@ export default async function HomePage() {
               </div>
             </SpotlightCard>
           </div>
+          </RevealOnScroll>
         </section>
 
         {/* CONTRIBUTION BREAKDOWN + INVENTORY OVERVIEW */}
-        <Reveal delayMs={80}>
+        <RevealOnScroll y={26} delayMs={60}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Contribution Method Breakdown */}
           <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
@@ -224,12 +231,14 @@ export default async function HomePage() {
               <h3 className="font-display text-xl tracking-wider uppercase">
                 Contribution Methods
               </h3>
-              <Link
-                href="/contributions"
-                className="font-mono text-xs text-[#E32935] hover:underline"
-              >
-                VIEW ALL →
-              </Link>
+              <Magnetic strength={0.18}>
+                <Link
+                  href="/contributions"
+                  className="font-mono text-xs text-[#E32935] hover:underline"
+                >
+                  VIEW ALL →
+                </Link>
+              </Magnetic>
             </div>
             <div className="space-y-3">
               {(
@@ -273,12 +282,14 @@ export default async function HomePage() {
                   Brangkas Inventory
                 </h3>
               </div>
-              <Link
-                href="/inventory"
-                className="font-mono text-xs text-[#E32935] hover:underline"
-              >
-                DETAILS →
-              </Link>
+              <Magnetic strength={0.18}>
+                <Link
+                  href="/inventory"
+                  className="font-mono text-xs text-[#E32935] hover:underline"
+                >
+                  DETAILS →
+                </Link>
+              </Magnetic>
             </div>
             {data.inventoryItems.length === 0 ? (
               <p className="text-sm text-[#666666] py-6 text-center">
@@ -309,10 +320,10 @@ export default async function HomePage() {
             )}
           </section>
         </div>
-        </Reveal>
+        </RevealOnScroll>
 
         {/* LEADERBOARD PREVIEW + ANNOUNCEMENTS */}
-        <Reveal delayMs={140}>
+        <RevealOnScroll y={28} delayMs={100}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Leaderboard Preview */}
           <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
@@ -323,12 +334,14 @@ export default async function HomePage() {
                   Top Members (XP)
                 </h3>
               </div>
-              <Link
-                href="/leaderboard"
-                className="font-mono text-xs text-[#E32935] hover:underline"
-              >
-                LEADERBOARD →
-              </Link>
+              <Magnetic strength={0.18}>
+                <Link
+                  href="/leaderboard"
+                  className="font-mono text-xs text-[#E32935] hover:underline"
+                >
+                  LEADERBOARD →
+                </Link>
+              </Magnetic>
             </div>
             {data.topMembers.length === 0 ? (
               <p className="text-sm text-[#666666] py-6 text-center">
@@ -366,6 +379,7 @@ export default async function HomePage() {
           </section>
 
           {/* Announcements */}
+          <Parallax speed={0.08}>
           <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-4">
               <Megaphone className="h-5 w-5 text-[#E32935]" />
@@ -405,8 +419,9 @@ export default async function HomePage() {
               </div>
             )}
           </section>
+          </Parallax>
         </div>
-        </Reveal>
+        </RevealOnScroll>
       </main>
 
       <footer className="border-t border-white/10 bg-[#080808] py-8 pb-24 lg:pb-8 mt-12">

@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { animate, useMotionValue } from "motion/react";
+import React, { useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import { useReducedMotion } from "motion/react";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 interface AnimatedNumberProps {
   value: number;
@@ -12,22 +17,39 @@ interface AnimatedNumberProps {
 export function AnimatedNumber({
   value,
   suffix = "",
-  durationSec = 0.75,
+  durationSec = 1.05,
 }: AnimatedNumberProps) {
-  const mv = useMotionValue(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
   const [display, setDisplay] = useState(value);
 
-  useEffect(() => {
-    const controls = animate(mv, value, {
-      duration: durationSec,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
-    });
-    return () => controls.stop();
-  }, [value, durationSec, mv]);
+  useGSAP(
+    () => {
+      if (reduced || !ref.current) {
+        setDisplay(value);
+        return;
+      }
+
+      const counter = { val: 0 };
+      gsap.to(counter, {
+        val: value,
+        duration: durationSec,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ref.current,
+          start: "top 95%",
+          once: true,
+        },
+        onUpdate: () => {
+          setDisplay(Math.round(counter.val));
+        },
+      });
+    },
+    { scope: ref, dependencies: [value, durationSec, reduced] }
+  );
 
   return (
-    <span>
+    <span ref={ref}>
       {display.toLocaleString("id-ID")}
       {suffix}
     </span>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Trophy, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
 import { SpotlightCard } from "@/components/SpotlightCard";
+import { TextReveal } from "@/components/SceneMotion";
 
 interface LeaderboardEntry {
   id: string;
@@ -39,10 +40,13 @@ export default function LeaderboardPage() {
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
               051 STANDINGS
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl tracking-wider uppercase flex items-center gap-2.5">
+            <TextReveal
+              as="h1"
+              className="font-display text-3xl sm:text-4xl tracking-wider uppercase flex items-center gap-2.5"
+            >
               <Trophy className="h-7 w-7 text-[#E4B94D]" />
               Member Leaderboard
-            </h1>
+            </TextReveal>
           </div>
 
           <div className="flex gap-2">

@@ -6,6 +6,7 @@ import { Search, UserCheck, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SpotlightCard } from "@/components/SpotlightCard";
+import { TextReveal } from "@/components/SceneMotion";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
 interface MemberRow {
@@ -55,9 +56,12 @@ export default function MembersDirectoryPage() {
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
               051 ROSTER
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl tracking-wider uppercase">
+            <TextReveal
+              as="h1"
+              className="font-display text-3xl sm:text-4xl tracking-wider uppercase"
+            >
               Member Directory
-            </h1>
+            </TextReveal>
           </div>
           {periodLabel && (
             <span className="font-mono text-xs text-[#999999] bg-[#111111] border border-white/10 rounded px-3 py-1.5">

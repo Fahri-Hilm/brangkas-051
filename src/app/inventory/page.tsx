@@ -1,6 +1,7 @@
 import React from "react";
 import { Package, ArrowDownLeft, ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
+import { RevealOnScroll, TextReveal } from "@/components/SceneMotion";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -46,16 +47,20 @@ export default async function PublicInventoryPage() {
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
             BRANGKAS LOGISTICS (READ-ONLY)
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl tracking-wider uppercase">
+          <TextReveal
+            as="h1"
+            className="font-display text-3xl sm:text-4xl tracking-wider uppercase"
+          >
             Family Inventory
-          </h1>
+          </TextReveal>
         </div>
 
+        <RevealOnScroll y={22} staggerChildren=".inv-card">
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {items.map((item) => (
             <div
               key={item.id}
-              className="rounded-lg bg-[#191919] metal-border p-5"
+              className="inv-card rounded-lg bg-[#191919] metal-border card-interactive p-5"
             >
               <div className="flex items-center justify-between text-[#999999] mb-2">
                 <span className="font-mono text-[10px] uppercase tracking-wider">
@@ -78,7 +83,9 @@ export default async function PublicInventoryPage() {
             </div>
           ))}
         </section>
+        </RevealOnScroll>
 
+        <RevealOnScroll y={24} delayMs={80}>
         <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
           <h2 className="font-display text-xl tracking-wider uppercase mb-4">
             Stock Movement History
@@ -124,6 +131,7 @@ export default async function PublicInventoryPage() {
             </div>
           )}
         </section>
+        </RevealOnScroll>
       </main>
     </div>
   );
