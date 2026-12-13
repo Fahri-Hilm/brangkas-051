@@ -13,12 +13,61 @@ interface ContributionRow {
   isLate: boolean;
   notes: string | null;
   proofUrl: string | null;
+  hasProof?: boolean;
+  proofExpiresAt?: string | null;
   member: { id: string; rpNickname: string };
 }
 
 interface MemberOption {
   id: string;
   rpNickname: string;
+}
+
+
+const MAX_PROOF_BYTES = 1_000_000;
+const PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/**
+ * Compress in the browser before upload so uncompressed phone screenshots
+ * never reach PostgreSQL: max 1600px, JPEG q0.82, retry smaller if needed.
+ * The server still enforces a hard 1 MB cap and magic-byte check.
+ */
+async function compressProofImage(file: File): Promise<Blob> {
+  if (!PROOF_TYPES.includes(file.type)) {
+    throw new Error("Bukti harus gambar JPEG, PNG, atau WebP.");
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const attempts: Array<[number, number]> = [
+      [1600, 0.82],
+      [1600, 0.65],
+      [1200, 0.65],
+    ];
+    for (const [maxDim, quality] of attempts) {
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) break;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality)
+      );
+      if (blob && blob.size <= MAX_PROOF_BYTES) return blob;
+    }
+    bitmap.close();
+    throw new Error("Gambar bukti masih di atas 1 MB setelah dikompres.");
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("1 MB")) throw err;
+    // Compression unsupported/failed: original only if already small enough.
+    if (file.size <= MAX_PROOF_BYTES) return file;
+    throw new Error(
+      "Gambar bukti di atas 1 MB dan gagal dikompres di browser ini. Kecilkan dulu gambarnya."
+    );
+  }
 }
 
 export default function DashboardContributionsPage() {
@@ -36,6 +85,9 @@ export default function DashboardContributionsPage() {
   const [quantity, setQuantity] = useState("100");
   const [notes, setNotes] = useState("");
   const [proofUrl, setProofUrl] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofInfo, setProofInfo] = useState("");
+  const [proofInputKey, setProofInputKey] = useState(0);
 
   async function loadAll(targetPeriodId?: string) {
     setLoading(true);
@@ -87,13 +139,46 @@ export default function DashboardContributionsPage() {
       setError(data.error || "Failed to record contribution.");
       return;
     }
+    let proofNote = "";
+    if (proofFile && data.contribution?.id) {
+      try {
+        const compressed = await compressProofImage(proofFile);
+        const form = new FormData();
+        form.append(
+          "file",
+          new File([compressed], "proof.jpg", { type: compressed.type || "image/jpeg" })
+        );
+        const proofRes = await fetch(
+          `/api/contributions/${data.contribution.id}/proof`,
+          { method: "POST", body: form }
+        );
+        const proofData = await proofRes.json();
+        if (!proofRes.ok) {
+          setError(
+            `Setoran sudah tercatat ke REVIEW, tapi upload bukti gagal: ${proofData.error || proofRes.status}. Catat ulang untuk mencoba lagi.`
+          );
+          loadAll(periodId);
+          return;
+        }
+        proofNote = ` Bukti tersimpan (${Math.round(proofData.proof.sizeBytes / 1024)} KB).`;
+      } catch (err) {
+        setError(
+          `Setoran sudah tercatat ke REVIEW, tapi bukti gagal diproses: ${err instanceof Error ? err.message : "error tidak dikenal"}`
+        );
+        loadAll(periodId);
+        return;
+      }
+    }
     setMessage(
-      data.validationWarning
+      (data.validationWarning
         ? `Recorded into REVIEW with warning: ${data.validationWarning}`
-        : "Contribution recorded into REVIEW. Verify below to grant XP."
+        : "Contribution recorded into REVIEW. Verify below to grant XP.") + proofNote
     );
     setNotes("");
     setProofUrl("");
+    setProofFile(null);
+    setProofInfo("");
+    setProofInputKey((k) => k + 1);
     loadAll(periodId);
   }
 
@@ -237,6 +322,29 @@ export default function DashboardContributionsPage() {
               className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
             />
           </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className="block font-mono text-xs text-[#999999] mb-1">
+              Upload Bukti Gambar (optional, otomatis dikompres, maks 1 MB)
+            </label>
+            <input
+              key={proofInputKey}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setProofFile(f);
+                setProofInfo(
+                  f
+                    ? `${f.name} — ${(f.size / 1024).toFixed(0)} KB, akan dikompres sebelum upload`
+                    : ""
+                );
+              }}
+              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm file:mr-3 file:rounded file:border-0 file:bg-[#A71924] file:px-3 file:py-1.5 file:font-mono file:text-xs file:text-white"
+            />
+            {proofInfo && (
+              <p className="font-mono text-xs text-[#999999] mt-1">{proofInfo}</p>
+            )}
+          </div>
         </div>
         <div className="flex justify-end">
           <button
@@ -272,6 +380,16 @@ export default function DashboardContributionsPage() {
                 </p>
                 {r.notes && (
                   <p className="text-xs text-[#E4B94D] mt-1">{r.notes}</p>
+                )}
+                {r.status === "REVIEW" && r.hasProof && (
+                  <a
+                    href={`/api/contributions/${r.id}/proof`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block font-mono text-xs text-[#36B56B] hover:underline mt-1 mr-3"
+                  >
+                    Lihat Bukti ↗
+                  </a>
                 )}
                 {r.status === "REVIEW" && r.proofUrl && (
                   <a

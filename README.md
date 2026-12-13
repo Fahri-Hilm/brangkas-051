@@ -138,10 +138,13 @@ notifikasi eksternal dan tanpa konfigurasi tambahan.
 - **Rekap periode sebelumnya di dashboard:** compliance %, total
   terverifikasi per metode, jumlah belum setor/menunggu verifikasi, dan
   top streak periode terakhir yang sudah berganti.
-- **Link bukti setoran:** form catat setoran menerima URL bukti `https`
-  (maksimal 500 karakter), tampil sebagai tautan "Bukti" di antrean REVIEW,
-  dan hanya terlihat Owner/Bendahara. Upload file bukti masih menunggu
-  keputusan Owner soal penyimpanan file.
+- **Bukti setoran:** form catat setoran menerima upload gambar bukti
+  (JPEG/PNG/WebP) yang disimpan di PostgreSQL Heroku yang sama, atau URL
+  bukti `https` sebagai alternatif. Gambar dikompres di browser sebelum
+  upload (maksimal 1600px, JPEG), server menolak file di atas 1 MB dan
+  memeriksa magic bytes. Total bukti dibatasi 700 MB, bukti terhapus
+  otomatis setelah 90 hari, dan hanya Owner/Bendahara yang bisa membukanya
+  dari antrean REVIEW.
 - **Stok menipis & target kas:** alert stok di dashboard dengan ambang dari
   `SystemSetting` `low_stock_thresholds` (JSON, kunci nama item atau
   kategori; default AMMO 100, KEVLAR 5, MATERIAL 200, DAUN_KANABIS 100).

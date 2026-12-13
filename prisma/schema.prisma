@@ -110,6 +110,7 @@ model User {
   xpTransactions        XpTransaction[]
   announcements         Announcement[]
   auditLogs             AuditLog[]
+  uploadedProofs        ContributionProof[]
 
   @@index([roleId])
   @@map("users")
@@ -192,11 +193,28 @@ model Contribution {
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   financialTxs   FinancialTransaction[]
+  proof          ContributionProof?
 
   @@unique([memberId, periodId])
   @@index([periodId, status])
   @@index([memberId])
   @@map("contributions")
+}
+
+model ContributionProof {
+  id             String       @id @default(uuid()) @db.Uuid
+  contributionId String       @unique @db.Uuid
+  contribution   Contribution @relation(fields: [contributionId], references: [id], onDelete: Cascade)
+  data           Bytes
+  mimeType       String
+  sizeBytes      Int
+  uploadedById   String       @db.Uuid
+  uploadedBy     User         @relation(fields: [uploadedById], references: [id])
+  createdAt      DateTime     @default(now())
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+  @@map("contribution_proofs")
 }
 
 model InventoryItem {

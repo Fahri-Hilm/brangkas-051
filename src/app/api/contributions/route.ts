@@ -6,6 +6,7 @@ import { ensureCurrentPeriod } from "@/lib/period-service";
 import { validateContributionAmount } from "@/lib/rules";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import { isProofExpired } from "@/lib/proof-image";
 
 const recordContributionSchema = z.object({
   memberId: z.string().uuid(),
@@ -63,6 +64,9 @@ export async function GET(req: NextRequest) {
           verifiedAt: true,
           notes: isPrivileged,
           proofUrl: isPrivileged,
+          ...(isPrivileged
+            ? { proof: { select: { expiresAt: true } } }
+            : {}),
           member: {
             select: {
               id: true,
@@ -82,11 +86,25 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
+    const now = new Date();
+    const rows = contributions.map((row) => {
+      if (!isPrivileged) return row;
+      const { proof, ...rest } = row as typeof row & {
+        proof?: { expiresAt: Date } | null;
+      };
+      const live = proof && !isProofExpired(proof.expiresAt, now);
+      return {
+        ...rest,
+        hasProof: Boolean(live),
+        proofExpiresAt: live ? proof.expiresAt : null,
+      };
+    });
+
     return NextResponse.json({
       activePeriodId: currentPeriod.id,
       selectedPeriodId: periodId,
       periods,
-      contributions,
+      contributions: rows,
     });
   } catch (error) {
     return handleApiError(error);

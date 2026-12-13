@@ -109,12 +109,18 @@ Everything is computed on the dashboard overview from live data:
 - **Weekly cash target:** progress bar from the `weekly_cash_target_ic`
   SystemSetting against this period's verified Uang IC contributions;
   `0` hides it.
-- **Proof link:** recording a contribution accepts an optional https proof
-  URL, shown only to Owner/Bendahara in the REVIEW queue.
+- **Proof image:** recording a contribution accepts an optional proof
+  image (JPEG/PNG/WebP) stored as bytes in the same Heroku PostgreSQL
+  database, or an https proof URL as an alternative. The browser compresses
+  before upload (max 1600px, JPEG); the server hard-caps each proof at
+  1 MB, verifies magic bytes against the declared type, caps total proof
+  storage at 700 MB, and deletes proofs after 90 days (cleanup on the next
+  upload or on expired access). Proofs count toward the essential-0 1 GB
+  quota and are included in PGBackups. Serving is Owner/Bendahara-only
+  with `Cache-Control: private, no-store`.
 
-Still pending Owner decisions: file storage for proof uploads (only an
-https proof link is stored today) and fine rules for late/short
-contributions (not implemented).
+Still pending Owner decision: fine rules for late/short contributions
+(not implemented).
 
 ## Monitoring
 
