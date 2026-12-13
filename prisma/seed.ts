@@ -421,6 +421,143 @@ async function main() {
     });
   }
 
+  // 9. Initial Verified Contributions (Bryan, Maveynaa, Rex, Matheus)
+  const verifiedDeposits: Array<{
+    rpNickname: string;
+    method: "DAUN_KANABIS" | "MATERIAL";
+    quantity: number;
+    inventoryItemName: string;
+    notes: string;
+  }> = [
+    {
+      rpNickname: "Bryan_Delacruz",
+      method: "DAUN_KANABIS",
+      quantity: 100,
+      inventoryItemName: "Daun Ganja",
+      notes: "Setoran Daun Ganja 100",
+    },
+    {
+      rpNickname: "Maveynaa_Grewynaa",
+      method: "DAUN_KANABIS",
+      quantity: 100,
+      inventoryItemName: "Daun Ganja",
+      notes: "Setoran Daun Ganja 100",
+    },
+    {
+      rpNickname: "Rex_Enggelbert",
+      method: "MATERIAL",
+      quantity: 400,
+      inventoryItemName: "Material",
+      notes: "Setoran Material 400 (2 week)",
+    },
+    {
+      rpNickname: "Matheus_Guilherme",
+      method: "DAUN_KANABIS",
+      quantity: 100,
+      inventoryItemName: "Daun Ganja",
+      notes: "Setoran Daun Ganja 100",
+    },
+  ];
+
+  for (const dep of verifiedDeposits) {
+    const member = await prisma.member.findUnique({
+      where: { rpNickname: dep.rpNickname },
+    });
+    if (!member) continue;
+
+    const contrib = await prisma.contribution.upsert({
+      where: {
+        memberId_periodId: {
+          memberId: member.id,
+          periodId: currentPeriod.id,
+        },
+      },
+      update: {},
+      create: {
+        memberId: member.id,
+        periodId: currentPeriod.id,
+        status: "PENDING",
+        quantity: 0,
+      },
+    });
+
+    if (contrib.status !== "COMPLETE") {
+      const now = new Date();
+      await prisma.contribution.update({
+        where: { id: contrib.id },
+        data: {
+          method: dep.method,
+          quantity: dep.quantity,
+          status: "COMPLETE",
+          submittedAt: now,
+          verifiedAt: now,
+          recordedById: ownerUser.id,
+          verifiedById: ownerUser.id,
+          notes: dep.notes,
+        },
+      });
+    }
+
+    // Grant +100 XP idempotently
+    const xpKey = `${member.id}:${currentPeriod.id}:WEEKLY`;
+    const existingXp = await prisma.xpTransaction.findUnique({
+      where: { uniqueRewardKey: xpKey },
+    });
+    if (!existingXp) {
+      await prisma.$transaction([
+        prisma.xpTransaction.create({
+          data: {
+            memberId: member.id,
+            periodId: currentPeriod.id,
+            amount: 100,
+            txType: "WEEKLY_REWARD",
+            reason: dep.notes,
+            uniqueRewardKey: xpKey,
+            createdById: ownerUser.id,
+          },
+        }),
+        prisma.member.update({
+          where: { id: member.id },
+          data: {
+            totalXp: { increment: 100 },
+            weeklyStreak: { increment: 1 },
+          },
+        }),
+      ]);
+    }
+
+    // Add to inventory idempotently
+    const invKey = `seed:contrib:${member.rpNickname}:${currentPeriod.weekKey}`;
+    const existingInv = await prisma.inventoryTransaction.findUnique({
+      where: { idempotencyKey: invKey },
+    });
+    if (!existingInv) {
+      const invItem = await prisma.inventoryItem.findUnique({
+        where: { name: dep.inventoryItemName },
+      });
+      if (invItem) {
+        await prisma.$transaction([
+          prisma.inventoryTransaction.create({
+            data: {
+              itemId: invItem.id,
+              quantity: dep.quantity,
+              txType: "IN",
+              description: `${dep.notes} — ${dep.rpNickname}`,
+              relatedRef: contrib.id,
+              idempotencyKey: invKey,
+              publicVisible: true,
+              userId: ownerUser.id,
+            },
+          }),
+          prisma.inventoryItem.update({
+            where: { id: invItem.id },
+            data: { currentQuantity: { increment: dep.quantity } },
+          }),
+        ]);
+      }
+    }
+  }
+
   console.log("Seed completed successfully.");
 }
 
