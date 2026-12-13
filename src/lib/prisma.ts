@@ -32,18 +32,26 @@ function createPrismaClient(): PrismaClient {
     pool.on("error", (err) => {
       console.error("[PG Pool Error]", err);
     });
-  }
-
-  if (!isProduction) {
-    globalForPrisma.pgPool = pool;
+    if (!isProduction) {
+      globalForPrisma.pgPool = pool;
+    }
   }
 
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+function getPrismaClient(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = createPrismaClient();
+  }
+  return globalForPrisma.prisma;
 }
+
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
