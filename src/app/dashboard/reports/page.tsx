@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Download, Printer } from "lucide-react";
+import { ReportsCharts } from "@/components/ReportsCharts";
 
 const EXPORT_TYPES = [
   {
@@ -47,6 +48,8 @@ export default function DashboardReportsPage() {
           Print Report
         </button>
       </div>
+
+      <ReportsCharts />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {EXPORT_TYPES.map((item) => (

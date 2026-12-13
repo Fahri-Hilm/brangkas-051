@@ -13,6 +13,7 @@ import { PublicNav } from "@/components/PublicNav";
 import { HeroSection } from "@/components/HeroSection";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { SpotlightCard } from "@/components/SpotlightCard";
+import { PeriodCountdown } from "@/components/PeriodCountdown";
 import {
   RevealOnScroll,
   TextReveal,
@@ -89,6 +90,7 @@ async function getPublicHomeData() {
     return {
       dbConnected: true,
       periodLabel: currentPeriod.label,
+      periodEndAt: currentPeriod.endAt.toISOString(),
       activeMembersCount,
       completedCount,
       pendingCount,
@@ -125,6 +127,7 @@ async function getPublicHomeData() {
     return {
       dbConnected: false,
       periodLabel: "Asia/Jakarta Weekly Period",
+      periodEndAt: null,
       activeMembersCount: 0,
       completedCount: 0,
       pendingCount: 0,
@@ -183,13 +186,18 @@ export default async function HomePage() {
                 Family Overview
               </TextReveal>
             </div>
-            <span className="inline-flex items-center gap-2 rounded border border-white/10 bg-[#111111] px-3 py-1.5 font-mono text-xs text-[#A8A5A0]">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#36B56B] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#36B56B]" />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded border border-white/10 bg-[#111111] px-3 py-2 font-mono text-xs text-[#A8A5A0]">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#36B56B] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#36B56B]" />
+                </span>
+                {data.periodLabel}
               </span>
-              {data.periodLabel}
-            </span>
+              {data.periodEndAt && (
+                <PeriodCountdown endAtIso={data.periodEndAt} compact />
+              )}
+            </div>
           </div>
 
           <RevealOnScroll y={22} staggerChildren=".kpi-stat-card">

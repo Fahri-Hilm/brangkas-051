@@ -5,12 +5,15 @@ import Link from "next/link";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TextReveal } from "@/components/SceneMotion";
+import { PeriodCountdown } from "@/components/PeriodCountdown";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
 interface PeriodOption {
   id: string;
   weekKey: string;
   label: string;
+  endAt: string;
+  isClosed: boolean;
 }
 
 interface ContributionRow {
@@ -52,6 +55,7 @@ export default function PublicContributionsPage() {
       .finally(() => setLoading(false));
   }, [selectedPeriodId, statusFilter]);
 
+  const selectedPeriod = periods.find((p) => p.id === selectedPeriodId);
   const total = Math.max(1, rows.length);
   const completeCnt = rows.filter((r) => r.status === "COMPLETE").length;
   const lateCnt = rows.filter((r) => r.status === "LATE").length;
@@ -78,7 +82,10 @@ export default function PublicContributionsPage() {
             </TextReveal>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+            {selectedPeriod && !selectedPeriod.isClosed && (
+              <PeriodCountdown endAtIso={selectedPeriod.endAt} />
+            )}
             <select
               value={selectedPeriodId}
               onChange={(e) => setSelectedPeriodId(e.target.value)}

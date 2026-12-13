@@ -29,7 +29,13 @@ export async function GET(req: NextRequest) {
       prisma.contributionPeriod.findMany({
         orderBy: { startAt: "desc" },
         take: 12,
-        select: { id: true, weekKey: true, label: true, isClosed: true },
+        select: {
+          id: true,
+          weekKey: true,
+          label: true,
+          endAt: true,
+          isClosed: true,
+        },
       }),
       prisma.contribution.findMany({
         where: {
