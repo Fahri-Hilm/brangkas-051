@@ -34,6 +34,7 @@ async function getPublicHomeData() {
       inventoryItems,
       topMembers,
       announcements,
+      ranksWithCount,
     ] = await Promise.all([
       prisma.member.count({ where: { status: "ACTIVE" } }),
       prisma.contribution.findMany({
@@ -47,7 +48,7 @@ async function getPublicHomeData() {
       }),
       prisma.member.findMany({
         where: { status: "ACTIVE" },
-        orderBy: [{ totalXp: "desc" }, { weeklyStreak: "desc" }],
+        orderBy: [{ totalXp: "desc" }, { currentRank: { order: "desc" } }, { weeklyStreak: "desc" }],
         take: 5,
         select: {
           id: true,
@@ -61,6 +62,16 @@ async function getPublicHomeData() {
         where: { status: "PUBLISHED" },
         orderBy: { publishedAt: "desc" },
         take: 3,
+      }),
+      prisma.hoodRank.findMany({
+        orderBy: { order: "desc" },
+        include: {
+          _count: {
+            select: {
+              members: { where: { status: "ACTIVE" } },
+            },
+          },
+        },
       }),
     ]);
 
@@ -102,6 +113,13 @@ async function getPublicHomeData() {
       inventoryItems,
       topMembers,
       announcements,
+      ranksWithCount: ranksWithCount.map((r) => ({
+        id: r.id,
+        name: r.name,
+        order: r.order,
+        badgeColor: r.badgeColor,
+        count: r._count.members,
+      })),
     };
   } catch {
     return {
@@ -115,12 +133,23 @@ async function getPublicHomeData() {
       inventoryItems: [],
       topMembers: [],
       announcements: [],
+      ranksWithCount: [],
     };
   }
 }
 
 export default async function HomePage() {
   const data = await getPublicHomeData();
+  const maxStock = Math.max(
+    1,
+    ...data.inventoryItems.map((i) => i.currentQuantity)
+  );
+  const totalMethodCompleted = Math.max(
+    1,
+    data.methodBreakdown.DAUN_KANABIS +
+      data.methodBreakdown.MATERIAL +
+      data.methodBreakdown.UANG_IC
+  );
 
   return (
     <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
@@ -220,6 +249,55 @@ export default async function HomePage() {
             </SpotlightCard>
           </div>
           </RevealOnScroll>
+
+          {/* HOOD RANK DISTRIBUTION STRIP */}
+          {data.ranksWithCount.length > 0 && (
+            <RevealOnScroll y={20} delayMs={40}>
+              <div className="mt-4 rounded-lg bg-[#111111] metal-border p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="font-display text-sm tracking-wider uppercase text-[#F2F0EC]">
+                    Struktur Anggota ({data.activeMembersCount} Aktif)
+                  </span>
+                  <Link
+                    href="/members"
+                    className="font-mono text-[11px] text-[#E32935] hover:underline"
+                  >
+                    LIHAT SEMUA →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                  {data.ranksWithCount.map((r) => {
+                    const pct =
+                      data.activeMembersCount > 0
+                        ? Math.round((r.count / data.activeMembersCount) * 100)
+                        : 0;
+                    return (
+                      <div
+                        key={r.id}
+                        className="rounded bg-[#191919] px-3 py-2.5 metal-border"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-mono text-[11px] text-[#A8A5A0] truncate">
+                            {r.name}
+                          </span>
+                          <span
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ backgroundColor: r.badgeColor }}
+                          />
+                        </div>
+                        <p className="font-mono tabular-nums text-lg font-bold text-[#F2F0EC] mt-1">
+                          {r.count}{" "}
+                          <span className="text-[10px] font-normal text-[#A8A5A0]">
+                            ({pct}%)
+                          </span>
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </RevealOnScroll>
+          )}
         </section>
 
         {/* CONTRIBUTION BREAKDOWN + INVENTORY OVERVIEW */}
@@ -249,24 +327,41 @@ export default async function HomePage() {
                 ] as const
               ).map(([key, count]) => {
                 const rule = OFFICIAL_CONTRIBUTION_RULES[key];
+                const sharePct =
+                  data.completedCount > 0
+                    ? Math.round((count / totalMethodCompleted) * 100)
+                    : 0;
                 return (
                   <div
                     key={key}
-                    className="flex items-center justify-between rounded bg-[#191919] px-4 py-3 metal-border"
+                    className="rounded bg-[#191919] px-4 py-3 metal-border space-y-2"
                   >
-                    <div>
-                      <p className="font-display text-sm tracking-wider uppercase text-[#F2F0EC]">
-                        {rule.label}
-                      </p>
-                      <p className="font-mono text-xs text-[#999999]">
-                        {rule.min === rule.max
-                          ? `$${rule.min.toLocaleString("id-ID")} IC`
-                          : `${rule.min}–${rule.max} ${rule.unit}`}
-                      </p>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-display text-sm tracking-wider uppercase text-[#F2F0EC]">
+                          {rule.label}
+                        </p>
+                        <p className="font-mono text-xs text-[#A8A5A0]">
+                          {rule.min === rule.max
+                            ? `$${rule.min.toLocaleString("id-ID")} IC`
+                            : `${rule.min}–${rule.max} ${rule.unit}`}
+                        </p>
+                      </div>
+                      <div className="text-right font-mono">
+                        <span className="text-lg font-bold text-[#F2F0EC]">
+                          {count}
+                        </span>
+                        <span className="block text-[10px] text-[#A8A5A0]">
+                          {sharePct}% share
+                        </span>
+                      </div>
                     </div>
-                    <span className="font-mono text-lg font-bold text-[#F2F0EC]">
-                      {count}
-                    </span>
+                    <div className="h-1.5 w-full rounded-full bg-[#222222] overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#A71924] to-[#E32935] transition-all duration-500"
+                        style={{ width: `${sharePct}%` }}
+                      />
+                    </div>
                   </div>
                 );
               })}
@@ -297,25 +392,41 @@ export default async function HomePage() {
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                {data.inventoryItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded bg-[#191919] p-3.5 metal-border"
-                  >
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-[#999999]">
-                      {item.category.replace("_", " ")}
-                    </p>
-                    <p className="font-display text-base tracking-wide text-[#F2F0EC] mt-0.5">
-                      {item.name}
-                    </p>
-                    <p className="font-mono text-xl font-bold text-[#F2F0EC] mt-1">
-                      {item.currentQuantity.toLocaleString("id-ID")}{" "}
-                      <span className="text-xs font-normal text-[#999999]">
-                        {item.unit}
-                      </span>
-                    </p>
-                  </div>
-                ))}
+                {data.inventoryItems.map((item) => {
+                  const barPct = Math.max(
+                    4,
+                    Math.round((item.currentQuantity / maxStock) * 100)
+                  );
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded bg-[#191919] p-3.5 metal-border flex flex-col justify-between gap-2"
+                    >
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-[#A8A5A0]">
+                          {item.category.replace("_", " ")}
+                        </p>
+                        <p className="font-display text-base tracking-wide text-[#F2F0EC] mt-0.5 truncate">
+                          {item.name}
+                        </p>
+                        <p className="font-mono tabular-nums text-xl font-bold text-[#F2F0EC] mt-1">
+                          {item.currentQuantity.toLocaleString("id-ID")}{" "}
+                          <span className="text-xs font-normal text-[#A8A5A0]">
+                            {item.unit}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="h-1 w-full rounded-full bg-[#222222] overflow-hidden">
+                        <div
+                          className="h-full bg-[#A71924]"
+                          style={{
+                            width: `${item.currentQuantity === 0 ? 0 : barPct}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>

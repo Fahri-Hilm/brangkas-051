@@ -52,10 +52,19 @@ export default function PublicContributionsPage() {
       .finally(() => setLoading(false));
   }, [selectedPeriodId, statusFilter]);
 
+  const total = Math.max(1, rows.length);
+  const completeCnt = rows.filter((r) => r.status === "COMPLETE").length;
+  const lateCnt = rows.filter((r) => r.status === "LATE").length;
+  const reviewCnt = rows.filter((r) => r.status === "REVIEW").length;
+  const pendingCnt = rows.filter((r) => r.status === "PENDING").length;
+  const compliancePct = rows.length
+    ? Math.round(((completeCnt + lateCnt) / total) * 100)
+    : 0;
+
   return (
     <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
       <PublicNav />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 pb-24 lg:pb-10 sm:px-6">
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
@@ -97,6 +106,49 @@ export default function PublicContributionsPage() {
             </select>
           </div>
         </div>
+
+        {/* Live Period Summary Strip */}
+        {!loading && rows.length > 0 && (
+          <div className="mb-6 rounded-lg bg-[#111111] metal-border p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <div className="flex flex-wrap gap-4">
+                <span className="text-[#36B56B]">
+                  COMPLETE: <strong>{completeCnt}</strong>
+                </span>
+                <span className="text-orange-400">
+                  LATE: <strong>{lateCnt}</strong>
+                </span>
+                <span className="text-[#E4B94D]">
+                  REVIEW: <strong>{reviewCnt}</strong>
+                </span>
+                <span className="text-[#D94B4B]">
+                  PENDING: <strong>{pendingCnt}</strong>
+                </span>
+              </div>
+              <span className="text-[#F2F0EC] font-bold">
+                Compliance: {compliancePct}% ({completeCnt + lateCnt}/{rows.length})
+              </span>
+            </div>
+            <div className="flex h-2 w-full rounded-full bg-[#222222] overflow-hidden">
+              <div
+                className="bg-[#36B56B] transition-all duration-500"
+                style={{ width: `${(completeCnt / total) * 100}%` }}
+              />
+              <div
+                className="bg-orange-400 transition-all duration-500"
+                style={{ width: `${(lateCnt / total) * 100}%` }}
+              />
+              <div
+                className="bg-[#E4B94D] transition-all duration-500"
+                style={{ width: `${(reviewCnt / total) * 100}%` }}
+              />
+              <div
+                className="bg-[#D94B4B] transition-all duration-500"
+                style={{ width: `${(pendingCnt / total) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <div className="h-64 rounded-lg bg-[#191919] animate-pulse metal-border" />
