@@ -3,6 +3,8 @@
 import React, { startTransition, useEffect, useState } from "react";
 import { Megaphone, PlusCircle } from "lucide-react";
 import { TextReveal } from "@/components/SceneMotion";
+import { EmptyState } from "@/components/EmptyState";
+import { useConfirm, useToast } from "@/components/Toast";
 
 interface AnnouncementRow {
   id: string;
@@ -14,6 +16,8 @@ interface AnnouncementRow {
 }
 
 export default function DashboardAnnouncementsPage() {
+  const toast = useToast();
+  const confirm = useConfirm();
   const [list, setList] = useState<AnnouncementRow[]>([]);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -45,25 +49,46 @@ export default function DashboardAnnouncementsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Failed to create announcement");
+      setError(data.error || "Gagal membuat pengumuman.");
+      toast.error(data.error || "Gagal membuat pengumuman.");
       return;
     }
     setTitle("");
     setContent("");
-    setMessage("Announcement created.");
+    setMessage("Pengumuman dibuat.");
+    toast.success("Pengumuman dibuat.");
     loadData();
   }
 
   async function handleStatusChange(
-    id: string,
+    row: AnnouncementRow,
     nextStatus: "PUBLISHED" | "ARCHIVED"
   ) {
+    if (nextStatus === "ARCHIVED") {
+      const ok = await confirm({
+        title: "Arsipkan pengumuman ini?",
+        description: `"${row.title}" tidak lagi tampil di halaman publik. Pengumuman masih bisa diterbitkan lagi dari sini.`,
+        confirmLabel: "Ya, arsipkan",
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     const res = await fetch("/api/announcements", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status: nextStatus }),
+      body: JSON.stringify({ id: row.id, status: nextStatus }),
     });
-    if (res.ok) loadData();
+    if (res.ok) {
+      toast.success(
+        nextStatus === "ARCHIVED"
+          ? "Pengumuman diarsipkan."
+          : "Pengumuman diterbitkan."
+      );
+      loadData();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data.error || "Gagal mengubah status pengumuman.");
+    }
   }
 
   return (
@@ -145,6 +170,12 @@ export default function DashboardAnnouncementsPage() {
         </div>
       </form>
 
+      {list.length === 0 ? (
+        <EmptyState
+          title="Belum Ada Pengumuman"
+          description="Belum ada pengumuman tercatat. Buat pengumuman pertama lewat formulir di atas."
+        />
+      ) : (
       <div className="space-y-3">
         {list.map((a) => (
           <div
@@ -163,7 +194,7 @@ export default function DashboardAnnouncementsPage() {
               {a.status !== "PUBLISHED" && (
                 <button
                   type="button"
-                  onClick={() => handleStatusChange(a.id, "PUBLISHED")}
+                  onClick={() => handleStatusChange(a, "PUBLISHED")}
                   className="rounded border border-[#22C55E]/50 px-3 py-2 min-h-[40px] font-mono text-xs text-[#22C55E]"
                 >
                   Publish
@@ -172,7 +203,7 @@ export default function DashboardAnnouncementsPage() {
               {a.status !== "ARCHIVED" && (
                 <button
                   type="button"
-                  onClick={() => handleStatusChange(a.id, "ARCHIVED")}
+                  onClick={() => handleStatusChange(a, "ARCHIVED")}
                   className="rounded border border-[#524E4C] px-3 py-2 min-h-[40px] font-mono text-xs text-[#9E9A97]"
                 >
                   Archive
@@ -182,6 +213,7 @@ export default function DashboardAnnouncementsPage() {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

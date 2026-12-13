@@ -4,6 +4,9 @@ import React, { startTransition, useEffect, useState } from "react";
 import { UserPlus, Edit3, Power, ShieldAlert } from "lucide-react";
 import { Magnetic, TextReveal } from "@/components/SceneMotion";
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
+import { useConfirm, useToast } from "@/components/Toast";
+import { useRouter } from "next/navigation";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
 interface MemberItem {
@@ -20,6 +23,9 @@ interface MemberItem {
 }
 
 export default function DashboardMembersPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [userRole, setUserRole] = useState<"OWNER" | "BENDAHARA" | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,18 +78,31 @@ export default function DashboardMembersPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Failed to add member");
+      setError(data.error || "Gagal menambahkan member.");
+      toast.error(data.error || "Gagal menambahkan member.");
       return;
     }
+    toast.success(`Member ${nickname} ditambahkan.`);
     setNickname("");
     setProfileImage("");
     setPrivateNotes("");
     setShowAdd(false);
     loadData();
+    router.refresh();
   }
 
   async function handleToggleStatus(m: MemberItem) {
     const nextStatus = m.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    if (nextStatus === "INACTIVE") {
+      const ok = await confirm({
+        title: `Nonaktifkan ${m.rpNickname}?`,
+        description:
+          "Member tidak lagi wajib setor mingguan dan hilang dari daftar aktif. Data XP dan riwayat tetap tersimpan, dan member bisa diaktifkan lagi kapan saja.",
+        confirmLabel: "Ya, nonaktifkan",
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     const res = await fetch(`/api/members/${m.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -92,7 +111,18 @@ export default function DashboardMembersPage() {
         reason: `Status changed to ${nextStatus}`,
       }),
     });
-    if (res.ok) loadData();
+    if (res.ok) {
+      toast.success(
+        nextStatus === "INACTIVE"
+          ? `${m.rpNickname} dinonaktifkan.`
+          : `${m.rpNickname} diaktifkan kembali.`
+      );
+      loadData();
+      router.refresh();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data.error || "Gagal mengubah status member.");
+    }
   }
 
   async function handleSaveEdit(e: React.FormEvent) {
@@ -108,8 +138,12 @@ export default function DashboardMembersPage() {
       }),
     });
     if (res.ok) {
+      toast.success(`Data ${editNickname} tersimpan.`);
       setEditing(null);
       loadData();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data.error || "Gagal menyimpan perubahan member.");
     }
   }
 
@@ -275,10 +309,14 @@ export default function DashboardMembersPage() {
       {loading ? (
         <div className="h-48 rounded-lg bg-[#191919] animate-pulse metal-border" />
       ) : members.length === 0 ? (
-        <div className="rounded-lg bg-[#141414] metal-border p-8 text-center text-sm text-[#9E9A97]">
-          Belum ada anggota keluarga terdaftar.{" "}
-          {isOwner && "Klik tombol Add Member di atas untuk menambahkan anggota pertama."}
-        </div>
+        <EmptyState
+          title="Belum Ada Member"
+          description={
+            isOwner
+              ? "Belum ada anggota keluarga terdaftar. Klik tombol Add Member di atas untuk menambahkan anggota pertama."
+              : "Belum ada anggota keluarga terdaftar."
+          }
+        />
       ) : (
         <div className="space-y-3">
           {members.map((m) => (

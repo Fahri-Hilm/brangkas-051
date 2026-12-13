@@ -23,6 +23,13 @@ import type { RoleName } from "@/generated/prisma/client";
 import { AnimatePresence, motion } from "motion/react";
 import { OfficialLogo } from "./OfficialLogo";
 import { EmberCanvas } from "./EmberCanvas";
+import { ToastProvider } from "./Toast";
+import { EffectsToggle } from "./EffectsToggle";
+import {
+  EMPTY_DASHBOARD_BADGES,
+  badgeForNavHref,
+  type DashboardBadges,
+} from "@/lib/dashboard-badges";
 
 interface NavItem {
   href: string;
@@ -44,11 +51,28 @@ const PRIVATE_NAV: NavItem[] = [
   { href: "/dashboard/settings", label: "PENGATURAN", icon: Settings, ownerOnly: true },
 ];
 
+function NavBadgeChip({ href, badges }: { href: string; badges: DashboardBadges }) {
+  const badge = badgeForNavHref(href, badges);
+  if (!badge) return null;
+  return (
+    <span
+      role="status"
+      aria-label={badge.ariaLabel}
+      title={badge.ariaLabel}
+      className="relative z-10 ml-auto inline-flex min-w-[20px] items-center justify-center rounded bg-[#E32935] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white shadow-[0_0_10px_rgba(227,41,53,0.55)]"
+    >
+      <span aria-hidden="true">{badge.count > 99 ? "99+" : badge.count}</span>
+    </span>
+  );
+}
+
 export function DashboardShell({
   user,
+  badges = EMPTY_DASHBOARD_BADGES,
   children,
 }: {
   user: { displayName: string; role: RoleName; username: string };
+  badges?: DashboardBadges;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -66,6 +90,7 @@ export function DashboardShell({
   }
 
   return (
+    <ToastProvider>
     <div className="dashboard relative min-h-screen flex flex-col lg:flex-row">
       {/* Immersive ember field behind content (previous animation system) */}
       <div
@@ -116,6 +141,7 @@ export function DashboardShell({
                 )}
                 <Icon className="relative z-10 h-4 w-4 shrink-0" />
                 <span className="relative z-10">{item.label}</span>
+                <NavBadgeChip href={item.href} badges={badges} />
               </Link>
             );
           })}
@@ -130,6 +156,7 @@ export function DashboardShell({
               @{user.username} • {user.role}
             </p>
           </div>
+          <EffectsToggle className="w-full justify-center" />
           <div className="flex gap-2">
             <Link
               href="/"
@@ -161,6 +188,8 @@ export function DashboardShell({
             <p className="font-mono text-[10px] text-[#FF6B73]">{user.role}</p>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+        <EffectsToggle />
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
@@ -170,6 +199,7 @@ export function DashboardShell({
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
+        </div>
       </header>
 
       {/* Mobile Drawer */}
@@ -201,7 +231,8 @@ export function DashboardShell({
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                {item.label}
+                <span>{item.label}</span>
+                <NavBadgeChip href={item.href} badges={badges} />
               </Link>
             );
           })}
@@ -234,5 +265,6 @@ export function DashboardShell({
         </div>
       </main>
     </div>
+    </ToastProvider>
   );
 }

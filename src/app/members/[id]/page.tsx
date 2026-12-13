@@ -1,13 +1,99 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StreetIdCard } from "@/components/StreetIdCard";
+import { TiltCard } from "@/components/TiltCard";
+import { shapeOgProfile } from "@/lib/og-profile";
 import { prisma } from "@/lib/prisma";
+import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Share metadata from public-safe fields only (nickname, rank, XP,
+ * streak). `images` is intentionally omitted so the colocated
+ * opengraph-image / twitter-image file conventions supply the card.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let member: {
+    rpNickname: string;
+    totalXp: number;
+    weeklyStreak: number;
+    status: string;
+    currentRank: { name: string } | null;
+  } | null = null;
+  try {
+    member = await prisma.member.findUnique({
+      where: { id },
+      select: {
+        rpNickname: true,
+        totalXp: true,
+        weeklyStreak: true,
+        status: true,
+        currentRank: { select: { name: true } },
+      },
+    });
+  } catch {
+    member = null;
+  }
+
+  const og = shapeOgProfile(
+    member
+      ? {
+          rpNickname: member.rpNickname,
+          rankName: member.currentRank?.name,
+          totalXp: member.totalXp,
+          weeklyStreak: member.weeklyStreak,
+          status: member.status,
+        }
+      : null
+  );
+
+  return {
+    title: og.title,
+    description: og.description,
+    openGraph: {
+      title: og.title,
+      description: og.description,
+      type: "profile",
+      locale: "id_ID",
+      siteName: "BRANGKAS 051",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: og.title,
+      description: og.description,
+    },
+  };
+}
+
+function formatQuantity(
+  method: keyof typeof OFFICIAL_CONTRIBUTION_RULES,
+  quantity: number
+): string {
+  const formatted = quantity.toLocaleString("id-ID");
+  if (method === "UANG_IC") return `$${formatted} IC`;
+  return `${formatted} ${OFFICIAL_CONTRIBUTION_RULES[method].unit}`;
+}
+
+function formatDateId(date: Date): string {
+  return date.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+}
 
 export default async function MemberProfilePage({
   params,
@@ -16,6 +102,8 @@ export default async function MemberProfilePage({
 }) {
   const { id } = await params;
 
+  // Public-safe select only: no proofUrl/proof image, notes,
+  // recordedBy/verifiedBy, privateNotes, or account fields.
   const member = await prisma.member.findUnique({
     where: { id },
     select: {
@@ -38,6 +126,14 @@ export default async function MemberProfilePage({
           isLate: true,
           submittedAt: true,
           period: { select: { weekKey: true, label: true } },
+        },
+      },
+      xpHistory: {
+        orderBy: { createdAt: "desc" },
+        take: 80,
+        select: {
+          amount: true,
+          period: { select: { weekKey: true, label: true, startAt: true } },
         },
       },
       rankHistory: {
@@ -83,41 +179,129 @@ export default async function MemberProfilePage({
         )
       : 100;
 
+  // XP earned per period (real xpHistory), latest 8 periods, oldest first.
+  const xpByPeriod = new Map<
+    string,
+    { label: string; weekKey: string; startAt: number; xp: number }
+  >();
+  for (const tx of member.xpHistory) {
+    const key = tx.period?.weekKey ?? "lainnya";
+    const existing = xpByPeriod.get(key);
+    if (existing) {
+      existing.xp += tx.amount;
+    } else {
+      xpByPeriod.set(key, {
+        label: tx.period?.label ?? "Penyesuaian XP",
+        weekKey: tx.period?.weekKey ?? "—",
+        startAt: tx.period?.startAt.getTime() ?? 0,
+        xp: tx.amount,
+      });
+    }
+  }
+  const xpChart = [...xpByPeriod.values()]
+    .sort((a, b) => b.startAt - a.startAt)
+    .slice(0, 8)
+    .reverse();
+  const xpChartMax = Math.max(1, ...xpChart.map((p) => p.xp));
+  const completedCount = member.contributions.filter(
+    (c) => c.status === "COMPLETE"
+  ).length;
+
   return (
     <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
       <PublicNav />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
         <Link
           href="/members"
-          className="inline-flex items-center gap-2 font-mono text-xs text-[#999999] hover:text-[#F2F0EC] min-h-[44px]"
+          className="inline-flex items-center gap-2 font-mono text-xs text-[#B8B3AE] hover:text-[#F2F0EC] min-h-[44px]"
         >
           <ArrowLeft className="h-4 w-4" />
-          BACK TO DIRECTORY
+          KEMBALI KE DAFTAR MEMBER
         </Link>
 
-        {/* Digital 051 Street ID Card */}
-        <StreetIdCard
-          id={member.id}
-          rpNickname={member.rpNickname}
-          profileImage={member.profileImage}
-          status={member.status}
-          joinDateIso={member.joinDate.toISOString()}
-          totalXp={member.totalXp}
-          weeklyStreak={member.weeklyStreak}
-          rankName={member.currentRank?.name ?? "Prospek"}
-          rankColor={member.currentRank?.badgeColor ?? "#666666"}
-          nextRankName={nextRank?.name ?? null}
-          nextThreshold={nextThreshold}
-          progressPct={progressPct}
-        />
+        {/* Digital 051 Street ID Card with hover tilt */}
+        <TiltCard>
+          <StreetIdCard
+            id={member.id}
+            rpNickname={member.rpNickname}
+            profileImage={member.profileImage}
+            status={member.status}
+            joinDateIso={member.joinDate.toISOString()}
+            totalXp={member.totalXp}
+            weeklyStreak={member.weeklyStreak}
+            rankName={member.currentRank?.name ?? "Prospek"}
+            rankColor={member.currentRank?.badgeColor ?? "#666666"}
+            nextRankName={nextRank?.name ?? null}
+            nextThreshold={nextThreshold}
+            progressPct={progressPct}
+          />
+        </TiltCard>
+
+        {/* XP per period chart (CSS bars, real history) */}
+        <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+          <h2 className="font-display text-xl tracking-wider uppercase mb-1">
+            Grafik XP per Periode
+          </h2>
+          <p className="text-xs text-[#B8B3AE] mb-5">
+            XP yang diperoleh pada {xpChart.length} periode terakhir.
+          </p>
+          {xpChart.length === 0 ? (
+            <EmptyState
+              title="Belum Ada XP"
+              description="XP akan tercatat di sini setelah setoran mingguan terverifikasi."
+            />
+          ) : (
+            <div
+              className="flex items-end gap-2 sm:gap-3"
+              role="img"
+              aria-label={`Grafik XP per periode: ${xpChart
+                .map((p) => `${p.label} ${p.xp} XP`)
+                .join(", ")}`}
+            >
+              {xpChart.map((p) => (
+                <div
+                  key={p.weekKey}
+                  className="flex min-w-0 flex-1 flex-col items-center gap-2"
+                  title={`${p.label}: ${p.xp.toLocaleString("id-ID")} XP`}
+                >
+                  <span className="font-mono text-[11px] font-semibold text-[#F2F0EC]">
+                    {p.xp.toLocaleString("id-ID")}
+                  </span>
+                  <div className="flex h-32 w-full items-end rounded bg-[#191919] metal-border sm:h-40">
+                    <div
+                      className="w-full rounded-b bg-gradient-to-t from-[#A71924] to-[#E32935]"
+                      style={{
+                        height: `${Math.max(4, Math.round((p.xp / xpChartMax) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="w-full truncate text-center font-mono text-[10px] text-[#B8B3AE]">
+                    {p.weekKey}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Contribution History */}
         <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
-          <h2 className="font-display text-xl tracking-wider uppercase mb-4">
-            Contribution History
-          </h2>
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl tracking-wider uppercase">
+              Riwayat Setoran
+            </h2>
+            {member.contributions.length > 0 && (
+              <p className="font-mono text-xs text-[#B8B3AE]">
+                {completedCount} selesai dari {member.contributions.length}{" "}
+                periode terakhir
+              </p>
+            )}
+          </div>
           {member.contributions.length === 0 ? (
-            <p className="text-sm text-[#666666]">No contribution records yet.</p>
+            <EmptyState
+              title="Belum Ada Setoran"
+              description="Riwayat setoran mingguan member ini akan muncul di sini."
+            />
           ) : (
             <div className="space-y-2.5">
               {member.contributions.map((c) => (
@@ -126,14 +310,24 @@ export default async function MemberProfilePage({
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded bg-[#191919] px-4 py-3 metal-border"
                 >
                   <div>
-                    <p className="font-mono text-xs text-[#999999]">
+                    <p className="font-mono text-xs text-[#B8B3AE]">
                       {c.period.label}
+                      {c.submittedAt
+                        ? ` · dikirim ${formatDateId(c.submittedAt)}`
+                        : ""}
                     </p>
                     <p className="font-display text-sm tracking-wide text-[#F2F0EC] mt-0.5">
-                      {c.method ? c.method.replace("_", " ") : "No submission yet"}
-                      {c.quantity > 0
-                        ? ` — ${c.quantity.toLocaleString("id-ID")}`
+                      {c.method
+                        ? OFFICIAL_CONTRIBUTION_RULES[c.method].label
+                        : "Belum ada setoran"}
+                      {c.method && c.quantity > 0
+                        ? ` — ${formatQuantity(c.method, c.quantity)}`
                         : ""}
+                      {c.isLate && (
+                        <span className="ml-2 rounded bg-[#2D1608] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FDBA74]">
+                          Terlambat
+                        </span>
+                      )}
                     </p>
                   </div>
                   <StatusBadge status={c.status} />
@@ -147,7 +341,7 @@ export default async function MemberProfilePage({
         {member.rankHistory.length > 0 && (
           <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
             <h2 className="font-display text-xl tracking-wider uppercase mb-4">
-              Hood Rank History
+              Riwayat Rank
             </h2>
             <div className="space-y-2">
               {member.rankHistory.map((rh) => (
@@ -156,10 +350,14 @@ export default async function MemberProfilePage({
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded bg-[#191919] px-4 py-3 metal-border text-xs font-mono"
                 >
                   <span>
-                    {rh.previousRank?.name ?? "None"} →{" "}
+                    {rh.previousRank?.name ?? "Awal"} →{" "}
                     <strong className="text-[#E32935]">{rh.newRank.name}</strong>
+                    <span className="text-[#B8B3AE]">
+                      {" "}
+                      · {formatDateId(rh.createdAt)}
+                    </span>
                   </span>
-                  <span className="text-[#999999]">{rh.reason}</span>
+                  <span className="text-[#B8B3AE]">{rh.reason}</span>
                 </div>
               ))}
             </div>

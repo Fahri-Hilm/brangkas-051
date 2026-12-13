@@ -5,6 +5,7 @@ import { DollarSign, PlusCircle } from "lucide-react";
 import { TextReveal } from "@/components/SceneMotion";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { formatCurrencyIc } from "@/lib/rules";
+import { EmptyState } from "@/components/EmptyState";
 
 interface FinTx {
   id: string;
@@ -166,6 +167,13 @@ export default function DashboardTransactionsPage() {
         <h2 className="font-display text-lg tracking-wider uppercase mb-2">
           Immutable Financial Ledger
         </h2>
+        {txs.length === 0 && (
+          <EmptyState
+            title="Belum Ada Transaksi"
+            description="Buku kas masih kosong. Catat transaksi pertama lewat formulir di atas."
+            className="border-0 bg-transparent"
+          />
+        )}
         {txs.map((t) => (
           <div
             key={t.id}

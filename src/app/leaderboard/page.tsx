@@ -63,7 +63,7 @@ export default function LeaderboardPage() {
                 className={`rounded px-4 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase transition-colors ${
                   filter === key
                     ? "bg-[#A71924] text-[#F2F0EC]"
-                    : "bg-[#191919] text-[#999999] border border-white/10 hover:text-[#F2F0EC]"
+                    : "bg-[#191919] text-[#B8B3AE] border border-white/10 hover:text-[#F2F0EC]"
                 }`}
               >
                 {label}
@@ -75,7 +75,7 @@ export default function LeaderboardPage() {
         {loading ? (
           <div className="h-64 rounded-lg bg-[#191919] animate-pulse metal-border" />
         ) : entries.length === 0 ? (
-          <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
+          <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#9E9A97]">
             Belum ada data peringkat untuk periode ini.
           </div>
         ) : (
@@ -147,7 +147,7 @@ export default function LeaderboardPage() {
                           ? "text-[#F2F0EC]"
                           : idx === 2
                           ? "text-[#A71924]"
-                          : "text-[#666666]"
+                          : "text-[#9E9A97]"
                       }`}
                     >
                       #{idx + 1}
@@ -156,7 +156,7 @@ export default function LeaderboardPage() {
                       <p className="font-display text-lg tracking-wide text-[#F2F0EC] truncate">
                         {m.rpNickname}
                       </p>
-                      <p className="font-mono text-xs text-[#999999]">
+                      <p className="font-mono text-xs text-[#B8B3AE]">
                         {m.currentRank?.name ?? "New Face"}
                       </p>
                     </div>

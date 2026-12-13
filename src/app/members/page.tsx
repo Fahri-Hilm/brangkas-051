@@ -1,6 +1,7 @@
 "use client";
 
-import React, { startTransition, useEffect, useState } from "react";
+import React, { startTransition, Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, UserCheck, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
@@ -9,6 +10,7 @@ import { SpotlightCard } from "@/components/SpotlightCard";
 import { RevealOnScroll } from "@/components/SceneMotion";
 import { PublicPageHero } from "@/components/PublicPageHero";
 import { StreetIdCard } from "@/components/StreetIdCard";
+import { Skeleton } from "@/components/Skeleton";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
 interface MemberRow {
@@ -23,13 +25,52 @@ interface MemberRow {
   currentContribution: { status: ContributionStatus } | null;
 }
 
-export default function MembersDirectoryPage() {
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]";
+const RANK_OPTIONS = ["ALL", "Ketua", "Wakil", "Penasihat", "Senior", "Junior", "Prospek"];
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+
+function MembersDirectory() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [periodLabel, setPeriodLabel] = useState("");
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ACTIVE");
-  const [rankFilter, setRankFilter] = useState<string>("ALL");
+  // Filter awal dibaca dari URL (?q=&status=&rank=) agar bisa dibagikan.
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
+    const status = searchParams.get("status");
+    return status === "ALL" || status === "INACTIVE" ? status : "ACTIVE";
+  });
+  const [rankFilter, setRankFilter] = useState<string>(() => {
+    const rank = searchParams.get("rank") ?? "ALL";
+    return RANK_OPTIONS.includes(rank) ? rank : "ALL";
+  });
   const [loading, setLoading] = useState(true);
+
+  // Tulis filter ke URL tanpa scroll/reload; nilai default dihilangkan.
+  const syncUrl = (next: { q: string; status: StatusFilter; rank: string }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next.q.trim()) params.set("q", next.q.trim());
+    else params.delete("q");
+    if (next.status !== "ACTIVE") params.set("status", next.status);
+    else params.delete("status");
+    if (next.rank !== "ALL") params.set("rank", next.rank);
+    else params.delete("rank");
+    const qs = params.toString();
+    router.replace(qs ? `/members?${qs}` : "/members", { scroll: false });
+  };
+  const handleQuery = (value: string) => {
+    setQuery(value);
+    syncUrl({ q: value, status: statusFilter, rank: rankFilter });
+  };
+  const handleStatus = (value: StatusFilter) => {
+    setStatusFilter(value);
+    syncUrl({ q: query, status: value, rank: rankFilter });
+  };
+  const handleRank = (value: string) => {
+    setRankFilter(value);
+    syncUrl({ q: query, status: statusFilter, rank: value });
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,7 +120,7 @@ export default function MembersDirectoryPage() {
               {(() => {
                 const top = [...members].sort((a, b) => b.totalXp - a.totalXp)[0];
                 return (
-                  <Link href={`/members/${top.id}`} className="block">
+                  <Link href={`/members/${top.id}`} className={`block rounded-lg ${FOCUS_RING}`}>
                     <StreetIdCard
                       id={top.id}
                       rpNickname={top.rpNickname}
@@ -115,9 +156,9 @@ export default function MembersDirectoryPage() {
                   <button
                     key={rank}
                     type="button"
-                    onClick={() => setRankFilter(rank)}
+                    onClick={() => handleRank(rank)}
                     aria-pressed={rankFilter === rank}
-                    className={`min-h-[40px] rounded px-3.5 py-2 font-display text-xs uppercase tracking-widest transition-colors ${
+                    className={`min-h-[40px] rounded px-3.5 py-2 font-display text-xs uppercase tracking-widest transition-colors ${FOCUS_RING} ${
                       rankFilter === rank
                         ? "bg-[#A71924] text-[#F2EFE9]"
                         : "border border-[#2E2C2B] bg-[#191919] text-[#9E9A97] hover:text-[#F2EFE9]"
@@ -134,20 +175,20 @@ export default function MembersDirectoryPage() {
         {/* Search & Filter */}
         <div className="mb-6 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#666666]" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9E9A97]" />
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => handleQuery(e.target.value)}
               placeholder="Cari nama IC member..."
-              className="w-full rounded bg-[#111111] border border-white/15 pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#F2F0EC] placeholder:text-[#666666] focus:border-[#A71924] focus:outline-none"
+              className={`w-full rounded bg-[#111111] border border-white/15 pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#F2F0EC] placeholder:text-[#9E9A97] focus:border-[#A71924] ${FOCUS_RING}`}
             />
           </div>
           <select
             value={rankFilter}
-            onChange={(e) => setRankFilter(e.target.value)}
+            onChange={(e) => handleRank(e.target.value)}
             aria-label="Filter by rank"
-            className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
+            className={`rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] ${FOCUS_RING}`}
           >
             <option value="ALL">SEMUA PANGKAT ({members.length})</option>
             <option value="Ketua">Ketua</option>
@@ -162,11 +203,11 @@ export default function MembersDirectoryPage() {
               <button
                 key={s}
                 type="button"
-                onClick={() => setStatusFilter(s)}
-                className={`rounded px-4 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase transition-colors ${
+                onClick={() => handleStatus(s)}
+                className={`rounded px-4 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase transition-colors ${FOCUS_RING} ${
                   statusFilter === s
                     ? "bg-[#A71924] text-[#F2F0EC]"
-                    : "bg-[#191919] text-[#999999] border border-white/10 hover:text-[#F2F0EC]"
+                    : "bg-[#191919] text-[#9E9A97] border border-white/10 hover:text-[#F2F0EC]"
                 }`}
               >
                 {s}
@@ -180,12 +221,12 @@ export default function MembersDirectoryPage() {
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="h-32 rounded-lg bg-[#191919] animate-pulse metal-border"
+                className="h-32 rounded-lg bg-[#191919] motion-safe:animate-pulse metal-border"
               />
             ))}
           </div>
         ) : filteredMembers.length === 0 ? (
-          <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
+          <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#9E9A97]">
             Tidak ada member yang cocok.
           </div>
         ) : (
@@ -194,7 +235,7 @@ export default function MembersDirectoryPage() {
               <SpotlightCard key={m.id} className="p-4">
                 <Link
                   href={`/members/${m.id}`}
-                  className="group block"
+                  className={`group block rounded ${FOCUS_RING}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -210,14 +251,14 @@ export default function MembersDirectoryPage() {
                             />
                           </>
                         ) : (
-                          <UserCheck className="h-5 w-5 text-[#666666]" />
+                          <UserCheck className="h-5 w-5 text-[#9E9A97]" />
                         )}
                       </div>
                       <div className="min-w-0">
                         <h2 className="font-display text-lg tracking-wide text-[#F2F0EC] group-hover:text-[#E32935] truncate">
                           {m.rpNickname}
                         </h2>
-                        <p className="font-mono text-xs text-[#999999]">
+                        <p className="font-mono text-xs text-[#9E9A97]">
                           {m.currentRank?.name ?? "Prospek"}
                         </p>
                       </div>
@@ -226,7 +267,7 @@ export default function MembersDirectoryPage() {
                       className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
                         m.status === "ACTIVE"
                           ? "border-[#36B56B]/40 text-[#36B56B] bg-[#36B56B]/10"
-                          : "border-[#666666]/40 text-[#999999] bg-[#666666]/10"
+                          : "border-[#666666]/40 text-[#9E9A97] bg-[#666666]/10"
                       }`}
                     >
                       {m.status}
@@ -256,5 +297,22 @@ export default function MembersDirectoryPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function MembersDirectoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="public051 min-h-screen">
+          <PublicNav />
+          <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 pb-24 lg:pb-10 sm:px-6">
+            <Skeleton variant="public" />
+          </main>
+        </div>
+      }
+    >
+      <MembersDirectory />
+    </Suspense>
   );
 }

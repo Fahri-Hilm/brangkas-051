@@ -149,7 +149,7 @@ export function HeroSection({
             051 Sex Money <span className="pub-outline-text">Murder</span>
           </h1>
 
-          <p className="hero-tagline font-display text-sm sm:text-base tracking-[0.26em] text-[#999999] uppercase max-w-xl mb-8">
+          <p className="hero-tagline font-display text-sm sm:text-base tracking-[0.26em] text-[#B8B3AE] uppercase max-w-xl mb-8">
             ONE FAMILY. ONE RESPONSIBILITY. ONE IDENTITY.
           </p>
 

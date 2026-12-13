@@ -1,9 +1,21 @@
 "use client";
 
-import React, { startTransition, useEffect, useState } from "react";
-import { Check, X, PlusCircle } from "lucide-react";
+import React, { startTransition, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  X,
+  PlusCircle,
+  Upload,
+  Trash2,
+  Eye,
+  ExternalLink,
+  Loader2,
+} from "lucide-react";
 import { TextReveal } from "@/components/SceneMotion";
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
+import { useConfirm, useToast } from "@/components/Toast";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
 interface ContributionRow {
@@ -24,9 +36,17 @@ interface MemberOption {
   rpNickname: string;
 }
 
-
 const MAX_PROOF_BYTES = 1_000_000;
 const PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+type ProofStage = "idle" | "compressing" | "uploading" | "saved" | "failed";
+
+const PROOF_STAGE_LABEL: Record<Exclude<ProofStage, "idle">, string> = {
+  compressing: "Mengompres bukti…",
+  uploading: "Mengunggah bukti…",
+  saved: "Bukti tersimpan.",
+  failed: "Bukti gagal diproses. Coba lagi.",
+};
 
 /**
  * Compress in the browser before upload so uncompressed phone screenshots
@@ -72,13 +92,16 @@ async function compressProofImage(file: File): Promise<Blob> {
 }
 
 export default function DashboardContributionsPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [rows, setRows] = useState<ContributionRow[]>([]);
   const [members, setMembers] = useState<MemberOption[]>([]);
   const [periods, setPeriods] = useState<Array<{ id: string; label: string }>>([]);
   const [periodId, setPeriodId] = useState("");
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
 
   // Record form
   const [memberId, setMemberId] = useState("");
@@ -87,8 +110,56 @@ export default function DashboardContributionsPage() {
   const [notes, setNotes] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofInfo, setProofInfo] = useState("");
-  const [proofInputKey, setProofInputKey] = useState(0);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [proofStage, setProofStage] = useState<ProofStage>("idle");
+  const [dragOver, setDragOver] = useState(false);
+  const proofInputRef = useRef<HTMLInputElement>(null);
+
+  // Proof lightbox
+  const [lightbox, setLightbox] = useState<ContributionRow | null>(null);
+  const [lightboxError, setLightboxError] = useState(false);
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  const lightboxTriggerRef = useRef<HTMLElement | null>(null);
+
+  // Revoke the preview object URL whenever it is replaced or unmounted.
+  useEffect(() => {
+    if (!proofPreviewUrl) return;
+    return () => URL.revokeObjectURL(proofPreviewUrl);
+  }, [proofPreviewUrl]);
+
+  function selectProofFile(file: File | null) {
+    if (file && !PROOF_TYPES.includes(file.type)) {
+      setProofStage("failed");
+      toast.error("Bukti harus gambar JPEG, PNG, atau WebP.");
+      return;
+    }
+    setProofFile(file);
+    setProofPreviewUrl(file ? URL.createObjectURL(file) : null);
+    setProofStage("idle");
+    if (!file && proofInputRef.current) proofInputRef.current.value = "";
+  }
+
+  function openLightbox(row: ContributionRow, trigger: HTMLElement) {
+    lightboxTriggerRef.current = trigger;
+    setLightboxError(false);
+    setLightbox(row);
+  }
+
+  function closeLightbox() {
+    setLightbox(null);
+    lightboxTriggerRef.current?.focus();
+    lightboxTriggerRef.current = null;
+  }
+
+  useEffect(() => {
+    if (!lightbox) return;
+    lightboxCloseRef.current?.focus();
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") closeLightbox();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [lightbox]);
 
   async function loadAll(targetPeriodId?: string) {
     setLoading(true);
@@ -121,88 +192,142 @@ export default function DashboardContributionsPage() {
 
   async function handleRecord(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    setMessage("");
-    const res = await fetch("/api/contributions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        memberId,
-        periodId: periodId || undefined,
-        method,
-        quantity: Number(quantity),
-        notes: notes || undefined,
-        proofUrl: proofUrl.trim() || undefined,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Failed to record contribution.");
-      return;
-    }
-    let proofNote = "";
-    if (proofFile && data.contribution?.id) {
-      try {
-        const compressed = await compressProofImage(proofFile);
-        const form = new FormData();
-        form.append(
-          "file",
-          new File([compressed], "proof.jpg", { type: compressed.type || "image/jpeg" })
-        );
-        const proofRes = await fetch(
-          `/api/contributions/${data.contribution.id}/proof`,
-          { method: "POST", body: form }
-        );
-        const proofData = await proofRes.json();
-        if (!proofRes.ok) {
-          setError(
-            `Setoran sudah tercatat ke REVIEW, tapi upload bukti gagal: ${proofData.error || proofRes.status}. Catat ulang untuk mencoba lagi.`
-          );
-          loadAll(periodId);
-          return;
-        }
-        proofNote = ` Bukti tersimpan (${Math.round(proofData.proof.sizeBytes / 1024)} KB).`;
-      } catch (err) {
-        setError(
-          `Setoran sudah tercatat ke REVIEW, tapi bukti gagal diproses: ${err instanceof Error ? err.message : "error tidak dikenal"}`
-        );
-        loadAll(periodId);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/contributions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          memberId,
+          periodId: periodId || undefined,
+          method,
+          quantity: Number(quantity),
+          notes: notes || undefined,
+          proofUrl: proofUrl.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Gagal mencatat setoran.");
         return;
       }
+      let proofNote = "";
+      if (proofFile && data.contribution?.id) {
+        try {
+          setProofStage("compressing");
+          const compressed = await compressProofImage(proofFile);
+          const form = new FormData();
+          form.append(
+            "file",
+            new File([compressed], "proof.jpg", { type: compressed.type || "image/jpeg" })
+          );
+          setProofStage("uploading");
+          const proofRes = await fetch(
+            `/api/contributions/${data.contribution.id}/proof`,
+            { method: "POST", body: form }
+          );
+          const proofData = await proofRes.json();
+          if (!proofRes.ok) {
+            setProofStage("failed");
+            toast.error(
+              `Setoran sudah tercatat ke REVIEW, tapi upload bukti gagal: ${proofData.error || proofRes.status}. Catat ulang untuk mencoba lagi.`
+            );
+            loadAll(periodId);
+            router.refresh();
+            return;
+          }
+          setProofStage("saved");
+          proofNote = ` Bukti tersimpan (${Math.round(proofData.proof.sizeBytes / 1024)} KB).`;
+        } catch (err) {
+          setProofStage("failed");
+          toast.error(
+            `Setoran sudah tercatat ke REVIEW, tapi bukti gagal diproses: ${err instanceof Error ? err.message : "error tidak dikenal"}`
+          );
+          loadAll(periodId);
+          router.refresh();
+          return;
+        }
+      }
+      toast.success(
+        (data.validationWarning
+          ? `Tercatat ke REVIEW dengan peringatan: ${data.validationWarning}`
+          : "Setoran tercatat ke REVIEW. Verifikasi di bawah untuk memberi XP.") +
+          proofNote
+      );
+      setNotes("");
+      setProofUrl("");
+      selectProofFile(null);
+      if (proofNote) setProofStage("saved");
+      loadAll(periodId);
+      router.refresh();
+    } finally {
+      setSubmitting(false);
     }
-    setMessage(
-      (data.validationWarning
-        ? `Recorded into REVIEW with warning: ${data.validationWarning}`
-        : "Contribution recorded into REVIEW. Verify below to grant XP.") + proofNote
-    );
-    setNotes("");
-    setProofUrl("");
-    setProofFile(null);
-    setProofInfo("");
-    setProofInputKey((k) => k + 1);
-    loadAll(periodId);
   }
 
-  async function handleVerify(id: string, action: "APPROVE" | "REJECT") {
-    setError("");
-    setMessage("");
-    const res = await fetch(`/api/contributions/${id}/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Verification failed.");
-      return;
+  async function handleVerify(row: ContributionRow, action: "APPROVE" | "REJECT") {
+    if (action === "REJECT") {
+      const ok = await confirm({
+        title: `Tolak setoran ${row.member.rpNickname}?`,
+        description:
+          "Setoran dikembalikan ke status PENDING dan member harus setor ulang. Bukti yang sudah diunggah tetap tersimpan.",
+        confirmLabel: "Ya, tolak",
+        destructive: true,
+      });
+      if (!ok) return;
     }
-    setMessage(
-      action === "APPROVE"
-        ? `Verified! Granted +${data.xpGranted} XP.`
-        : "Contribution rejected and returned to PENDING."
-    );
-    loadAll(periodId);
+    setBusyRowId(row.id);
+    try {
+      const res = await fetch(`/api/contributions/${row.id}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Verifikasi gagal.");
+        return;
+      }
+      toast.success(
+        action === "APPROVE"
+          ? `Setoran ${row.member.rpNickname} terverifikasi. +${data.xpGranted} XP diberikan.`
+          : `Setoran ${row.member.rpNickname} ditolak dan kembali ke PENDING.`
+      );
+      loadAll(periodId);
+      router.refresh();
+    } finally {
+      setBusyRowId(null);
+    }
   }
+
+  async function handleDeleteProof(row: ContributionRow) {
+    const ok = await confirm({
+      title: `Hapus bukti ${row.member.rpNickname}?`,
+      description:
+        "Gambar bukti dihapus permanen dari brankas. Setoran tetap tercatat, tapi tanpa bukti gambar.",
+      confirmLabel: "Ya, hapus bukti",
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusyRowId(row.id);
+    try {
+      const res = await fetch(`/api/contributions/${row.id}/proof`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "Gagal menghapus bukti.");
+        return;
+      }
+      toast.success(`Bukti setoran ${row.member.rpNickname} dihapus.`);
+      loadAll(periodId);
+      router.refresh();
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  const proofBusy = proofStage === "compressing" || proofStage === "uploading";
 
   return (
     <div className="space-y-6">
@@ -218,6 +343,7 @@ export default function DashboardContributionsPage() {
         <select
           value={periodId}
           onChange={(e) => setPeriodId(e.target.value)}
+          aria-label="Pilih periode setoran"
           className="rounded bg-[#141414] border border-[#524E4C] px-3.5 py-2.5 min-h-[44px] font-mono text-xs"
         >
           {periods.map((p) => (
@@ -228,17 +354,6 @@ export default function DashboardContributionsPage() {
         </select>
       </div>
 
-      {error && (
-        <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">
-          {error}
-        </div>
-      )}
-      {message && (
-        <div className="rounded border border-[#22C55E]/50 bg-[#22C55E]/10 px-4 py-3 text-xs text-[#22C55E]">
-          {message}
-        </div>
-      )}
-
       {/* Record Contribution Form */}
       <form
         onSubmit={handleRecord}
@@ -246,7 +361,7 @@ export default function DashboardContributionsPage() {
       >
         <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-[#E32935]" />
-          Record Member Submission
+          Catat Setoran Member
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
@@ -268,7 +383,7 @@ export default function DashboardContributionsPage() {
           </div>
           <div>
             <label className="block font-mono text-xs text-[#9E9A97] mb-1">
-              Method
+              Metode
             </label>
             <select
               value={method}
@@ -288,7 +403,7 @@ export default function DashboardContributionsPage() {
           </div>
           <div>
             <label className="block font-mono text-xs text-[#9E9A97] mb-1">
-              Quantity
+              Jumlah
             </label>
             <input
               type="number"
@@ -300,19 +415,19 @@ export default function DashboardContributionsPage() {
           </div>
           <div>
             <label className="block font-mono text-xs text-[#9E9A97] mb-1">
-              Notes (optional)
+              Catatan (opsional)
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="IC note"
+              placeholder="Catatan IC"
               className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
             <label className="block font-mono text-xs text-[#9E9A97] mb-1">
-              Link Bukti (https, optional)
+              Link Bukti (https, opsional)
             </label>
             <input
               type="url"
@@ -324,36 +439,115 @@ export default function DashboardContributionsPage() {
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
-            <label className="block font-mono text-xs text-[#9E9A97] mb-1">
-              Upload Bukti Gambar (optional, otomatis dikompres, maks 1 MB)
-            </label>
+            <span className="block font-mono text-xs text-[#9E9A97] mb-1">
+              Upload Bukti Gambar (opsional, otomatis dikompres, maks 1 MB)
+            </span>
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label="Pilih atau seret gambar bukti setoran"
+              onClick={() => proofInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  proofInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                selectProofFile(e.dataTransfer.files?.[0] ?? null);
+              }}
+              className={`flex cursor-pointer items-center gap-4 rounded border border-dashed px-4 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] ${
+                dragOver
+                  ? "border-[#E32935] bg-[#410005]/60"
+                  : "border-[#524E4C] bg-[#191919] hover:border-[#A71924]"
+              }`}
+            >
+              {proofPreviewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={proofPreviewUrl}
+                  alt="Pratinjau bukti setoran"
+                  className="h-16 w-16 shrink-0 rounded border border-[#2E2C2B] object-cover"
+                />
+              ) : (
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-[#2E2C2B] bg-[#141414]">
+                  <Upload className="h-6 w-6 text-[#E32935]" aria-hidden="true" />
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-[#F2EFE9]">
+                  {proofFile
+                    ? proofFile.name
+                    : "Seret gambar ke sini atau klik untuk memilih"}
+                </span>
+                <span className="mt-0.5 block font-mono text-xs text-[#9E9A97]">
+                  {proofFile
+                    ? `${(proofFile.size / 1024).toFixed(0)} KB — akan dikompres sebelum upload`
+                    : "JPEG, PNG, atau WebP"}
+                </span>
+              </span>
+              {proofFile && (
+                <button
+                  type="button"
+                  aria-label="Hapus gambar bukti terpilih"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    selectProofFile(null);
+                  }}
+                  className="shrink-0 rounded border border-[#524E4C] bg-[#222222] p-2 text-[#9E9A97] hover:border-[#E32935] hover:text-[#FF6B73]"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <input
-              key={proofInputKey}
+              ref={proofInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null;
-                setProofFile(f);
-                setProofInfo(
-                  f
-                    ? `${f.name} — ${(f.size / 1024).toFixed(0)} KB, akan dikompres sebelum upload`
-                    : ""
-                );
-              }}
-              className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm file:mr-3 file:rounded file:border-0 file:bg-[#A71924] file:px-3 file:py-1.5 file:font-mono file:text-xs file:text-white"
+              className="sr-only"
+              aria-label="Pilih gambar bukti setoran"
+              onChange={(e) => selectProofFile(e.target.files?.[0] ?? null)}
             />
-            {proofInfo && (
-              <p className="font-mono text-xs text-[#9E9A97] mt-1">{proofInfo}</p>
+            {proofStage !== "idle" && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`mt-2 flex items-center gap-2 font-mono text-xs ${
+                  proofStage === "saved"
+                    ? "text-[#22C55E]"
+                    : proofStage === "failed"
+                      ? "text-[#FF6B73]"
+                      : "text-[#F59E0B]"
+                }`}
+              >
+                {proofBusy && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                )}
+                {proofStage === "saved" && (
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {PROOF_STAGE_LABEL[proofStage]}
+              </p>
             )}
           </div>
         </div>
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={members.length === 0}
-            className="rounded bg-[#A71924] px-5 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase hover:bg-[#E32935] disabled:opacity-50"
+            disabled={members.length === 0 || submitting}
+            className="inline-flex items-center gap-2 rounded bg-[#A71924] px-5 py-2.5 min-h-[44px] font-display text-xs tracking-widest uppercase hover:bg-[#E32935] disabled:opacity-50"
           >
-            Submit to Review
+            {submitting && (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            )}
+            Kirim ke Review
           </button>
         </div>
       </form>
@@ -361,6 +555,11 @@ export default function DashboardContributionsPage() {
       {/* Contribution List */}
       {loading ? (
         <div className="h-48 rounded-lg bg-[#191919] animate-pulse metal-border" />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="Belum Ada Setoran"
+          description="Belum ada baris setoran pada periode ini. Catat setoran member lewat formulir di atas."
+        />
       ) : (
         <div className="space-y-3">
           {rows.map((r) => (
@@ -376,56 +575,127 @@ export default function DashboardContributionsPage() {
                   <StatusBadge status={r.status} />
                 </div>
                 <p className="font-mono text-xs text-[#9E9A97] mt-1">
-                  {r.method ? r.method.replace("_", " ") : "No method"} •{" "}
+                  {r.method ? r.method.replace("_", " ") : "Belum ada metode"} •{" "}
                   {r.quantity > 0 ? r.quantity.toLocaleString("id-ID") : "0"}
                 </p>
                 {r.notes && (
                   <p className="text-xs text-[#F59E0B] mt-1">{r.notes}</p>
                 )}
-                {r.status === "REVIEW" && r.hasProof && (
-                  <a
-                    href={`/api/contributions/${r.id}/proof`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block font-mono text-xs text-[#22C55E] hover:underline mt-1 mr-3"
-                  >
-                    Lihat Bukti ↗
-                  </a>
-                )}
-                {r.status === "REVIEW" && r.proofUrl && (
-                  <a
-                    href={r.proofUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block font-mono text-xs text-[#E32935] hover:underline mt-1"
-                  >
-                    Bukti ↗
-                  </a>
-                )}
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {r.hasProof && (
+                    <button
+                      type="button"
+                      onClick={(e) => openLightbox(r, e.currentTarget)}
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#22C55E] hover:underline"
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      Lihat Bukti
+                    </button>
+                  )}
+                  {r.hasProof && (r.status === "PENDING" || r.status === "REVIEW") && (
+                    <button
+                      type="button"
+                      disabled={busyRowId === r.id}
+                      onClick={() => handleDeleteProof(r)}
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#FF6B73] hover:underline disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Hapus Bukti
+                    </button>
+                  )}
+                  {r.status === "REVIEW" && r.proofUrl && (
+                    <a
+                      href={r.proofUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#E32935] hover:underline"
+                    >
+                      Bukti (link)
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
 
               {r.status === "REVIEW" && (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleVerify(r.id, "APPROVE")}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#22C55E]/20 border border-[#22C55E]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#22C55E] hover:bg-[#22C55E] hover:text-black"
+                    disabled={busyRowId === r.id}
+                    onClick={() => handleVerify(r, "APPROVE")}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#22C55E]/20 border border-[#22C55E]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#22C55E] hover:bg-[#22C55E] hover:text-black disabled:opacity-50"
                   >
                     <Check className="h-4 w-4" />
-                    Verify &amp; Grant XP
+                    Verifikasi &amp; Beri XP
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleVerify(r.id, "REJECT")}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#FF6B73]/20 border border-[#FF6B73]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#FF6B73] hover:bg-[#A71924] hover:text-[#F2EFE9]"
+                    disabled={busyRowId === r.id}
+                    onClick={() => handleVerify(r, "REJECT")}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#FF6B73]/20 border border-[#FF6B73]/50 px-3.5 py-2 min-h-[44px] font-mono text-xs text-[#FF6B73] hover:bg-[#A71924] hover:text-[#F2EFE9] disabled:opacity-50"
                   >
                     <X className="h-4 w-4" />
-                    Reject
+                    Tolak
                   </button>
                 </div>
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Proof lightbox */}
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Bukti setoran ${lightbox.member.rpNickname}`}
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/90 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeLightbox();
+          }}
+        >
+          <div className="flex max-h-full w-full max-w-3xl flex-col rounded-lg border border-[#A71924]/70 bg-[#141414] p-4 shadow-[0_24px_64px_rgba(0,0,0,0.7)]">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="min-w-0 truncate font-display text-lg tracking-[0.08em] uppercase">
+                Bukti — {lightbox.member.rpNickname}
+              </h2>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={`/api/contributions/${lightbox.id}/proof`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#524E4C] bg-[#191919] px-3 py-2 min-h-[40px] font-mono text-xs text-[#9E9A97] hover:text-[#F2EFE9]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  Tab baru
+                </a>
+                <button
+                  ref={lightboxCloseRef}
+                  type="button"
+                  onClick={closeLightbox}
+                  aria-label="Tutup bukti"
+                  className="inline-flex items-center justify-center rounded border border-[#524E4C] bg-[#191919] p-2 min-h-[40px] min-w-[40px] text-[#F2EFE9] hover:border-[#E32935]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            {lightboxError ? (
+              <p role="alert" className="py-10 text-center text-sm text-[#FF6B73]">
+                Bukti gagal dimuat. Mungkin sudah kedaluwarsa atau terhapus.
+              </p>
+            ) : (
+              // Authenticated endpoint: plain <img> sends the session cookie.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/api/contributions/${lightbox.id}/proof`}
+                alt={`Bukti setoran ${lightbox.member.rpNickname}`}
+                onError={() => setLightboxError(true)}
+                className="mx-auto max-h-[75vh] w-auto max-w-full rounded border border-[#2E2C2B] object-contain"
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

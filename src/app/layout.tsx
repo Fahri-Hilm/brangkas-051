@@ -58,16 +58,51 @@ const firaCode = Fira_Code({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://storage-051-fd7f036af047.herokuapp.com";
+
 export const metadata: Metadata = {
-  title: "BRANGKAS 051 — SEX MONEY MURDER",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "BRANGKAS 051 — SEX MONEY MURDER",
+    template: "%s — BRANGKAS 051",
+  },
   description:
-    "051 Family Management System — One Family. One Responsibility. One Identity.",
+    "Portal publik BRANGKAS 051 — Sex Money Murder. Roster, standings, setoran mingguan, dan inventory brankas. One Family. One Responsibility. One Identity.",
+  applicationName: "BRANGKAS 051",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "BRANGKAS 051 — Sex Money Murder",
+    title: "BRANGKAS 051 — SEX MONEY MURDER",
+    description:
+      "One Family. One Responsibility. One Identity. Portal publik roster, standings, dan setoran mingguan 051.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BRANGKAS 051 — SEX MONEY MURDER",
+    description:
+      "One Family. One Responsibility. One Identity. Portal publik roster, standings, dan setoran mingguan 051.",
+  },
+  icons: {
+    icon: [
+      { url: "/icon", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "051",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#080808",
+  themeColor: "#0d0d0d",
 };
 
 export default function RootLayout({
@@ -81,6 +116,13 @@ export default function RootLayout({
       className={`${inter.variable} ${oswald.variable} ${blackletter.variable} ${jetbrainsMono.variable} ${barlowCondensed.variable} ${commissioner.variable} ${firaCode.variable}`}
     >
       <body className="min-h-screen bg-[#080808] text-[#F2F0EC] font-sans antialiased selection:bg-[#A71924] selection:text-[#F2F0EC]">
+        {/* Anti-flash: terapkan pilihan "Kurangi Efek" sebelum paint pertama */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('brangkas051-reduce-effects')==='1')document.documentElement.classList.add('reduce-effects')}catch(e){}",
+          }}
+        />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

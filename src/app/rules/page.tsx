@@ -34,7 +34,7 @@ export default function RulesPage() {
               {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.label}
             </h2>
             <p className="font-mono text-3xl font-bold mt-3">{OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.min} – {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.max} <span className="text-sm text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.unit}</span></p>
-            <p className="text-xs text-[#999999] mt-1">Kewajiban mingguan</p>
+            <p className="text-xs text-[#B8B3AE] mt-1">Kewajiban mingguan</p>
           </div>
 
           <div className="rule-method-card rounded-lg bg-[#191919] red-accent-border card-interactive p-5">
@@ -45,7 +45,7 @@ export default function RulesPage() {
               {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.label}
             </h2>
             <p className="font-mono text-3xl font-bold mt-3">{OFFICIAL_CONTRIBUTION_RULES.MATERIAL.min} – {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.max} <span className="text-sm text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES.MATERIAL.unit}</span></p>
-            <p className="text-xs text-[#999999] mt-1">Kewajiban mingguan</p>
+            <p className="text-xs text-[#B8B3AE] mt-1">Kewajiban mingguan</p>
           </div>
 
           <div className="rule-method-card rounded-lg bg-[#191919] red-accent-border card-interactive p-5">
@@ -56,7 +56,7 @@ export default function RulesPage() {
               {OFFICIAL_CONTRIBUTION_RULES.UANG_IC.label}
             </h2>
             <p className="font-mono text-3xl font-bold mt-3">${OFFICIAL_CONTRIBUTION_RULES.UANG_IC.min.toLocaleString("id-ID")} IC</p>
-            <p className="text-xs text-[#999999] mt-1">
+            <p className="text-xs text-[#B8B3AE] mt-1">
               Alternatif apabila tidak menyetor barang
             </p>
           </div>
@@ -84,7 +84,7 @@ export default function RulesPage() {
                 Kevlar &amp; Perlengkapan Lain
               </h3>
             </div>
-            <p className="text-sm text-[#999999]">
+            <p className="text-sm text-[#B8B3AE]">
               Informasi menyusul sesuai ketetapan resmi Owner.
             </p>
           </div>

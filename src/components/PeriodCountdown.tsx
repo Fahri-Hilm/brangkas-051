@@ -67,11 +67,11 @@ export function PeriodCountdown({
             <span className="text-[#A8A5A0] hidden sm:inline">DEADLINE:</span>
           )}
           <span className="font-bold text-[#F2F0EC]">{time.days}H</span>
-          <span className="text-[#666666]">:</span>
+          <span className="text-[#9E9A97]">:</span>
           <span className="font-bold text-[#F2F0EC]">{pad(time.hours)}J</span>
-          <span className="text-[#666666]">:</span>
+          <span className="text-[#9E9A97]">:</span>
           <span className="font-bold text-[#F2F0EC]">{pad(time.minutes)}M</span>
-          <span className="text-[#666666]">:</span>
+          <span className="text-[#9E9A97]">:</span>
           <span
             className={`font-bold ${
               isUrgent ? "text-[#E32935]" : "text-[#36B56B]"

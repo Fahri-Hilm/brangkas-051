@@ -454,7 +454,7 @@ export default async function HomePage() {
               </Magnetic>
             </div>
             {data.inventoryItems.length === 0 ? (
-              <p className="text-sm text-[#666666] py-6 text-center">
+              <p className="text-sm text-[#9E9A97] py-6 text-center">
                 Belum ada stok publik tercatat.
               </p>
             ) : (
@@ -533,7 +533,7 @@ export default async function HomePage() {
               </Magnetic>
             </div>
             {data.topMembers.length === 0 ? (
-              <p className="text-sm text-[#666666] py-6 text-center">
+              <p className="text-sm text-[#9E9A97] py-6 text-center">
                 Belum ada member aktif.
               </p>
             ) : (
@@ -558,7 +558,7 @@ export default async function HomePage() {
                         <p className="font-medium text-sm text-[#F2F0EC] truncate">
                           {m.rpNickname}
                         </p>
-                        <p className="font-mono text-[11px] text-[#999999]">
+                        <p className="font-mono text-[11px] text-[#B8B3AE]">
                           {m.currentRank?.name ?? "New Face"} • Streak:{" "}
                           {m.weeklyStreak}w
                         </p>
@@ -583,7 +583,7 @@ export default async function HomePage() {
               </h3>
             </div>
             {data.announcements.length === 0 ? (
-              <p className="text-sm text-[#666666] py-6 text-center">
+              <p className="text-sm text-[#9E9A97] py-6 text-center">
                 Belum ada pengumuman terbit.
               </p>
             ) : (
@@ -598,7 +598,7 @@ export default async function HomePage() {
                         {a.category.replace("_", " ")}
                       </span>
                       {a.publishedAt && (
-                        <span className="font-mono text-[10px] text-[#666666]">
+                        <span className="font-mono text-[10px] text-[#9E9A97]">
                           {new Date(a.publishedAt).toLocaleDateString("id-ID")}
                         </span>
                       )}
@@ -606,7 +606,7 @@ export default async function HomePage() {
                     <h4 className="font-display text-base tracking-wide text-[#F2F0EC] mb-1">
                       {a.title}
                     </h4>
-                    <p className="text-sm text-[#999999] leading-relaxed">
+                    <p className="text-sm text-[#B8B3AE] leading-relaxed">
                       {a.content}
                     </p>
                   </article>

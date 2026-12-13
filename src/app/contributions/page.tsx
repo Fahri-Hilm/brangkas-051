@@ -1,6 +1,7 @@
 "use client";
 
-import React, { startTransition, useEffect, useState } from "react";
+import React, { startTransition, Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -9,6 +10,7 @@ import { PublicPageHero } from "@/components/PublicPageHero";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 import { PeriodCountdown } from "@/components/PeriodCountdown";
+import { Skeleton } from "@/components/Skeleton";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
 interface PeriodOption {
@@ -32,10 +34,44 @@ interface ContributionRow {
   };
 }
 
-export default function PublicContributionsPage() {
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]";
+const STATUS_OPTIONS = ["ALL", "COMPLETE", "PENDING", "REVIEW", "LATE"];
+
+function PublicContributions() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [periods, setPeriods] = useState<PeriodOption[]>([]);
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  // Filter awal dibaca dari URL (?period=&status=) agar bisa dibagikan.
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(
+    () => searchParams.get("period") ?? ""
+  );
+  const [statusFilter, setStatusFilter] = useState<string>(() => {
+    const status = searchParams.get("status") ?? "ALL";
+    return STATUS_OPTIONS.includes(status) ? status : "ALL";
+  });
+
+  // Tulis filter ke URL tanpa scroll/reload; nilai default dihilangkan.
+  // Periode bawaan dari API tidak ditulis — URL kosong = periode terbaru.
+  const syncUrl = (next: { period: string; status: string }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next.period) params.set("period", next.period);
+    else params.delete("period");
+    if (next.status !== "ALL") params.set("status", next.status);
+    else params.delete("status");
+    const qs = params.toString();
+    router.replace(qs ? `/contributions?${qs}` : "/contributions", {
+      scroll: false,
+    });
+  };
+  const handlePeriod = (value: string) => {
+    setSelectedPeriodId(value);
+    syncUrl({ period: value, status: statusFilter });
+  };
+  const handleStatus = (value: string) => {
+    setStatusFilter(value);
+    syncUrl({ period: selectedPeriodId, status: value });
+  };
   const [rows, setRows] = useState<ContributionRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,7 +85,12 @@ export default function PublicContributionsPage() {
       .then((r) => r.json())
       .then((data) => {
         setPeriods(data.periods ?? []);
-        if (!selectedPeriodId && data.selectedPeriodId) {
+        if (
+          data.selectedPeriodId &&
+          !(data.periods ?? []).some(
+            (period: PeriodOption) => period.id === selectedPeriodId
+          )
+        ) {
           setSelectedPeriodId(data.selectedPeriodId);
         }
         setRows(data.contributions ?? []);
@@ -89,9 +130,9 @@ export default function PublicContributionsPage() {
             )}
             <select
               value={selectedPeriodId}
-              onChange={(e) => setSelectedPeriodId(e.target.value)}
+              onChange={(e) => handlePeriod(e.target.value)}
               aria-label="Pilih periode mingguan"
-              className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
+              className={`rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] ${FOCUS_RING}`}
             >
               {periods.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -102,9 +143,9 @@ export default function PublicContributionsPage() {
 
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => handleStatus(e.target.value)}
               aria-label="Filter status"
-              className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
+              className={`rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] ${FOCUS_RING}`}
             >
               <option value="ALL">SEMUA STATUS</option>
               <option value="COMPLETE">COMPLETE</option>
@@ -236,9 +277,9 @@ export default function PublicContributionsPage() {
         )}
 
         {loading ? (
-          <div className="h-64 rounded-lg bg-[#191919] animate-pulse metal-border" />
+          <div className="h-64 rounded-lg bg-[#191919] motion-safe:animate-pulse metal-border" />
         ) : rows.length === 0 ? (
-          <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
+          <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#9E9A97]">
             Belum ada catatan setoran pada periode ini.
           </div>
         ) : (
@@ -253,7 +294,7 @@ export default function PublicContributionsPage() {
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/members/${r.member.id}`}
-                      className="font-display text-lg tracking-wide text-[#F2F0EC] hover:text-[#E32935]"
+                      className={`rounded font-display text-lg tracking-wide text-[#F2F0EC] hover:text-[#E32935] ${FOCUS_RING}`}
                     >
                       {r.member.rpNickname}
                     </Link>
@@ -261,13 +302,13 @@ export default function PublicContributionsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-white/10">
                     <div>
-                      <span className="text-[#666666] block">METODE</span>
+                      <span className="text-[#9E9A97] block">METODE</span>
                       <span className="text-[#F2F0EC]">
                         {r.method ? r.method.replace("_", " ") : "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#666666] block">JUMLAH</span>
+                      <span className="text-[#9E9A97] block">JUMLAH</span>
                       <span className="text-[#F2F0EC]">
                         {r.quantity > 0
                           ? r.method === "UANG_IC"
@@ -278,7 +319,7 @@ export default function PublicContributionsPage() {
                     </div>
                   </div>
                   {r.submittedAt && (
-                    <p className="font-mono text-[11px] text-[#999999]">
+                    <p className="font-mono text-[11px] text-[#9E9A97]">
                       Dikirim: {new Date(r.submittedAt).toLocaleString("id-ID")}
                     </p>
                   )}
@@ -290,7 +331,7 @@ export default function PublicContributionsPage() {
             <div className="hidden md:block overflow-hidden rounded-lg bg-[#111111] metal-border">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-white/10 bg-[#191919] font-mono text-[11px] uppercase tracking-wider text-[#999999]">
+                  <tr className="border-b border-white/10 bg-[#191919] font-mono text-[11px] uppercase tracking-wider text-[#9E9A97]">
                     <th className="px-5 py-3.5">Nama IC</th>
                     <th className="px-5 py-3.5">Pangkat</th>
                     <th className="px-5 py-3.5">Metode</th>
@@ -308,12 +349,12 @@ export default function PublicContributionsPage() {
                       <td className="px-5 py-3.5 font-medium">
                         <Link
                           href={`/members/${r.member.id}`}
-                          className="text-[#F2F0EC] hover:text-[#E32935]"
+                          className={`rounded text-[#F2F0EC] hover:text-[#E32935] ${FOCUS_RING}`}
                         >
                           {r.member.rpNickname}
                         </Link>
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#999999]">
+                      <td className="px-5 py-3.5 font-mono text-xs text-[#9E9A97]">
                         {r.member.currentRank?.name ?? "Prospek"}
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs">
@@ -326,7 +367,7 @@ export default function PublicContributionsPage() {
                             : r.quantity.toLocaleString("id-ID")
                           : "—"}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#999999]">
+                      <td className="px-5 py-3.5 font-mono text-xs text-[#9E9A97]">
                         {r.submittedAt
                           ? new Date(r.submittedAt).toLocaleString("id-ID")
                           : "—"}
@@ -343,5 +384,22 @@ export default function PublicContributionsPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function PublicContributionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="public051 min-h-screen">
+          <PublicNav />
+          <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 pb-24 lg:pb-10 sm:px-6">
+            <Skeleton variant="public" />
+          </main>
+        </div>
+      }
+    >
+      <PublicContributions />
+    </Suspense>
   );
 }

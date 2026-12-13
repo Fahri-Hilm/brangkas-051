@@ -448,3 +448,72 @@ body {
     box-shadow: none !important;
   }
 }
+
+/* ============================================================
+   UI/UX package: reduce-effects toggle, view transitions,
+   focus/contrast hardening.
+   ============================================================ */
+/* Manual "Kurangi Efek" toggle adds .reduce-effects on <html>:
+   kill ember canvases, looping/entrance animation and transitions
+   for low-end phones. Layout and content stay identical. */
+html.reduce-effects canvas {
+  display: none !important;
+}
+html.reduce-effects *,
+html.reduce-effects *::before,
+html.reduce-effects *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html.reduce-effects .pub-marquee-track {
+  animation: none !important;
+  transform: none !important;
+}
+html.reduce-effects .animate-spin-slow,
+html.reduce-effects .animate-spin-slow-reverse,
+html.reduce-effects .animate-pulse-aura {
+  animation: none !important;
+}
+
+/* Cinematic page transitions where supported; instant otherwise. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+html.reduce-effects::view-transition-old(root),
+html.reduce-effects::view-transition-new(root) {
+  animation: none !important;
+}
+
+/* Focus ring also for summary / tabindex elements, always visible
+   against near-black surfaces. */
+:where(summary, [tabindex]):focus-visible {
+  outline: 2px solid #e32935;
+  outline-offset: 2px;
+}
+
+/* Street ID tilt wrapper (transform set inline by TiltCard). */
+.tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card {
+    transform: none !important;
+  }
+}
+html.reduce-effects .tilt-card {
+  transform: none !important;
+}

@@ -15,6 +15,10 @@ import {
   Trophy,
 } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
+import { EffectsToggle } from "./EffectsToggle";
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]";
 
 const PUBLIC_LINKS = [
   { href: "/", label: "BERANDA" },
@@ -50,7 +54,7 @@ export function PublicNav() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-3 min-h-[44px] rounded"
+            className={`flex items-center gap-3 min-h-[44px] rounded ${FOCUS_RING}`}
             aria-label="BRANGKAS 051 Home"
           >
             <OfficialLogo size="sm" />
@@ -79,7 +83,7 @@ export function PublicNav() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative px-3.5 py-2 min-h-[40px] inline-flex items-center text-xs font-display tracking-[0.14em] transition-colors rounded ${
+                  className={`relative px-3.5 py-2 min-h-[40px] inline-flex items-center text-xs font-display tracking-[0.14em] transition-colors rounded ${FOCUS_RING} ${
                     active
                       ? "text-[#F2F0EC]"
                       : "text-[#A8A5A0] hover:text-[#F2F0EC]"
@@ -104,9 +108,10 @@ export function PublicNav() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <EffectsToggle />
             <Link
               href="/dashboard"
-              className="hidden sm:inline-flex items-center gap-2 rounded border border-[#A71924]/60 bg-[#A71924]/20 px-3.5 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#F2F0EC] hover:bg-[#A71924] transition-colors"
+              className={`hidden sm:inline-flex items-center gap-2 rounded border border-[#A71924]/60 bg-[#A71924]/20 px-3.5 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#F2F0EC] hover:bg-[#A71924] transition-colors ${FOCUS_RING}`}
             >
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
               LOGIN BENDAHARA
@@ -115,7 +120,7 @@ export function PublicNav() {
             <button
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
-              className="inline-flex lg:hidden items-center justify-center rounded border border-white/15 bg-[#191919] p-2.5 min-h-[44px] min-w-[44px] text-[#F2F0EC] hover:border-[#A71924]"
+              className={`inline-flex lg:hidden items-center justify-center rounded border border-white/15 bg-[#191919] p-2.5 min-h-[44px] min-w-[44px] text-[#F2F0EC] hover:border-[#A71924] ${FOCUS_RING}`}
               aria-label={
                 drawerOpen ? "Close navigation menu" : "Open navigation menu"
               }
@@ -155,7 +160,7 @@ export function PublicNav() {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       onClick={() => setDrawerOpen(false)}
-                      className={`flex items-center justify-between rounded px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] ${
+                      className={`flex items-center justify-between rounded px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] ${FOCUS_RING} ${
                         active
                           ? "bg-[#A71924]/25 text-[#F2F0EC] border border-[#A71924]/60"
                           : "text-[#A8A5A0] hover:bg-[#191919] hover:text-[#F2F0EC]"
@@ -174,7 +179,7 @@ export function PublicNav() {
                 <Link
                   href="/dashboard"
                   onClick={() => setDrawerOpen(false)}
-                  className="mt-2 flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] text-[#F2F0EC] hover:bg-[#E32935]"
+                  className={`mt-2 flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] text-[#F2F0EC] hover:bg-[#E32935] ${FOCUS_RING}`}
                 >
                   <Shield className="h-4 w-4" aria-hidden="true" />
                   LOGIN BENDAHARA
@@ -202,7 +207,7 @@ export function PublicNav() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] text-[10px] font-mono tracking-wider transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] text-[10px] font-mono tracking-wider transition-colors ${FOCUS_RING} ${
                   active
                     ? "text-[#E32935]"
                     : "text-[#A8A5A0] hover:text-[#F2F0EC]"

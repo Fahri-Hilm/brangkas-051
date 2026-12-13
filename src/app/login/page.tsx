@@ -50,7 +50,7 @@ export default function LoginPage() {
           <h1 className="font-display text-2xl tracking-wider uppercase mt-1">
             051 Admin Portal
           </h1>
-          <p className="text-xs text-[#999999] mt-1">
+          <p className="text-xs text-[#B8B3AE] mt-1">
             Owner &amp; Bendahara Authentication Only
           </p>
         </div>
@@ -65,7 +65,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="username"
-              className="block font-mono text-xs uppercase tracking-wider text-[#999999] mb-1.5"
+              className="block font-mono text-xs uppercase tracking-wider text-[#B8B3AE] mb-1.5"
             >
               Username
             </label>
@@ -84,7 +84,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="password"
-              className="block font-mono text-xs uppercase tracking-wider text-[#999999] mb-1.5"
+              className="block font-mono text-xs uppercase tracking-wider text-[#B8B3AE] mb-1.5"
             >
               Password
             </label>
@@ -113,7 +113,7 @@ export default function LoginPage() {
         <div className="mt-6 pt-4 border-t border-white/10 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-[#999999] hover:text-[#F2F0EC] min-h-[40px]"
+            className="inline-flex items-center gap-1.5 font-mono text-xs text-[#B8B3AE] hover:text-[#F2F0EC] min-h-[40px]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Public Portal
