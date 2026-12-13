@@ -12,6 +12,7 @@ interface ContributionRow {
   status: ContributionStatus;
   isLate: boolean;
   notes: string | null;
+  proofUrl: string | null;
   member: { id: string; rpNickname: string };
 }
 
@@ -34,6 +35,7 @@ export default function DashboardContributionsPage() {
   const [method, setMethod] = useState<ContributionMethod>("DAUN_KANABIS");
   const [quantity, setQuantity] = useState("100");
   const [notes, setNotes] = useState("");
+  const [proofUrl, setProofUrl] = useState("");
 
   async function loadAll(targetPeriodId?: string) {
     setLoading(true);
@@ -77,6 +79,7 @@ export default function DashboardContributionsPage() {
         method,
         quantity: Number(quantity),
         notes: notes || undefined,
+        proofUrl: proofUrl.trim() || undefined,
       }),
     });
     const data = await res.json();
@@ -90,6 +93,7 @@ export default function DashboardContributionsPage() {
         : "Contribution recorded into REVIEW. Verify below to grant XP."
     );
     setNotes("");
+    setProofUrl("");
     loadAll(periodId);
   }
 
@@ -216,7 +220,20 @@ export default function DashboardContributionsPage() {
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Proof / IC note"
+              placeholder="IC note"
+              className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
+            />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className="block font-mono text-xs text-[#999999] mb-1">
+              Link Bukti (https, optional)
+            </label>
+            <input
+              type="url"
+              value={proofUrl}
+              onChange={(e) => setProofUrl(e.target.value)}
+              placeholder="https://… (screenshot setoran)"
+              maxLength={500}
               className="w-full rounded bg-[#191919] border border-white/15 px-3 py-2.5 min-h-[44px] text-sm"
             />
           </div>
@@ -255,6 +272,16 @@ export default function DashboardContributionsPage() {
                 </p>
                 {r.notes && (
                   <p className="text-xs text-[#E4B94D] mt-1">{r.notes}</p>
+                )}
+                {r.status === "REVIEW" && r.proofUrl && (
+                  <a
+                    href={r.proofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block font-mono text-xs text-[#E32935] hover:underline mt-1"
+                  >
+                    Bukti ↗
+                  </a>
                 )}
               </div>
 

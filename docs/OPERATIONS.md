@@ -91,6 +91,31 @@ Never use a staging restore command with the production app name as a test.
 - Data problem: prefer a correction/reversal ledger transaction. Restore a
   backup only when ledger correction cannot recover the correct state.
 
+## Fase 4: in-app treasurer operations
+
+Phase 4 needs no external notification service, secret, or scheduler.
+Everything is computed on the dashboard overview from live data:
+
+- **Contribution reminder:** members still PENDING (not yet submitted) and
+  in REVIEW (awaiting verification) for the current period, with the
+  Thursday 23:59 Asia/Jakarta deadline. Styling strengthens inside the
+  H-24 and H-6 windows before the deadline, and after it passes.
+- **Previous-period recap:** compliance %, verified totals per method,
+  pending/review counts, and top streaks for the most recent period that
+  ended before the current one. Hidden until such a period exists.
+- **Low-stock alert:** items at or below the `low_stock_thresholds`
+  SystemSetting (JSON keyed by item name or category; defaults AMMO 100,
+  KEVLAR 5, MATERIAL 200, DAUN_KANABIS 100).
+- **Weekly cash target:** progress bar from the `weekly_cash_target_ic`
+  SystemSetting against this period's verified Uang IC contributions;
+  `0` hides it.
+- **Proof link:** recording a contribution accepts an optional https proof
+  URL, shown only to Owner/Bendahara in the REVIEW queue.
+
+Still pending Owner decisions: file storage for proof uploads (only an
+https proof link is stored today) and fine rules for late/short
+contributions (not implemented).
+
 ## Monitoring
 
 - `GET /api/health` is the public readiness probe. It returns `503` when the

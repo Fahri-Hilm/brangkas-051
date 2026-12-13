@@ -126,6 +126,30 @@ dan XP terhadap ledger:
 GET /api/reports/reconciliation
 ```
 
+## Fase 4: operasional Bendahara
+
+Semua fitur Fase 4 berjalan di dalam aplikasi (dashboard), tanpa layanan
+notifikasi eksternal dan tanpa konfigurasi tambahan.
+
+- **Pengingat setoran di dashboard:** daftar member yang belum setor
+  (PENDING) dan yang menunggu verifikasi (REVIEW) untuk periode berjalan,
+  lengkap dengan deadline Kamis 23:59 WIB. Tampilannya menguat saat masuk
+  jendela H-24 dan H-6 jam menjelang deadline.
+- **Rekap periode sebelumnya di dashboard:** compliance %, total
+  terverifikasi per metode, jumlah belum setor/menunggu verifikasi, dan
+  top streak periode terakhir yang sudah berganti.
+- **Link bukti setoran:** form catat setoran menerima URL bukti `https`
+  (maksimal 500 karakter), tampil sebagai tautan "Bukti" di antrean REVIEW,
+  dan hanya terlihat Owner/Bendahara. Upload file bukti masih menunggu
+  keputusan Owner soal penyimpanan file.
+- **Stok menipis & target kas:** alert stok di dashboard dengan ambang dari
+  `SystemSetting` `low_stock_thresholds` (JSON, kunci nama item atau
+  kategori; default AMMO 100, KEVLAR 5, MATERIAL 200, DAUN_KANABIS 100).
+  Target kas mingguan dari `weekly_cash_target_ic`; nilai `0`
+  menyembunyikan target di dashboard.
+- **Denda** setoran terlambat/kurang masih menunggu keputusan aturan Owner
+  dan belum diterapkan.
+
 ## Operasional dan keamanan
 
 - Backup, restore, dan staging: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)

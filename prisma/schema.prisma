@@ -188,6 +188,7 @@ model Contribution {
   verifiedBy     User?                @relation("ContributionVerifiedBy", fields: [verifiedById], references: [id])
   verifiedAt     DateTime?
   notes          String?
+  proofUrl       String?
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   financialTxs   FinancialTransaction[]

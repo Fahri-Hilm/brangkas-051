@@ -183,6 +183,23 @@ async function main() {
       value: "true",
       description: "Whether Owner allows multiple Bendahara/Admin accounts",
     },
+    {
+      key: "low_stock_thresholds",
+      value: JSON.stringify({
+        AMMO: 100,
+        KEVLAR: 5,
+        MATERIAL: 200,
+        DAUN_KANABIS: 100,
+      }),
+      description:
+        "Low-stock alert thresholds as JSON; keys are item names or categories, 0 disables",
+    },
+    {
+      key: "weekly_cash_target_ic",
+      value: "0",
+      description:
+        "Weekly verified Uang IC target shown on the dashboard; 0 hides the target",
+    },
   ];
 
   for (const s of defaultSettings) {

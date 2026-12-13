@@ -14,6 +14,16 @@ const recordContributionSchema = z.object({
   quantity: z.number().int().positive(),
   isLate: z.boolean().optional(),
   notes: z.string().max(500).optional(),
+  proofUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .url()
+    .refine((value) => value.startsWith("https://"), {
+      message: "Proof URL must use https.",
+    })
+    .optional()
+    .nullable(),
 });
 
 export async function GET(req: NextRequest) {
@@ -52,6 +62,7 @@ export async function GET(req: NextRequest) {
           submittedAt: true,
           verifiedAt: true,
           notes: isPrivileged,
+          proofUrl: isPrivileged,
           member: {
             select: {
               id: true,
@@ -127,6 +138,7 @@ export async function POST(req: NextRequest) {
         submittedAt: new Date(),
         recordedById: session.userId,
         notes: noteWithValidation,
+        proofUrl: parsed.proofUrl || null,
       };
 
       let upserted;
@@ -169,6 +181,7 @@ export async function POST(req: NextRequest) {
             quantity: parsed.quantity,
             status: "REVIEW",
             validationOk: validation.valid,
+            hasProofUrl: Boolean(parsed.proofUrl),
           },
         },
         tx

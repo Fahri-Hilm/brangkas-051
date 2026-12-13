@@ -4,7 +4,15 @@ import { Users, CheckCircle2, Clock, AlertCircle, DollarSign } from "lucide-reac
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ensureCurrentPeriod } from "@/lib/period-service";
-import { formatCurrencyIc } from "@/lib/rules";
+import { OFFICIAL_CONTRIBUTION_RULES, formatCurrencyIc } from "@/lib/rules";
+import {
+  LOW_STOCK_SETTING_KEY,
+  WEEKLY_CASH_TARGET_SETTING_KEY,
+  cashTargetProgress,
+  classifyReminderWindow,
+  computeWeeklyRecap,
+  findLowStockItems,
+} from "@/lib/treasurer-ops";
 
 export const dynamic = "force-dynamic";
 
@@ -12,23 +20,106 @@ export default async function DashboardOverviewPage() {
   const session = await getSession();
   const period = await ensureCurrentPeriod();
 
-  const [activeMembers, contributions, items, financialTxs, recentAudits] =
-    await Promise.all([
-      prisma.member.count({ where: { status: "ACTIVE" } }),
-      prisma.contribution.findMany({
-        where: { periodId: period.id },
-        select: { status: true },
-      }),
-      prisma.inventoryItem.findMany({ orderBy: { category: "asc" } }),
-      prisma.financialTransaction.findMany({
-        where: { verificationStatus: "VERIFIED" },
-        select: { txType: true, amount: true },
-      }),
-      prisma.auditLog.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 8,
-      }),
-    ]);
+  const [
+    activeMembers,
+    contributions,
+    items,
+    financialTxs,
+    recentAudits,
+    treasurerSettings,
+    previousPeriod,
+  ] = await Promise.all([
+    prisma.member.count({ where: { status: "ACTIVE" } }),
+    prisma.contribution.findMany({
+      where: { periodId: period.id },
+      select: {
+        status: true,
+        method: true,
+        quantity: true,
+        member: { select: { rpNickname: true, weeklyStreak: true } },
+      },
+      orderBy: { member: { rpNickname: "asc" } },
+    }),
+    prisma.inventoryItem.findMany({ orderBy: { category: "asc" } }),
+    prisma.financialTransaction.findMany({
+      where: { verificationStatus: "VERIFIED" },
+      select: { txType: true, amount: true },
+    }),
+    prisma.auditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 8,
+    }),
+    prisma.systemSetting.findMany({
+      where: {
+        key: { in: [LOW_STOCK_SETTING_KEY, WEEKLY_CASH_TARGET_SETTING_KEY] },
+      },
+      select: { key: true, value: true },
+    }),
+    prisma.contributionPeriod.findFirst({
+      where: {
+        id: { not: period.id },
+        OR: [{ endAt: { lt: period.startAt } }, { isClosed: true }],
+      },
+      orderBy: { endAt: "desc" },
+      select: {
+        label: true,
+        contributions: {
+          select: {
+            status: true,
+            method: true,
+            quantity: true,
+            member: { select: { rpNickname: true, weeklyStreak: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const settingByKey = Object.fromEntries(
+    treasurerSettings.map((s) => [s.key, s.value])
+  );
+  const lowStockItems = findLowStockItems(
+    items,
+    settingByKey[LOW_STOCK_SETTING_KEY]
+  );
+  const verifiedCashIc = contributions
+    .filter(
+      (c) =>
+        c.method === "UANG_IC" &&
+        (c.status === "COMPLETE" || c.status === "LATE")
+    )
+    .reduce((acc, c) => acc + c.quantity, 0);
+  const cashTarget = cashTargetProgress(
+    settingByKey[WEEKLY_CASH_TARGET_SETTING_KEY],
+    verifiedCashIc
+  );
+
+  const reminderWindow = classifyReminderWindow(period.endAt, new Date());
+  const deadlineText = `${new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(period.endAt)} WIB`;
+  const pendingNames = contributions
+    .filter((c) => c.status === "PENDING")
+    .map((c) => c.member.rpNickname);
+  const reviewNames = contributions
+    .filter((c) => c.status === "REVIEW")
+    .map((c) => c.member.rpNickname);
+  const previousRecap = previousPeriod
+    ? computeWeeklyRecap(
+        previousPeriod.contributions.map((c) => ({
+          status: c.status,
+          method: c.method,
+          quantity: c.quantity,
+          memberName: c.member.rpNickname,
+          weeklyStreak: c.member.weeklyStreak,
+        }))
+      )
+    : null;
 
   const completed = contributions.filter(
     (c) => c.status === "COMPLETE" || c.status === "LATE"
@@ -119,6 +210,145 @@ export default async function DashboardOverviewPage() {
           Manage Contributions
         </Link>
       </div>
+
+      {/* Treasurer reminder: who still owes this week (in-app only) */}
+      {(pendingNames.length > 0 || reviewNames.length > 0) && (
+        <div
+          className={`rounded-lg p-5 ${
+            reminderWindow
+              ? "bg-[#1A0E0E] border border-[#A71924]/70"
+              : "bg-[#111111] metal-border"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <Clock
+              className={`h-5 w-5 shrink-0 mt-0.5 ${
+                reminderWindow ? "text-[#E32935]" : "text-[#E4B94D]"
+              }`}
+            />
+            <div>
+              <h2 className="font-display text-lg tracking-wide uppercase">
+                Pengingat Setoran
+              </h2>
+              <p className="text-xs text-[#999999] mt-0.5">
+                {reminderWindow === "OVERDUE"
+                  ? `Deadline ${deadlineText} sudah lewat.`
+                  : reminderWindow === "H6"
+                    ? `Kurang dari 6 jam lagi — deadline ${deadlineText}.`
+                    : reminderWindow === "H24"
+                      ? `Kurang dari 24 jam lagi — deadline ${deadlineText}.`
+                      : `Deadline ${deadlineText}.`}
+              </p>
+              {pendingNames.length > 0 && (
+                <p className="font-mono text-xs text-[#CCCCCC] mt-2">
+                  Belum setor ({pendingNames.length}):{" "}
+                  {pendingNames.join(", ")}
+                </p>
+              )}
+              {reviewNames.length > 0 && (
+                <p className="font-mono text-xs text-[#E4B94D] mt-1">
+                  Menunggu verifikasi ({reviewNames.length}):{" "}
+                  {reviewNames.join(", ")}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Weekly cash target (only when Owner set a target) */}
+      {cashTarget && (
+        <div className="rounded-lg bg-[#111111] metal-border p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 className="font-display text-lg tracking-wide uppercase">
+              Target Kas Mingguan
+            </h2>
+            <p className="font-mono text-xs text-[#999999]">
+              {formatCurrencyIc(cashTarget.collected)} /{" "}
+              {formatCurrencyIc(cashTarget.target)} • {cashTarget.percent}%
+              {cashTarget.remaining > 0 &&
+                ` • sisa ${formatCurrencyIc(cashTarget.remaining)}`}
+            </p>
+          </div>
+          <div
+            className="mt-3 h-2.5 rounded bg-[#191919] border border-white/10 overflow-hidden"
+            role="progressbar"
+            aria-valuenow={cashTarget.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full bg-[#36B56B]"
+              style={{ width: `${cashTarget.percent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Low-stock alert (only when items are at/below threshold) */}
+      {lowStockItems.length > 0 && (
+        <div className="rounded-lg bg-[#111111] border border-[#E4B94D]/50 p-5">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-[#E4B94D] shrink-0 mt-0.5" />
+            <div>
+              <h2 className="font-display text-lg tracking-wide uppercase">
+                Stok Menipis
+              </h2>
+              <ul className="mt-1 space-y-0.5">
+                {lowStockItems.map((item) => (
+                  <li
+                    key={item.name}
+                    className="font-mono text-xs text-[#999999]"
+                  >
+                    {item.name}: sisa{" "}
+                    {item.currentQuantity.toLocaleString("id-ID")} {item.unit}{" "}
+                    (ambang {item.threshold.toLocaleString("id-ID")})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Previous period recap (in-app only) */}
+      {previousPeriod && previousRecap && (
+        <div className="rounded-lg bg-[#111111] metal-border p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 className="font-display text-lg tracking-wide uppercase">
+              Rekap Periode Sebelumnya
+            </h2>
+            <span className="font-mono text-xs text-[#999999]">
+              {previousPeriod.label}
+            </span>
+          </div>
+          <p className="font-mono text-xs text-[#CCCCCC] mt-2">
+            Compliance {previousRecap.compliancePercent}% (
+            {previousRecap.verified}/{previousRecap.obligated} terverifikasi)
+            {" • "}
+            {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.label}{" "}
+            {previousRecap.totalsByMethod.DAUN_KANABIS.toLocaleString("id-ID")}
+            {" • "}
+            {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.label}{" "}
+            {previousRecap.totalsByMethod.MATERIAL.toLocaleString("id-ID")}
+            {" • "}
+            {OFFICIAL_CONTRIBUTION_RULES.UANG_IC.label}{" "}
+            {formatCurrencyIc(previousRecap.totalsByMethod.UANG_IC)}
+          </p>
+          <p className="font-mono text-xs text-[#999999] mt-1">
+            Belum setor {previousRecap.pendingCount} • menunggu verifikasi{" "}
+            {previousRecap.reviewCount}
+          </p>
+          {previousRecap.topStreaks.length > 0 && (
+            <p className="font-mono text-xs text-[#999999] mt-1">
+              Top streak:{" "}
+              {previousRecap.topStreaks
+                .map((t) => `${t.name} (${t.streak} minggu)`)
+                .join(", ")}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Inventory + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
