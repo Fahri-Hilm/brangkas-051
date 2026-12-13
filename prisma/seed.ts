@@ -81,12 +81,15 @@ async function main() {
     },
   });
 
-  // 3. Official Default Hood Ranks (thresholds left configurable by Owner)
-  let newFaceRankId: string | null = null;
+  // 3. Official 6 Hood Ranks (Prospek -> Ketua)
+  const rankMap = new Map<string, string>();
   for (const r of OFFICIAL_DEFAULT_HOOD_RANKS) {
     const rank = await prisma.hoodRank.upsert({
       where: { order: r.order },
-      update: {},
+      update: {
+        name: r.name,
+        badgeColor: r.badgeColor,
+      },
       create: {
         order: r.order,
         name: r.name,
@@ -94,8 +97,18 @@ async function main() {
         badgeColor: r.badgeColor,
       },
     });
-    if (r.order === 1) newFaceRankId = rank.id;
+    rankMap.set(r.name, rank.id);
   }
+  const prospekRankId = rankMap.get("Prospek") ?? null;
+  if (prospekRankId) {
+    await prisma.member.updateMany({
+      where: { currentRank: { order: { gt: 6 } } },
+      data: { currentRankId: prospekRankId },
+    });
+  }
+  await prisma.hoodRank.deleteMany({
+    where: { order: { gt: 6 } },
+  });
 
   // 4. Configurable System Settings (Section 29 Open Decisions)
   const defaultSettings = [
@@ -300,7 +313,7 @@ async function main() {
 
   // 6. Current Weekly Period (Asia/Jakarta)
   const bounds = getJakartaWeekBounds();
-  await prisma.contributionPeriod.upsert({
+  const currentPeriod = await prisma.contributionPeriod.upsert({
     where: { weekKey: bounds.weekKey },
     update: {},
     create: {
@@ -312,7 +325,83 @@ async function main() {
     },
   });
 
-  // 7. Initial Announcement
+  // 7. Seed 39 Roster Members from Averon Roleplay Manage Rank
+  const rosterMembers: Array<{ rpNickname: string; rankName: string }> = [
+    // Page 1/4
+    { rpNickname: "Dextren_Trejenith", rankName: "Ketua" },
+    { rpNickname: "Jack_North", rankName: "Wakil" },
+    { rpNickname: "Ghiovanny_Osvaldo", rankName: "Wakil" },
+    { rpNickname: "Jamie_Tovel", rankName: "Wakil" },
+    { rpNickname: "Stephan_Louis", rankName: "Wakil" },
+    { rpNickname: "Connie_Camden", rankName: "Wakil" },
+    { rpNickname: "Theron_Smith", rankName: "Penasihat" },
+    { rpNickname: "Ompayy_Youu", rankName: "Penasihat" },
+    { rpNickname: "Bryan_Delacruz", rankName: "Penasihat" },
+    { rpNickname: "Jamial_Demarcus", rankName: "Penasihat" },
+    // Page 2/4
+    { rpNickname: "Ajax_Kennedy", rankName: "Senior" },
+    { rpNickname: "Maveynaa_Grewynaa", rankName: "Senior" },
+    { rpNickname: "Felix_Greyson", rankName: "Senior" },
+    { rpNickname: "Chall_LosQuerta", rankName: "Senior" },
+    { rpNickname: "Rebecca_Eugene", rankName: "Senior" },
+    { rpNickname: "Alejandro_Francisco", rankName: "Senior" },
+    { rpNickname: "Rex_Enggelbert", rankName: "Senior" },
+    { rpNickname: "Lorez_Felancy", rankName: "Senior" },
+    { rpNickname: "Theodore_Harvey", rankName: "Senior" },
+    { rpNickname: "Petter_Slayerr", rankName: "Senior" },
+    // Page 3/4
+    { rpNickname: "Charlie_Domini", rankName: "Senior" },
+    { rpNickname: "Flip_Swift", rankName: "Senior" },
+    { rpNickname: "Kent_Quarts", rankName: "Senior" },
+    { rpNickname: "Theo_Brooks", rankName: "Senior" },
+    { rpNickname: "Jack_Luis", rankName: "Senior" },
+    { rpNickname: "Brad_Pit", rankName: "Senior" },
+    { rpNickname: "Deja_Kamari", rankName: "Senior" },
+    { rpNickname: "Lexi_Morthena", rankName: "Senior" },
+    { rpNickname: "Matheus_Guilherme", rankName: "Senior" },
+    { rpNickname: "Dadang_Roxy", rankName: "Junior" },
+    // Page 4/4
+    { rpNickname: "Finn_Pevs", rankName: "Junior" },
+    { rpNickname: "Alexander_Akibara", rankName: "Prospek" },
+    { rpNickname: "Abymanyu_Pasirloka", rankName: "Prospek" },
+    { rpNickname: "Lil_Newgate", rankName: "Prospek" },
+    { rpNickname: "Ario_Seto", rankName: "Prospek" },
+    { rpNickname: "Nathan_Tijoe", rankName: "Prospek" },
+    { rpNickname: "Gthang_Willow", rankName: "Prospek" },
+    { rpNickname: "Nikolas_Lucifer", rankName: "Prospek" },
+    { rpNickname: "Julian_Goodman", rankName: "Prospek" },
+  ];
+
+  const seededMembers: Array<{ id: string }> = [];
+  for (const rm of rosterMembers) {
+    const rankId = rankMap.get(rm.rankName) ?? prospekRankId;
+    const m = await prisma.member.upsert({
+      where: { rpNickname: rm.rpNickname },
+      update: {},
+      create: {
+        rpNickname: rm.rpNickname,
+        status: "ACTIVE",
+        currentRankId: rankId,
+        createdById: ownerUser.id,
+      },
+      select: { id: true },
+    });
+    seededMembers.push(m);
+  }
+
+  if (seededMembers.length > 0) {
+    await prisma.contribution.createMany({
+      data: seededMembers.map((m) => ({
+        memberId: m.id,
+        periodId: currentPeriod.id,
+        status: "PENDING",
+        quantity: 0,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  // 8. Initial Announcement
   const existingAnnouncements = await prisma.announcement.count();
   if (existingAnnouncements === 0) {
     await prisma.announcement.create({
@@ -328,11 +417,11 @@ async function main() {
     });
   }
 
-  // Ensure New Face rank exists
-  if (newFaceRankId) {
+  // Ensure any remaining null rank gets Prospek
+  if (prospekRankId) {
     await prisma.member.updateMany({
       where: { currentRankId: null },
-      data: { currentRankId: newFaceRankId },
+      data: { currentRankId: prospekRankId },
     });
   }
 

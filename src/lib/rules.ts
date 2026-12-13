@@ -42,13 +42,12 @@ export const XP_REWARDS = {
 } as const;
 
 export const OFFICIAL_DEFAULT_HOOD_RANKS = [
-  { order: 1, name: "New Face", badgeColor: "#666666" },
-  { order: 2, name: "Block Member", badgeColor: "#999999" },
-  { order: 3, name: "Recognized Member", badgeColor: "#36B56B" },
-  { order: 4, name: "Street Veteran", badgeColor: "#E4B94D" },
-  { order: 5, name: "Hood Veteran", badgeColor: "#E32935" },
-  { order: 6, name: "Original Member", badgeColor: "#A71924" },
-  { order: 7, name: "Hood Legend", badgeColor: "#F2F0EC" },
+  { order: 1, name: "Prospek", badgeColor: "#666666" },
+  { order: 2, name: "Junior", badgeColor: "#36B56B" },
+  { order: 3, name: "Senior", badgeColor: "#E4B94D" },
+  { order: 4, name: "Penasihat", badgeColor: "#E32935" },
+  { order: 5, name: "Wakil", badgeColor: "#A71924" },
+  { order: 6, name: "Ketua", badgeColor: "#F2F0EC" },
 ] as const;
 
 export function validateContributionAmount(
