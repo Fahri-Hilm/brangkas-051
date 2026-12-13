@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useMotionValue, useSpring } from "motion/react";
 
 interface SpotlightCardProps {
   children: React.ReactNode;
@@ -19,21 +19,40 @@ export function SpotlightCard({
     active: false,
   });
 
+  const rawRotateX = useMotionValue(0);
+  const rawRotateY = useMotionValue(0);
+  const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 22 });
+  const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 22 });
+
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
-    setPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      active: true,
-    });
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const nx = (x / rect.width) * 2 - 1; // -1..1
+    const ny = (y / rect.height) * 2 - 1; // -1..1
+    rawRotateY.set(nx * 3.5);
+    rawRotateX.set(-ny * 3.5);
+    setPos({ x, y, active: true });
+  }
+
+  function handleMouseLeave() {
+    rawRotateX.set(0);
+    rawRotateY.set(0);
+    setPos((p) => ({ ...p, active: false }));
   }
 
   return (
     <motion.div
       ref={ref}
       onMouseMove={handleMouseMove}
-      onMouseLeave={() => setPos((p) => ({ ...p, active: false }))}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        rotateX,
+        rotateY,
+        transformPerspective: 900,
+        transformStyle: "preserve-3d",
+      }}
       whileHover={{ y: -3 }}
       whileTap={{ scale: 0.985 }}
       transition={{ type: "spring", stiffness: 360, damping: 26 }}

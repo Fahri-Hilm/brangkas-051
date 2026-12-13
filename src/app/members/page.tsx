@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search, UserCheck, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
+import { SpotlightCard } from "@/components/SpotlightCard";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
 interface MemberRow {
@@ -111,61 +112,62 @@ export default function MembersDirectoryPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {members.map((m) => (
-              <Link
-                key={m.id}
-                href={`/members/${m.id}`}
-                className="group rounded-lg bg-[#191919] metal-border p-4 hover:border-[#A71924]/70 transition-all"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-12 w-12 shrink-0 rounded-md bg-[#222222] border border-white/10 overflow-hidden flex items-center justify-center">
-                      {m.profileImage ? (
-                        <img
-                          src={m.profileImage}
-                          alt={m.rpNickname}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <UserCheck className="h-5 w-5 text-[#666666]" />
-                      )}
+              <SpotlightCard key={m.id} className="p-4">
+                <Link
+                  href={`/members/${m.id}`}
+                  className="group block"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-12 w-12 shrink-0 rounded-md bg-[#222222] border border-white/10 overflow-hidden flex items-center justify-center">
+                        {m.profileImage ? (
+                          <img
+                            src={m.profileImage}
+                            alt={m.rpNickname}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <UserCheck className="h-5 w-5 text-[#666666]" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="font-display text-lg tracking-wide text-[#F2F0EC] group-hover:text-[#E32935] truncate">
+                          {m.rpNickname}
+                        </h2>
+                        <p className="font-mono text-xs text-[#999999]">
+                          {m.currentRank?.name ?? "New Face"}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h2 className="font-display text-lg tracking-wide text-[#F2F0EC] group-hover:text-[#E32935] truncate">
-                        {m.rpNickname}
-                      </h2>
-                      <p className="font-mono text-xs text-[#999999]">
-                        {m.currentRank?.name ?? "New Face"}
-                      </p>
-                    </div>
+                    <span
+                      className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
+                        m.status === "ACTIVE"
+                          ? "border-[#36B56B]/40 text-[#36B56B] bg-[#36B56B]/10"
+                          : "border-[#666666]/40 text-[#999999] bg-[#666666]/10"
+                      }`}
+                    >
+                      {m.status}
+                    </span>
                   </div>
-                  <span
-                    className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
-                      m.status === "ACTIVE"
-                        ? "border-[#36B56B]/40 text-[#36B56B] bg-[#36B56B]/10"
-                        : "border-[#666666]/40 text-[#999999] bg-[#666666]/10"
-                    }`}
-                  >
-                    {m.status}
-                  </span>
-                </div>
 
-                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3 font-mono text-xs">
-                    <span className="text-[#F2F0EC] font-semibold">
-                      {m.totalXp.toLocaleString("id-ID")} XP
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[#E4B94D]">
-                      <Flame className="h-3.5 w-3.5" />
-                      {m.weeklyStreak}w
-                    </span>
+                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 font-mono text-xs">
+                      <span className="text-[#F2F0EC] font-semibold">
+                        {m.totalXp.toLocaleString("id-ID")} XP
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#E4B94D]">
+                        <Flame className="h-3.5 w-3.5" />
+                        {m.weeklyStreak}w
+                      </span>
+                    </div>
+                    {m.status === "ACTIVE" && m.currentContribution ? (
+                      <StatusBadge status={m.currentContribution.status} />
+                    ) : (
+                      <StatusBadge status="INACTIVE" />
+                    )}
                   </div>
-                  {m.status === "ACTIVE" && m.currentContribution ? (
-                    <StatusBadge status={m.currentContribution.status} />
-                  ) : (
-                    <StatusBadge status="INACTIVE" />
-                  )}
-                </div>
-              </Link>
+                </Link>
+              </SpotlightCard>
             ))}
           </div>
         )}

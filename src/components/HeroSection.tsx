@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
+import { EmberCanvas } from "./EmberCanvas";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -33,7 +34,8 @@ const itemVariants = {
 export function HeroSection() {
   return (
     <section className="relative overflow-hidden hero-atmosphere border-b border-white/10">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:py-24">
+      <EmberCanvas />
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:py-24">
         <motion.div
           variants={containerVariants}
           initial="hidden"

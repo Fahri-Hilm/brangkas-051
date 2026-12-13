@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
+import { SpotlightCard } from "@/components/SpotlightCard";
 
 interface LeaderboardEntry {
   id: string;
@@ -77,49 +78,49 @@ export default function LeaderboardPage() {
         ) : (
           <div className="space-y-2.5">
             {entries.map((m, idx) => (
-              <Link
+              <SpotlightCard
                 key={m.id}
-                href={`/members/${m.id}`}
-                className={`flex items-center justify-between gap-3 rounded-lg p-4 transition-colors ${
-                  idx === 0
-                    ? "bg-[#191919] red-accent-border"
-                    : "bg-[#191919] metal-border hover:border-[#A71924]/50"
-                }`}
+                className={idx === 0 ? "red-accent-border" : ""}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <span
-                    className={`font-mono text-lg font-bold w-8 text-center shrink-0 ${
-                      idx === 0
-                        ? "text-[#E4B94D]"
-                        : idx === 1
-                        ? "text-[#F2F0EC]"
-                        : idx === 2
-                        ? "text-[#A71924]"
-                        : "text-[#666666]"
-                    }`}
-                  >
-                    #{idx + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display text-lg tracking-wide text-[#F2F0EC] truncate">
-                      {m.rpNickname}
-                    </p>
-                    <p className="font-mono text-xs text-[#999999]">
-                      {m.currentRank?.name ?? "New Face"}
-                    </p>
+                <Link
+                  href={`/members/${m.id}`}
+                  className="flex items-center justify-between gap-3 p-4"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span
+                      className={`font-mono text-lg font-bold w-8 text-center shrink-0 ${
+                        idx === 0
+                          ? "text-[#E4B94D]"
+                          : idx === 1
+                          ? "text-[#F2F0EC]"
+                          : idx === 2
+                          ? "text-[#A71924]"
+                          : "text-[#666666]"
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-lg tracking-wide text-[#F2F0EC] truncate">
+                        {m.rpNickname}
+                      </p>
+                      <p className="font-mono text-xs text-[#999999]">
+                        {m.currentRank?.name ?? "New Face"}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-4 shrink-0 font-mono">
-                  <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[#E4B94D]">
-                    <Flame className="h-3.5 w-3.5" />
-                    {m.weeklyStreak}w
-                  </span>
-                  <span className="text-base sm:text-lg font-bold text-[#F2F0EC]">
-                    {m.periodXp.toLocaleString("id-ID")} XP
-                  </span>
-                </div>
-              </Link>
+                  <div className="flex items-center gap-4 shrink-0 font-mono">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-xs text-[#E4B94D]">
+                      <Flame className="h-3.5 w-3.5" />
+                      {m.weeklyStreak}w
+                    </span>
+                    <span className="text-base sm:text-lg font-bold text-[#F2F0EC]">
+                      {m.periodXp.toLocaleString("id-ID")} XP
+                    </span>
+                  </div>
+                </Link>
+              </SpotlightCard>
             ))}
           </div>
         )}
