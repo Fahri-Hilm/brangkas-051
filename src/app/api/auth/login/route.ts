@@ -6,7 +6,7 @@ import {
   checkLoginRateLimit,
   createSessionToken,
   resetLoginRateLimit,
-  verifyPassword,
+  verifyPasswordOrDummy,
 } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
@@ -38,15 +38,11 @@ export async function POST(req: NextRequest) {
       include: { role: true },
     });
 
-    if (!user || !user.isActive) {
-      return NextResponse.json(
-        { error: "Invalid username or password." },
-        { status: 401 }
-      );
-    }
-
-    const valid = await verifyPassword(password, user.passwordHash);
-    if (!valid) {
+    const valid = await verifyPasswordOrDummy(
+      password,
+      user?.isActive ? user.passwordHash : null
+    );
+    if (!user || !valid) {
       return NextResponse.json(
         { error: "Invalid username or password." },
         { status: 401 }
@@ -74,6 +70,7 @@ export async function POST(req: NextRequest) {
       username: user.username,
       displayName: user.displayName,
       role: user.role.name,
+      tokenVersion: user.tokenVersion,
     });
 
     const res = NextResponse.json({
@@ -86,6 +83,7 @@ export async function POST(req: NextRequest) {
     });
 
     const isHttps =
+      process.env.NODE_ENV === "production" ||
       req.headers.get("x-forwarded-proto") === "https" ||
       req.nextUrl.protocol === "https:";
 

@@ -28,6 +28,44 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log("Seeding BRANGKAS 051 — SEX MONEY MURDER database...");
 
+  // Preflight: admin passwords are never defaulted.
+  // A missing account is created only from an explicitly supplied env value.
+  // Existing accounts keep their current password; use the rotation script
+  // when a production password must change.
+  const [existingOwner, existingBendahara] = await Promise.all([
+    prisma.user.findUnique({
+      where: { username: "owner051" },
+      select: { id: true, passwordHash: true },
+    }),
+    prisma.user.findUnique({
+      where: { username: "bendahara051" },
+      select: { id: true, passwordHash: true },
+    }),
+  ]);
+
+  function requiredSeedPassword(
+    envName: "SEED_OWNER_PASSWORD" | "SEED_BENDAHARA_PASSWORD",
+    accountExists: boolean
+  ): string | null {
+    const value = process.env[envName];
+    if (accountExists) return null;
+    if (!value || value.length < 12 || value.length > 128) {
+      throw new Error(
+        `${envName} must be set to a 12-128 character password before seeding a missing admin account.`
+      );
+    }
+    return value;
+  }
+
+  const ownerSeedPassword = requiredSeedPassword(
+    "SEED_OWNER_PASSWORD",
+    Boolean(existingOwner)
+  );
+  const bendaharaSeedPassword = requiredSeedPassword(
+    "SEED_BENDAHARA_PASSWORD",
+    Boolean(existingBendahara)
+  );
+
   // 1. Roles
   const ownerRole = await prisma.role.upsert({
     where: { name: "OWNER" },
@@ -47,15 +85,13 @@ async function main() {
     },
   });
 
-  // 2. Default Owner & Bendahara accounts (change passwords immediately in production)
-  const ownerHash = await bcrypt.hash(
-    process.env.SEED_OWNER_PASSWORD || "051Owner!2026",
-    12
-  );
-  const bendaharaHash = await bcrypt.hash(
-    process.env.SEED_BENDAHARA_PASSWORD || "051Bendahara!2026",
-    12
-  );
+  // 2. Default Owner & Bendahara accounts (validated above).
+  const ownerHash =
+    existingOwner?.passwordHash ??
+    (await bcrypt.hash(ownerSeedPassword as string, 12));
+  const bendaharaHash =
+    existingBendahara?.passwordHash ??
+    (await bcrypt.hash(bendaharaSeedPassword as string, 12));
 
   const ownerUser = await prisma.user.upsert({
     where: { username: "owner051" },

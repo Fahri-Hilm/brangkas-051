@@ -10,9 +10,12 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "db:rotate-admin-passwords": "tsx scripts/rotate-admin-passwords.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

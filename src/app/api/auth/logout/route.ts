@@ -3,6 +3,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const isHttps =
+    process.env.NODE_ENV === "production" ||
     req.headers.get("x-forwarded-proto") === "https" ||
     req.nextUrl.protocol === "https:";
   const res = NextResponse.json({ ok: true });

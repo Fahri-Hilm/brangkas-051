@@ -1,24 +1,19 @@
 import bcrypt from "bcryptjs";
-import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import type { RoleName } from "@/generated/prisma/client";
+
+import { prisma } from "./prisma";
+import {
+  createSessionToken,
+  isCurrentSession,
+  verifySessionToken,
+  type RoleName,
+  type SessionPayload,
+} from "./session-token";
+
+export { createSessionToken, verifySessionToken };
+export type { RoleName, SessionPayload };
 
 export const SESSION_COOKIE_NAME = "brangkas_051_session";
-const SESSION_DURATION_SECONDS = 60 * 60 * 12; // 12 hours
-
-export interface SessionPayload {
-  userId: string;
-  username: string;
-  displayName: string;
-  role: RoleName;
-}
-
-function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET ||
-    "dev-only-brangkas-051-secret-change-in-production-env";
-  return new TextEncoder().encode(secret);
-}
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -31,45 +26,61 @@ export async function verifyPassword(
   return bcrypt.compare(password, hash);
 }
 
-export async function createSessionToken(
-  payload: SessionPayload
-): Promise<string> {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
-    .sign(getSecretKey());
-}
-
-export async function verifySessionToken(
-  token: string
-): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, getSecretKey());
-    if (
-      typeof payload.userId !== "string" ||
-      typeof payload.username !== "string" ||
-      typeof payload.displayName !== "string" ||
-      (payload.role !== "OWNER" && payload.role !== "BENDAHARA")
-    ) {
-      return null;
-    }
-    return {
-      userId: payload.userId,
-      username: payload.username,
-      displayName: payload.displayName,
-      role: payload.role,
-    };
-  } catch {
-    return null;
+export async function verifyPasswordOrDummy(
+  password: string,
+  hash: string | null | undefined
+): Promise<boolean> {
+  if (!hash) {
+    // Spend comparable bcrypt time so missing/inactive accounts are harder
+    // to distinguish from a wrong password by response timing alone.
+    await bcrypt.hash(password, 12);
+    return false;
   }
+
+  return bcrypt.compare(password, hash);
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      isActive: true,
+      tokenVersion: true,
+      role: { select: { name: true } },
+    },
+  });
+
+  if (
+    !user ||
+    !isCurrentSession(payload, {
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      role: user.role.name,
+      isActive: user.isActive,
+      tokenVersion: user.tokenVersion,
+    })
+  ) {
+    return null;
+  }
+
+  return {
+    userId: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    role: user.role.name,
+    tokenVersion: user.tokenVersion,
+  };
 }
 
 export async function requireAuth(
@@ -93,16 +104,30 @@ export class AuthError extends Error {
   }
 }
 
-// Simple in-memory login rate limiter (per IP/username)
+// Simple in-memory login rate limiter (per IP/username). This is a local
+// guardrail only; a multi-dyno deployment still needs a shared limiter.
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const MAX_ATTEMPTS = 8;
 const WINDOW_MS = 15 * 60 * 1000;
+const MAX_TRACKED_KEYS = 10_000;
+
+function pruneLoginAttempts(now: number): void {
+  if (loginAttempts.size < MAX_TRACKED_KEYS) return;
+
+  for (const [key, entry] of loginAttempts) {
+    if (now > entry.resetAt) {
+      loginAttempts.delete(key);
+    }
+  }
+}
 
 export function checkLoginRateLimit(key: string): {
   allowed: boolean;
   retryAfterSeconds?: number;
 } {
   const now = Date.now();
+  pruneLoginAttempts(now);
+
   const entry = loginAttempts.get(key);
   if (!entry || now > entry.resetAt) {
     loginAttempts.set(key, { count: 1, resetAt: now + WINDOW_MS });

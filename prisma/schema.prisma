@@ -98,6 +98,7 @@ model User {
   roleId                String                 @db.Uuid
   role                  Role                   @relation(fields: [roleId], references: [id])
   isActive              Boolean                @default(true)
+  tokenVersion          Int                    @default(0)
   lastLoginAt           DateTime?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
