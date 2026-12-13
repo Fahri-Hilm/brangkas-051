@@ -79,6 +79,11 @@ enum AnnouncementStatus {
   ARCHIVED
 }
 
+enum VideoPlatform {
+  YOUTUBE
+  TIKTOK
+}
+
 model Role {
   id          String   @id @default(uuid()) @db.Uuid
   name        RoleName @unique
@@ -109,6 +114,7 @@ model User {
   xpTransactions        XpTransaction[]
   announcements         Announcement[]
   auditLogs             AuditLog[]
+  portfolioActs         PortfolioAct[]
 
   @@index([roleId])
   @@map("users")
@@ -329,4 +335,23 @@ model SystemSetting {
   updatedAt   DateTime @updatedAt
 
   @@map("system_settings")
+}
+
+model PortfolioAct {
+  id          String        @id @default(uuid()) @db.Uuid
+  actNumber   Int           @default(1)
+  title       String
+  description String?
+  platform    VideoPlatform
+  sourceUrl   String
+  embedUrl    String
+  videoId     String
+  isPublished Boolean       @default(true)
+  createdById String        @db.Uuid
+  createdBy   User          @relation(fields: [createdById], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([isPublished, actNumber])
+  @@map("portfolio_acts")
 }

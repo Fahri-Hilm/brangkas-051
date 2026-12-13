@@ -18,6 +18,7 @@ import { OfficialLogo } from "./OfficialLogo";
 
 const PUBLIC_LINKS = [
   { href: "/", label: "HOME" },
+  { href: "/portfolio", label: "PORTFOLIO" },
   { href: "/members", label: "MEMBERS" },
   { href: "/contributions", label: "CONTRIBUTIONS" },
   { href: "/inventory", label: "INVENTORY" },
