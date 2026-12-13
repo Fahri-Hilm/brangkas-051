@@ -148,15 +148,11 @@ async function main() {
   }
 
   // 5. Inventory Items (from Lemari Badside + Official Categories)
+  await prisma.inventoryItem.deleteMany({
+    where: { name: "Daun Kanabis", currentQuantity: 0 },
+  });
+
   const initialItems = [
-    {
-      name: "Daun Kanabis",
-      category: "DAUN_KANABIS" as const,
-      unit: "gram",
-      initialQty: 0,
-      publicVisible: true,
-      notes: "Setoran mingguan Method A (100–150)",
-    },
     {
       name: "Daun Ganja",
       category: "DAUN_KANABIS" as const,
