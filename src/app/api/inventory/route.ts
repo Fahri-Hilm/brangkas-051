@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireAuth } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import {
+  isPublicInventoryTx,
+  toPublicInventoryItem,
+} from "@/lib/public-inventory";
 
 const inventoryTxSchema = z.object({
   itemId: z.string().uuid(),
@@ -46,6 +50,15 @@ export async function GET(req: NextRequest) {
         },
       }),
     ]);
+
+    if (!isPrivileged) {
+      // Sensitive stock (AMMO/KEVLAR) quantities and movements never go
+      // public, even when the item is flagged publicVisible.
+      return NextResponse.json({
+        items: items.map(toPublicInventoryItem),
+        transactions: transactions.filter(isPublicInventoryTx),
+      });
+    }
 
     return NextResponse.json({ items, transactions });
   } catch (error) {

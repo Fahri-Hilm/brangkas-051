@@ -13,14 +13,17 @@ import {
 } from "lucide-react";
 import { SpotlightCard } from "./SpotlightCard";
 import { AnimatedNumber } from "./AnimatedNumber";
+import { LockedStockCard } from "./PublicPageHero";
 
 export interface InventoryItemView {
   id: string;
   name: string;
   category: string;
-  currentQuantity: number;
+  /** Null for sensitive categories (AMMO/KEVLAR) — quantity is internal. */
+  currentQuantity: number | null;
   unit: string;
   updatedAt: string;
+  sensitive?: boolean;
 }
 
 export interface InventoryTxView {
@@ -51,10 +54,21 @@ export function InventoryClient({
   const [category, setCategory] = useState<string>("ALL");
   const [query, setQuery] = useState("");
 
-  const totalUnits = items.reduce((acc, i) => acc + i.currentQuantity, 0);
-  const stockedCount = items.filter((i) => i.currentQuantity > 15).length;
-  const lowOrEmptyCount = items.filter((i) => i.currentQuantity <= 15).length;
-  const maxQty = Math.max(1, ...items.map((i) => i.currentQuantity));
+  const publicItems = items.filter((i) => i.currentQuantity !== null);
+  const totalUnits = publicItems.reduce(
+    (acc, i) => acc + (i.currentQuantity ?? 0),
+    0
+  );
+  const stockedCount = publicItems.filter(
+    (i) => (i.currentQuantity ?? 0) > 15
+  ).length;
+  const lowOrEmptyCount = publicItems.filter(
+    (i) => (i.currentQuantity ?? 0) <= 15
+  ).length;
+  const maxQty = Math.max(
+    1,
+    ...publicItems.map((i) => i.currentQuantity ?? 0)
+  );
 
   const filtered = items.filter((i) => {
     const matchCat = category === "ALL" || i.category === category;
@@ -83,7 +97,7 @@ export function InventoryClient({
         <SpotlightCard className="p-4 sm:p-5 red-accent-border">
           <div className="flex items-center justify-between text-[#A8A5A0] mb-1.5">
             <span className="font-display text-xs tracking-widest uppercase">
-              Total Stok Brangkas
+              Total Stok Publik
             </span>
             <Package className="h-4 w-4 text-[#E32935]" aria-hidden="true" />
           </div>
@@ -156,18 +170,28 @@ export function InventoryClient({
       ) : (
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((item) => {
+            if (item.sensitive || item.currentQuantity === null) {
+              return (
+                <LockedStockCard
+                  key={item.id}
+                  name={item.name}
+                  category={item.category}
+                />
+              );
+            }
+            const qty = item.currentQuantity;
             const pct =
-              item.currentQuantity === 0
+              qty === 0
                 ? 0
-                : Math.max(4, Math.round((item.currentQuantity / maxQty) * 100));
+                : Math.max(4, Math.round((qty / maxQty) * 100));
             const status =
-              item.currentQuantity === 0
+              qty === 0
                 ? {
                     label: "KOSONG",
                     cls: "bg-[#D94B4B]/15 text-[#D94B4B] border-[#D94B4B]/40",
                     bar: "#D94B4B",
                   }
-                : item.currentQuantity <= 15
+                : qty <= 15
                 ? {
                     label: "MENIPIS",
                     cls: "bg-[#E4B94D]/15 text-[#E4B94D] border-[#E4B94D]/40",
@@ -198,7 +222,7 @@ export function InventoryClient({
                 </div>
 
                 <p className="font-mono tabular-nums text-3xl font-bold text-[#F2F0EC] mt-3">
-                  {item.currentQuantity.toLocaleString("id-ID")}{" "}
+                  {qty.toLocaleString("id-ID")}{" "}
                   <span className="text-xs font-normal text-[#A8A5A0]">
                     {item.unit}
                   </span>

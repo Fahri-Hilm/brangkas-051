@@ -5,7 +5,9 @@ import Link from "next/link";
 import { Trophy, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
 import { SpotlightCard } from "@/components/SpotlightCard";
-import { TextReveal } from "@/components/SceneMotion";
+import { RevealOnScroll } from "@/components/SceneMotion";
+import { PublicPageHero } from "@/components/PublicPageHero";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 interface LeaderboardEntry {
   id: string;
@@ -32,29 +34,26 @@ export default function LeaderboardPage() {
   }, [filter]);
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
+    <div className="public051 min-h-screen">
       <PublicNav />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
-              051 STANDINGS
-            </p>
-            <TextReveal
-              as="h1"
-              className="font-display text-3xl sm:text-4xl tracking-wider uppercase flex items-center gap-2.5"
-            >
-              <Trophy className="h-7 w-7 text-[#E4B94D]" />
-              Member Leaderboard
-            </TextReveal>
-          </div>
+      <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 pb-24 lg:pb-10 sm:px-6">
+        <PublicPageHero
+          kicker="051 Standings"
+          title="Papan"
+          accent="Kehormatan"
+          description="Peringkat member berdasarkan XP setoran terverifikasi. Streak menunjukkan konsistensi mingguan tanpa putus."
+        />
+        <div className="mb-6 mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#9E9A97]">
+            Periode peringkat
+          </p>
 
           <div className="flex gap-2">
             {(
               [
-                ["weekly", "WEEKLY"],
-                ["monthly", "MONTHLY"],
-                ["all-time", "ALL-TIME"],
+                ["weekly", "MINGGUAN"],
+                ["monthly", "BULANAN"],
+                ["all-time", "SEPANJANG MASA"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -77,9 +76,58 @@ export default function LeaderboardPage() {
           <div className="h-64 rounded-lg bg-[#191919] animate-pulse metal-border" />
         ) : entries.length === 0 ? (
           <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
-            No leaderboard data for this timeframe yet.
+            Belum ada data peringkat untuk periode ini.
           </div>
         ) : (
+          <>
+          {entries.length >= 3 && (
+            <RevealOnScroll y={26}>
+              <section
+                aria-label="Podium tiga teratas"
+                className="mb-8 grid grid-cols-1 items-end gap-4 sm:grid-cols-3"
+              >
+                {[entries[1], entries[0], entries[2]].map((m, slot) => {
+                  const rank = slot === 1 ? 1 : slot === 0 ? 2 : 3;
+                  const champion = rank === 1;
+                  return (
+                    <Link
+                      key={m.id}
+                      href={`/members/${m.id}`}
+                      className={`pub-diagonal pub-glow-card relative overflow-hidden rounded-lg border p-6 text-center ${
+                        champion
+                          ? "border-[#E32935]/70 bg-[#410005]/60 sm:-translate-y-4"
+                          : "border-[#2E2C2B] bg-[#191919]"
+                      }`}
+                    >
+                      <span
+                        className={`font-display block font-bold leading-none ${
+                          champion
+                            ? "text-8xl text-[#E32935]"
+                            : "text-6xl text-[#524E4C]"
+                        }`}
+                      >
+                        {String(rank).padStart(2, "0")}
+                      </span>
+                      {champion && (
+                        <span className="mt-2 inline-block rounded border border-[#E32935]/60 bg-[#A71924] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#F2EFE9]">
+                          051 Top
+                        </span>
+                      )}
+                      <span className="font-display mt-3 block truncate text-2xl uppercase tracking-wide text-[#F2EFE9]">
+                        {m.rpNickname}
+                      </span>
+                      <span className="font-mono mt-1 block text-xs text-[#9E9A97]">
+                        {m.currentRank?.name ?? "Prospek"} • Streak {m.weeklyStreak} minggu
+                      </span>
+                      <span className="font-mono mt-3 block text-xl font-bold text-[#F2EFE9]">
+                        <AnimatedNumber value={m.periodXp} /> XP
+                      </span>
+                    </Link>
+                  );
+                })}
+              </section>
+            </RevealOnScroll>
+          )}
           <div className="space-y-2.5">
             {entries.map((m, idx) => (
               <SpotlightCard
@@ -127,6 +175,36 @@ export default function LeaderboardPage() {
               </SpotlightCard>
             ))}
           </div>
+
+          {entries.some((e) => e.weeklyStreak > 0) && (
+            <section className="mt-10 rounded-lg border border-[#2E2C2B] bg-[#141414] p-5 sm:p-6">
+              <h2 className="font-display flex items-center gap-2 text-2xl uppercase tracking-wide">
+                <Trophy className="h-5 w-5 text-[#E32935]" aria-hidden="true" />
+                Hall of Fame Streak
+              </h2>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {[...entries]
+                  .sort((a, b) => b.weeklyStreak - a.weeklyStreak)
+                  .slice(0, 3)
+                  .map((m) => (
+                    <Link
+                      key={m.id}
+                      href={`/members/${m.id}`}
+                      className="pub-glow-card rounded-lg border border-[#2E2C2B] bg-[#191919] p-4"
+                    >
+                      <p className="font-display truncate text-lg uppercase tracking-wide">
+                        {m.rpNickname}
+                      </p>
+                      <p className="font-mono mt-1 inline-flex items-center gap-1 text-sm font-bold text-[#F59E0B]">
+                        <Flame className="h-4 w-4" aria-hidden="true" />
+                        {m.weeklyStreak} Minggu
+                      </p>
+                    </Link>
+                  ))}
+              </div>
+            </section>
+          )}
+          </>
         )}
       </main>
     </div>

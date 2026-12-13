@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { logError } from "@/lib/logger";
+import {
+  isPublicInventoryTx,
+  toPublicInventoryItem,
+} from "@/lib/public-inventory";
 
 export async function GET() {
   try {
@@ -69,7 +73,7 @@ export async function GET() {
           quantity: true,
           description: true,
           createdAt: true,
-          item: { select: { name: true, unit: true } },
+          item: { select: { name: true, unit: true, category: true } },
         },
       }),
     ]);
@@ -122,10 +126,10 @@ export async function GET() {
         compliancePct,
         methodBreakdown,
       },
-      inventoryItems,
+      inventoryItems: inventoryItems.map(toPublicInventoryItem),
       topMembers,
       announcements,
-      recentInventoryTxs,
+      recentInventoryTxs: recentInventoryTxs.filter(isPublicInventoryTx),
     });
   } catch (error) {
     logError("public_overview_error", error);

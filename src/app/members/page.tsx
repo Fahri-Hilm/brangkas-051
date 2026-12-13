@@ -6,7 +6,9 @@ import { Search, UserCheck, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SpotlightCard } from "@/components/SpotlightCard";
-import { TextReveal } from "@/components/SceneMotion";
+import { RevealOnScroll } from "@/components/SceneMotion";
+import { PublicPageHero } from "@/components/PublicPageHero";
+import { StreetIdCard } from "@/components/StreetIdCard";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
 interface MemberRow {
@@ -54,27 +56,80 @@ export default function MembersDirectoryPage() {
       : members.filter((m) => (m.currentRank?.name ?? "Prospek") === rankFilter);
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
+    <div className="public051 min-h-screen">
       <PublicNav />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
-              051 ROSTER
-            </p>
-            <TextReveal
-              as="h1"
-              className="font-display text-3xl sm:text-4xl tracking-wider uppercase"
-            >
-              Member Directory
-            </TextReveal>
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 pb-24 lg:pb-10 sm:px-6">
+        <PublicPageHero
+          kicker="051 Roster"
+          title="Direktori"
+          accent="Personel"
+          description={
+            periodLabel
+              ? `Periode aktif: ${periodLabel}. Klik kartu member untuk melihat Street ID dan riwayat setorannya.`
+              : "Klik kartu member untuk melihat Street ID dan riwayat setorannya."
+          }
+        />
+
+        {!loading && members.length > 0 && (
+          <RevealOnScroll y={24}>
+            <section aria-label="Street ID unggulan" className="mb-8 mt-8">
+              <p className="font-mono mb-3 text-xs uppercase tracking-[0.25em] text-[#FF6B73]">
+                Street ID Unggulan — XP Tertinggi
+              </p>
+              {(() => {
+                const top = [...members].sort((a, b) => b.totalXp - a.totalXp)[0];
+                return (
+                  <Link href={`/members/${top.id}`} className="block">
+                    <StreetIdCard
+                      id={top.id}
+                      rpNickname={top.rpNickname}
+                      profileImage={top.profileImage}
+                      status={top.status}
+                      joinDateIso={top.joinDate}
+                      totalXp={top.totalXp}
+                      weeklyStreak={top.weeklyStreak}
+                      rankName={top.currentRank?.name ?? "Prospek"}
+                      rankColor={top.currentRank?.badgeColor ?? "#9E9A97"}
+                      nextRankName={null}
+                      nextThreshold={null}
+                      progressPct={100}
+                    />
+                  </Link>
+                );
+              })()}
+            </section>
+          </RevealOnScroll>
+        )}
+
+        {!loading && members.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter pangkat">
+            {["ALL", "Ketua", "Wakil", "Penasihat", "Senior", "Junior", "Prospek"].map(
+              (rank) => {
+                const count =
+                  rank === "ALL"
+                    ? members.length
+                    : members.filter(
+                        (m) => (m.currentRank?.name ?? "Prospek") === rank
+                      ).length;
+                return (
+                  <button
+                    key={rank}
+                    type="button"
+                    onClick={() => setRankFilter(rank)}
+                    aria-pressed={rankFilter === rank}
+                    className={`min-h-[40px] rounded px-3.5 py-2 font-display text-xs uppercase tracking-widest transition-colors ${
+                      rankFilter === rank
+                        ? "bg-[#A71924] text-[#F2EFE9]"
+                        : "border border-[#2E2C2B] bg-[#191919] text-[#9E9A97] hover:text-[#F2EFE9]"
+                    }`}
+                  >
+                    {rank === "ALL" ? "Semua" : rank} {count}
+                  </button>
+                );
+              }
+            )}
           </div>
-          {periodLabel && (
-            <span className="font-mono text-xs text-[#999999] bg-[#111111] border border-white/10 rounded px-3 py-1.5">
-              {periodLabel}
-            </span>
-          )}
-        </div>
+        )}
 
         {/* Search & Filter */}
         <div className="mb-6 flex flex-col sm:flex-row gap-3">
@@ -84,7 +139,7 @@ export default function MembersDirectoryPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search RP nickname..."
+              placeholder="Cari nama IC member..."
               className="w-full rounded bg-[#111111] border border-white/15 pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#F2F0EC] placeholder:text-[#666666] focus:border-[#A71924] focus:outline-none"
             />
           </div>
@@ -94,7 +149,7 @@ export default function MembersDirectoryPage() {
             aria-label="Filter by rank"
             className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
           >
-            <option value="ALL">ALL RANKS ({members.length})</option>
+            <option value="ALL">SEMUA PANGKAT ({members.length})</option>
             <option value="Ketua">Ketua</option>
             <option value="Wakil">Wakil</option>
             <option value="Penasihat">Penasihat</option>
@@ -131,7 +186,7 @@ export default function MembersDirectoryPage() {
           </div>
         ) : filteredMembers.length === 0 ? (
           <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
-            No members found.
+            Tidak ada member yang cocok.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -163,7 +218,7 @@ export default function MembersDirectoryPage() {
                           {m.rpNickname}
                         </h2>
                         <p className="font-mono text-xs text-[#999999]">
-                          {m.currentRank?.name ?? "New Face"}
+                          {m.currentRank?.name ?? "Prospek"}
                         </p>
                       </div>
                     </div>

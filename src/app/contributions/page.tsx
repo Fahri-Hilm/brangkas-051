@@ -4,7 +4,10 @@ import React, { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
-import { TextReveal } from "@/components/SceneMotion";
+import { RevealOnScroll } from "@/components/SceneMotion";
+import { PublicPageHero } from "@/components/PublicPageHero";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 import { PeriodCountdown } from "@/components/PeriodCountdown";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
@@ -66,21 +69,19 @@ export default function PublicContributionsPage() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
+    <div className="public051 min-h-screen">
       <PublicNav />
       <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 pb-24 lg:pb-10 sm:px-6">
-        <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#A71924]">
-              WEEKLY OBLIGATION
-            </p>
-            <TextReveal
-              as="h1"
-              className="font-display text-3xl sm:text-4xl tracking-wider uppercase"
-            >
-              Contributions
-            </TextReveal>
-          </div>
+        <PublicPageHero
+          kicker="Kewajiban Mingguan"
+          title="Papan"
+          accent="Setoran"
+          description="Status setoran seluruh member pada periode Jumat–Kamis WIB. COMPLETE dan LATE berarti sudah terverifikasi bendahara."
+        />
+        <div className="mb-6 mt-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#9E9A97]">
+            {selectedPeriod ? selectedPeriod.label : "Memuat periode…"}
+          </p>
 
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
             {selectedPeriod && !selectedPeriod.isClosed && (
@@ -89,7 +90,7 @@ export default function PublicContributionsPage() {
             <select
               value={selectedPeriodId}
               onChange={(e) => setSelectedPeriodId(e.target.value)}
-              aria-label="Select weekly period"
+              aria-label="Pilih periode mingguan"
               className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
             >
               {periods.map((p) => (
@@ -102,10 +103,10 @@ export default function PublicContributionsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by status"
+              aria-label="Filter status"
               className="rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] focus:outline-none"
             >
-              <option value="ALL">ALL STATUS</option>
+              <option value="ALL">SEMUA STATUS</option>
               <option value="COMPLETE">COMPLETE</option>
               <option value="PENDING">PENDING</option>
               <option value="REVIEW">REVIEW</option>
@@ -113,6 +114,83 @@ export default function PublicContributionsPage() {
             </select>
           </div>
         </div>
+
+        {!loading && rows.length > 0 && (
+          <RevealOnScroll y={24}>
+            <section
+              aria-label="Ringkasan kepatuhan dan total per metode"
+              className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[auto_1fr]"
+            >
+              <div className="pub-diagonal flex items-center gap-5 rounded-lg border border-[#2E2C2B] bg-[#141414] p-5">
+                <svg
+                  viewBox="0 0 120 120"
+                  className="h-28 w-28 shrink-0 -rotate-90"
+                  role="img"
+                  aria-label={`Kepatuhan ${compliancePct} persen`}
+                >
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#222222" strokeWidth="10" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="none"
+                    stroke="#E32935"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(compliancePct / 100) * 326.7} 326.7`}
+                  />
+                </svg>
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9E9A97]">
+                    Kepatuhan Periode
+                  </p>
+                  <p className="font-mono text-4xl font-bold text-[#F2EFE9]">
+                    <AnimatedNumber value={compliancePct} suffix="%" />
+                  </p>
+                  <p className="font-mono mt-1 text-xs text-[#9E9A97]">
+                    {completeCnt + lateCnt}/{rows.length} selesai terverifikasi
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {(Object.keys(OFFICIAL_CONTRIBUTION_RULES) as Array<
+                  keyof typeof OFFICIAL_CONTRIBUTION_RULES
+                >).map((method) => {
+                  const verified = rows.filter(
+                    (r) =>
+                      r.method === method &&
+                      (r.status === "COMPLETE" || r.status === "LATE")
+                  );
+                  const totalQty = verified.reduce((acc, r) => acc + r.quantity, 0);
+                  const rule = OFFICIAL_CONTRIBUTION_RULES[method];
+                  return (
+                    <div
+                      key={method}
+                      className="pub-glow-card rounded-lg border border-[#2E2C2B] bg-[#191919] p-5"
+                    >
+                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9E9A97]">
+                        Total Terverifikasi
+                      </p>
+                      <h2 className="font-display mt-1 text-xl uppercase tracking-wide">
+                        {rule.label}
+                      </h2>
+                      <p className="font-mono mt-2 text-2xl font-bold text-[#F2EFE9]">
+                        {method === "UANG_IC" ? "$" : ""}
+                        <AnimatedNumber value={totalQty} />
+                        <span className="ml-1 text-xs font-normal text-[#9E9A97]">
+                          {method === "UANG_IC" ? "IC" : rule.unit.split(" ")[0]}
+                        </span>
+                      </p>
+                      <p className="font-mono mt-1 text-[11px] text-[#9E9A97]">
+                        {verified.length} member terverifikasi
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </RevealOnScroll>
+        )}
 
         {/* Live Period Summary Strip */}
         {!loading && rows.length > 0 && (
@@ -133,7 +211,7 @@ export default function PublicContributionsPage() {
                 </span>
               </div>
               <span className="text-[#F2F0EC] font-bold">
-                Compliance: {compliancePct}% ({completeCnt + lateCnt}/{rows.length})
+                Kepatuhan: {compliancePct}% ({completeCnt + lateCnt}/{rows.length})
               </span>
             </div>
             <div className="flex h-2 w-full rounded-full bg-[#222222] overflow-hidden">
@@ -161,7 +239,7 @@ export default function PublicContributionsPage() {
           <div className="h-64 rounded-lg bg-[#191919] animate-pulse metal-border" />
         ) : rows.length === 0 ? (
           <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#666666]">
-            No contribution records for this period.
+            Belum ada catatan setoran pada periode ini.
           </div>
         ) : (
           <>
@@ -183,13 +261,13 @@ export default function PublicContributionsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-white/10">
                     <div>
-                      <span className="text-[#666666] block">METHOD</span>
+                      <span className="text-[#666666] block">METODE</span>
                       <span className="text-[#F2F0EC]">
                         {r.method ? r.method.replace("_", " ") : "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#666666] block">QUANTITY</span>
+                      <span className="text-[#666666] block">JUMLAH</span>
                       <span className="text-[#F2F0EC]">
                         {r.quantity > 0
                           ? r.method === "UANG_IC"
@@ -201,7 +279,7 @@ export default function PublicContributionsPage() {
                   </div>
                   {r.submittedAt && (
                     <p className="font-mono text-[11px] text-[#999999]">
-                      Submitted: {new Date(r.submittedAt).toLocaleString("id-ID")}
+                      Dikirim: {new Date(r.submittedAt).toLocaleString("id-ID")}
                     </p>
                   )}
                 </div>
@@ -213,11 +291,11 @@ export default function PublicContributionsPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/10 bg-[#191919] font-mono text-[11px] uppercase tracking-wider text-[#999999]">
-                    <th className="px-5 py-3.5">Nickname</th>
-                    <th className="px-5 py-3.5">Hood Rank</th>
-                    <th className="px-5 py-3.5">Method</th>
-                    <th className="px-5 py-3.5">Quantity</th>
-                    <th className="px-5 py-3.5">Submitted</th>
+                    <th className="px-5 py-3.5">Nama IC</th>
+                    <th className="px-5 py-3.5">Pangkat</th>
+                    <th className="px-5 py-3.5">Metode</th>
+                    <th className="px-5 py-3.5">Jumlah</th>
+                    <th className="px-5 py-3.5">Dikirim</th>
                     <th className="px-5 py-3.5 text-right">Status</th>
                   </tr>
                 </thead>
@@ -236,7 +314,7 @@ export default function PublicContributionsPage() {
                         </Link>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs text-[#999999]">
-                        {r.member.currentRank?.name ?? "New Face"}
+                        {r.member.currentRank?.name ?? "Prospek"}
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs">
                         {r.method ? r.method.replace("_", " ") : "—"}

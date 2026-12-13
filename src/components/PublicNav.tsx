@@ -17,12 +17,12 @@ import {
 import { OfficialLogo } from "./OfficialLogo";
 
 const PUBLIC_LINKS = [
-  { href: "/", label: "HOME" },
-  { href: "/members", label: "MEMBERS" },
-  { href: "/contributions", label: "CONTRIBUTIONS" },
+  { href: "/", label: "BERANDA" },
+  { href: "/members", label: "MEMBER" },
+  { href: "/contributions", label: "SETORAN" },
   { href: "/inventory", label: "INVENTORY" },
-  { href: "/leaderboard", label: "LEADERBOARD" },
-  { href: "/rules", label: "RULES" },
+  { href: "/leaderboard", label: "STANDINGS" },
+  { href: "/rules", label: "ATURAN" },
 ];
 
 const MOBILE_BOTTOM_LINKS = [
@@ -43,7 +43,7 @@ export function PublicNav() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-[#A71924] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:text-[#F2F0EC]"
       >
-        Skip to main content
+        Lewati ke konten utama
       </a>
 
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#080808]/95 backdrop-blur-md">
@@ -109,7 +109,7 @@ export function PublicNav() {
               className="hidden sm:inline-flex items-center gap-2 rounded border border-[#A71924]/60 bg-[#A71924]/20 px-3.5 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#F2F0EC] hover:bg-[#A71924] transition-colors"
             >
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-              ADMIN PORTAL
+              LOGIN BENDAHARA
             </Link>
 
             <button
@@ -177,7 +177,7 @@ export function PublicNav() {
                   className="mt-2 flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] text-[#F2F0EC] hover:bg-[#E32935]"
                 >
                   <Shield className="h-4 w-4" aria-hidden="true" />
-                  ADMIN PORTAL
+                  LOGIN BENDAHARA
                 </Link>
               </nav>
             </motion.div>

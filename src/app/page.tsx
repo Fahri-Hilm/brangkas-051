@@ -23,6 +23,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
+import { LockedStockCard } from "@/components/PublicPageHero";
+import { SENSITIVE_PUBLIC_CATEGORIES } from "@/lib/public-inventory";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,9 @@ async function getPublicHomeData() {
       inventoryItems,
       topMembers,
       announcements,
+      lockedItems,
+      recentVerified,
+      streakRecord,
       ranksWithCount,
     ] = await Promise.all([
       prisma.member.count({ where: { status: "ACTIVE" } }),
@@ -43,9 +48,12 @@ async function getPublicHomeData() {
         select: { status: true, method: true },
       }),
       prisma.inventoryItem.findMany({
-        where: { publicVisible: true },
+        where: {
+          publicVisible: true,
+          category: { notIn: [...SENSITIVE_PUBLIC_CATEGORIES] },
+        },
         orderBy: [{ currentQuantity: "desc" }, { name: "asc" }],
-        take: 8,
+        take: 6,
       }),
       prisma.member.findMany({
         where: { status: "ACTIVE" },
@@ -63,6 +71,28 @@ async function getPublicHomeData() {
         where: { status: "PUBLISHED" },
         orderBy: { publishedAt: "desc" },
         take: 3,
+      }),
+      prisma.inventoryItem.findMany({
+        where: {
+          publicVisible: true,
+          category: { in: [...SENSITIVE_PUBLIC_CATEGORIES] },
+        },
+        select: { id: true, name: true, category: true },
+        orderBy: { category: "asc" },
+      }),
+      prisma.contribution.findMany({
+        where: { status: { in: ["COMPLETE", "LATE"] } },
+        orderBy: { submittedAt: "desc" },
+        take: 10,
+        select: {
+          method: true,
+          quantity: true,
+          member: { select: { rpNickname: true } },
+        },
+      }),
+      prisma.member.aggregate({
+        where: { status: "ACTIVE" },
+        _max: { weeklyStreak: true },
       }),
       prisma.hoodRank.findMany({
         orderBy: { order: "desc" },
@@ -113,6 +143,18 @@ async function getPublicHomeData() {
         ).length,
       },
       inventoryItems,
+      lockedItems,
+      tickerItems: recentVerified
+        .filter((c) => c.method)
+        .map((c) => {
+          const rule = OFFICIAL_CONTRIBUTION_RULES[c.method!];
+          const amount =
+            c.method === "UANG_IC"
+              ? `$${c.quantity.toLocaleString("id-ID")} IC`
+              : `${c.quantity.toLocaleString("id-ID")} ${rule.unit.split(" ")[0]} ${rule.label}`;
+          return `${c.member.rpNickname} +${amount}`;
+        }),
+      streakRecord: streakRecord._max.weeklyStreak ?? 0,
       topMembers,
       announcements,
       ranksWithCount: ranksWithCount.map((r) => ({
@@ -134,6 +176,9 @@ async function getPublicHomeData() {
       compliancePct: 0,
       methodBreakdown: { DAUN_KANABIS: 0, MATERIAL: 0, UANG_IC: 0 },
       inventoryItems: [],
+      lockedItems: [],
+      tickerItems: [],
+      streakRecord: 0,
       topMembers: [],
       announcements: [],
       ranksWithCount: [],
@@ -155,20 +200,34 @@ export default async function HomePage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
+    <div className="public051 min-h-screen">
       <PublicNav />
 
       {/* HERO SECTION */}
-      <HeroSection />
+      <HeroSection
+        statusItems={[
+          { label: "Periode Berjalan", value: data.periodLabel },
+          {
+            label: "Kepatuhan Periode Ini",
+            value: `${data.compliancePct}% (${data.completedCount}/${data.activeMembersCount})`,
+          },
+          { label: "Personel Aktif", value: String(data.activeMembersCount) },
+          {
+            label: "Rekor Streak",
+            value: `${data.streakRecord} Minggu`,
+          },
+        ]}
+        tickerItems={data.tickerItems}
+      />
 
       {/* MAIN OVERVIEW CONTENT */}
       <main id="main-content" className="mx-auto max-w-7xl px-4 py-10 pb-24 lg:pb-10 sm:px-6 space-y-10">
         {!data.dbConnected && (
           <div className="rounded-lg border border-[#E4B94D]/40 bg-[#E4B94D]/10 px-4 py-3 text-sm text-[#E4B94D]">
-            Database connection is not configured yet. Configure{" "}
+            Database belum terhubung. Atur{" "}
             <code className="font-mono">DATABASE_URL</code> and run{" "}
             <code className="font-mono">npm run db:push && npm run db:seed</code>{" "}
-            to load live family records.
+            untuk memuat data keluarga.
           </div>
         )}
 
@@ -177,13 +236,13 @@ export default async function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
             <div className="border-l-2 border-[#A71924] pl-3">
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#E32935]">
-                ACTIVE WEEKLY PERIOD
+                PERIODE MINGGUAN AKTIF
               </p>
               <TextReveal
                 as="h2"
                 className="font-display text-2xl sm:text-3xl tracking-wider uppercase text-[#F2F0EC]"
               >
-                Family Overview
+                Gambaran Keluarga
               </TextReveal>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -205,7 +264,7 @@ export default async function HomePage() {
             <SpotlightCard className="kpi-stat-card p-4 sm:p-5">
               <div className="flex items-center justify-between text-[#A8A5A0] mb-2">
                 <span className="font-display text-xs tracking-widest uppercase">
-                  Active Members
+                  Member Aktif
                 </span>
                 <Users className="h-4 w-4 text-[#E32935]" aria-hidden="true" />
               </div>
@@ -315,14 +374,14 @@ export default async function HomePage() {
           <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display text-xl tracking-wider uppercase">
-                Contribution Methods
+                Metode Setoran
               </h3>
               <Magnetic strength={0.18}>
                 <Link
                   href="/contributions"
                   className="font-mono text-xs text-[#E32935] hover:underline"
                 >
-                  VIEW ALL →
+                  LIHAT SEMUA →
                 </Link>
               </Magnetic>
             </div>
@@ -382,7 +441,7 @@ export default async function HomePage() {
               <div className="flex items-center gap-2">
                 <Package className="h-5 w-5 text-[#A71924]" />
                 <h3 className="font-display text-xl tracking-wider uppercase">
-                  Brangkas Inventory
+                  Inventory Brangkas
                 </h3>
               </div>
               <Magnetic strength={0.18}>
@@ -390,13 +449,13 @@ export default async function HomePage() {
                   href="/inventory"
                   className="font-mono text-xs text-[#E32935] hover:underline"
                 >
-                  DETAILS →
+                  DETAIL →
                 </Link>
               </Magnetic>
             </div>
             {data.inventoryItems.length === 0 ? (
               <p className="text-sm text-[#666666] py-6 text-center">
-                No public inventory items recorded yet.
+                Belum ada stok publik tercatat.
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
@@ -437,6 +496,17 @@ export default async function HomePage() {
                 })}
               </div>
             )}
+            {data.lockedItems.length > 0 && (
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {data.lockedItems.map((item) => (
+                  <LockedStockCard
+                    key={item.id}
+                    name={item.name}
+                    category={item.category}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         </div>
         </RevealOnScroll>
@@ -450,7 +520,7 @@ export default async function HomePage() {
               <div className="flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-[#E4B94D]" />
                 <h3 className="font-display text-xl tracking-wider uppercase">
-                  Top Members (XP)
+                  Podium Kontributor
                 </h3>
               </div>
               <Magnetic strength={0.18}>
@@ -458,13 +528,13 @@ export default async function HomePage() {
                   href="/leaderboard"
                   className="font-mono text-xs text-[#E32935] hover:underline"
                 >
-                  LEADERBOARD →
+                  STANDINGS →
                 </Link>
               </Magnetic>
             </div>
             {data.topMembers.length === 0 ? (
               <p className="text-sm text-[#666666] py-6 text-center">
-                No active members yet.
+                Belum ada member aktif.
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -475,8 +545,14 @@ export default async function HomePage() {
                     className="flex items-center justify-between rounded bg-[#191919] px-4 py-3 metal-border hover:border-[#A71924]/60 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-sm font-bold text-[#A71924] w-6">
-                        #{idx + 1}
+                      <span
+                        className={`font-display font-bold leading-none ${
+                          idx === 0
+                            ? "text-4xl text-[#E32935]"
+                            : "text-2xl text-[#9E9A97]"
+                        }`}
+                      >
+                        {String(idx + 1).padStart(2, "0")}
                       </span>
                       <div className="truncate">
                         <p className="font-medium text-sm text-[#F2F0EC] truncate">
@@ -503,12 +579,12 @@ export default async function HomePage() {
             <div className="flex items-center gap-2 mb-4">
               <Megaphone className="h-5 w-5 text-[#E32935]" />
               <h3 className="font-display text-xl tracking-wider uppercase">
-                Official Announcements
+                Pengumuman Publik
               </h3>
             </div>
             {data.announcements.length === 0 ? (
               <p className="text-sm text-[#666666] py-6 text-center">
-                No published announcements.
+                Belum ada pengumuman terbit.
               </p>
             ) : (
               <div className="space-y-3">
