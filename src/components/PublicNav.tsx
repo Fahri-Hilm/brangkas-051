@@ -26,7 +26,10 @@ const PUBLIC_LINKS = [
   { href: "/contributions", label: "SETORAN" },
   { href: "/inventory", label: "INVENTORY" },
   { href: "/leaderboard", label: "STANDINGS" },
+  { href: "/hall-of-fame", label: "HALL OF FAME" },
   { href: "/rules", label: "ATURAN" },
+  { href: "/join", label: "GABUNG" },
+  { href: "/poster", label: "POSTER" },
 ];
 
 const MOBILE_BOTTOM_LINKS = [

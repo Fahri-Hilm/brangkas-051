@@ -13,6 +13,13 @@ import React, { useRef } from "react";
  * The inner element carries the `.tilt-card` class so globals.css can
  * also force `transform: none` under reduced-motion / reduce-effects.
  * Transform is mutated directly on the DOM node — no re-renders.
+ *
+ * Pointer position is also published as CSS custom properties on the
+ * inner element (`--tilt-px`/`--tilt-py` percentages, `--tilt-angle`,
+ * `--tilt-active` 0/1) so children such as the Street ID holographic
+ * foil can follow the tilt without React state. The variables are only
+ * ever set while tilt is enabled, so reduced-motion / reduce-effects /
+ * touch users simply never see the foil move.
  */
 export function TiltCard({
   children,
@@ -41,12 +48,18 @@ export function TiltCard({
     if (!el) return;
     el.style.transition = "transform 300ms ease-out";
     el.style.transform = "";
+    el.style.setProperty("--tilt-active", "0");
   }
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
     const el = innerRef.current;
-    if (!el || !tiltEnabled()) return;
+    if (!el) return;
+    if (!tiltEnabled()) {
+      // Effects were reduced mid-hover: settle back to flat/no foil.
+      reset();
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     const px = (event.clientX - rect.left) / rect.width - 0.5;
@@ -55,6 +68,10 @@ export function TiltCard({
     const rotateX = (-py * 2 * maxTiltDeg).toFixed(2);
     el.style.transition = "transform 100ms ease-out";
     el.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    el.style.setProperty("--tilt-px", `${((px + 0.5) * 100).toFixed(1)}%`);
+    el.style.setProperty("--tilt-py", `${((py + 0.5) * 100).toFixed(1)}%`);
+    el.style.setProperty("--tilt-angle", `${(115 + px * 70).toFixed(1)}deg`);
+    el.style.setProperty("--tilt-active", "1");
   }
 
   return (

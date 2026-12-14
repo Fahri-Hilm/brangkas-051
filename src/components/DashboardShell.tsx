@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,6 +18,8 @@ import {
   Menu,
   X,
   ExternalLink,
+  Search,
+  UserRoundPlus,
 } from "lucide-react";
 import type { RoleName } from "@/generated/prisma/client";
 import { AnimatePresence, motion } from "motion/react";
@@ -25,6 +27,7 @@ import { OfficialLogo } from "./OfficialLogo";
 import { EmberCanvas } from "./EmberCanvas";
 import { ToastProvider } from "./Toast";
 import { EffectsToggle } from "./EffectsToggle";
+import { CommandPalette } from "./CommandPalette";
 import {
   EMPTY_DASHBOARD_BADGES,
   badgeForNavHref,
@@ -46,9 +49,18 @@ const PRIVATE_NAV: NavItem[] = [
   { href: "/dashboard/transactions", label: "TRANSAKSI", icon: DollarSign },
   { href: "/dashboard/xp-ranks", label: "XP & RANK", icon: Award },
   { href: "/dashboard/reports", label: "LAPORAN", icon: FileBarChart },
+  { href: "/dashboard/applications", label: "LAMARAN", icon: UserRoundPlus },
   { href: "/dashboard/announcements", label: "PENGUMUMAN", icon: Megaphone, ownerOnly: true },
   { href: "/dashboard/audit-logs", label: "AUDIT LOG", icon: ScrollText, ownerOnly: true },
   { href: "/dashboard/settings", label: "PENGATURAN", icon: Settings, ownerOnly: true },
+];
+
+/** Rute utama bottom nav mobile; sisanya lewat tombol Menu (drawer). */
+const BOTTOM_NAV_HREFS = [
+  "/dashboard",
+  "/dashboard/contributions",
+  "/dashboard/members",
+  "/dashboard/inventory",
 ];
 
 function NavBadgeChip({ href, badges }: { href: string; badges: DashboardBadges }) {
@@ -78,10 +90,28 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Ctrl/Cmd+K membuka/menutup command palette dari mana pun di dashboard.
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const visibleNav = PRIVATE_NAV.filter(
     (item) => !item.ownerOnly || user.role === "OWNER"
   );
+
+  const bottomNav = BOTTOM_NAV_HREFS.flatMap((href) => {
+    const item = visibleNav.find((nav) => nav.href === href);
+    return item ? [item] : [];
+  });
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -111,6 +141,21 @@ export function DashboardShell({
               {user.role} PORTAL
             </p>
           </div>
+        </div>
+
+        <div className="px-3 pt-4">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-haspopup="dialog"
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded border border-[#524E4C] bg-[#191919] px-3 py-2 text-left font-mono text-[11px] text-[#9E9A97] transition-colors hover:border-[#A71924] hover:text-[#F2EFE9]"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="flex-1">Cari / lompat ke…</span>
+            <kbd className="rounded border border-[#524E4C] px-1.5 py-0.5 text-[10px]">
+              Ctrl K
+            </kbd>
+          </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -189,6 +234,15 @@ export function DashboardShell({
           </div>
         </div>
         <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Buka palet perintah (cari halaman atau member)"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#524E4C] bg-[#191919] p-2.5 text-[#9E9A97] hover:text-[#F2EFE9]"
+        >
+          <Search className="h-5 w-5" aria-hidden="true" />
+        </button>
         <EffectsToggle />
         <button
           type="button"
@@ -260,10 +314,95 @@ export function DashboardShell({
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 lg:pl-60 min-w-0">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
       </main>
+
+      {/* Mobile bottom nav: rute utama + Menu membuka drawer lengkap.
+          Desktop tidak berubah (lg:hidden, sidebar tetap). */}
+      <nav
+        aria-label="Navigasi utama dashboard"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#2E2C2B] bg-[#141414]/95 backdrop-blur lg:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="mx-auto grid max-w-xl grid-cols-5">
+          {bottomNav.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === "/dashboard"
+                ? pathname === "/dashboard"
+                : pathname.startsWith(item.href);
+            const badge = badgeForNavHref(item.href, badges);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                aria-label={
+                  badge ? `${item.label} — ${badge.ariaLabel}` : item.label
+                }
+                onClick={() => setMobileOpen(false)}
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 font-display text-[10px] tracking-[0.12em] ${
+                  active
+                    ? "bg-[#410005] text-[#F2EFE9] shadow-[inset_0_2px_0_#E32935]"
+                    : "text-[#9E9A97]"
+                }`}
+              >
+                <span className="relative">
+                  <Icon className="h-5 w-5" />
+                  {badge && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-3 -top-2 inline-flex min-w-[18px] items-center justify-center rounded bg-[#E32935] px-1 py-0.5 font-mono text-[9px] font-bold leading-none text-white shadow-[0_0_10px_rgba(227,41,53,0.55)]"
+                    >
+                      {badge.count > 99 ? "99+" : badge.count}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">
+                  {item.href === "/dashboard" ? "OVERVIEW" : item.label}
+                </span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen((v) => !v);
+              window.scrollTo({
+                top: 0,
+                behavior:
+                  document.documentElement.classList.contains(
+                    "reduce-effects"
+                  ) ||
+                  window.matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "auto"
+                    : "smooth",
+              });
+            }}
+            aria-expanded={mobileOpen}
+            aria-label="Menu dashboard lainnya"
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 font-display text-[10px] tracking-[0.12em] ${
+              mobileOpen ? "bg-[#410005] text-[#F2EFE9]" : "text-[#9E9A97]"
+            }`}
+          >
+            {mobileOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            )}
+            MENU
+          </button>
+        </div>
+      </nav>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        navItems={visibleNav.map(({ href, label }) => ({ href, label }))}
+      />
     </div>
     </ToastProvider>
   );

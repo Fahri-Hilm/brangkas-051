@@ -16,6 +16,10 @@ import { TextReveal } from "@/components/SceneMotion";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { useConfirm, useToast } from "@/components/Toast";
+import {
+  CelebrationOverlay,
+  type Celebration,
+} from "@/components/CelebrationOverlay";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
 
 interface ContributionRow {
@@ -91,6 +95,112 @@ async function compressProofImage(file: File): Promise<Blob> {
   }
 }
 
+
+const SWIPE_THRESHOLD_PX = 72;
+const SWIPE_MAX_PX = 120;
+
+/**
+ * Geser kartu review di layar sentuh: kanan = setujui, kiri = tolak
+ * (tolak tetap lewat konfirmasi di handleVerify). Hanya pointer
+ * "touch" — mouse/desktop tidak berubah dan tombol tetap fallback.
+ * touch-action: pan-y menjaga scroll vertikal tetap jalan.
+ */
+function SwipeReviewCard({
+  enabled,
+  onApprove,
+  onReject,
+  children,
+}: {
+  enabled: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  children: React.ReactNode;
+}) {
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const startRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  const cancelledRef = useRef(false);
+  const suppressClickRef = useRef(false);
+
+  function reset() {
+    startRef.current = null;
+    cancelledRef.current = false;
+    setDragging(false);
+    setDx(0);
+  }
+
+  if (!enabled) return <>{children}</>;
+
+  return (
+    <div className="relative max-w-full overflow-hidden rounded-lg">
+      {/* Latar yang terungkap saat kartu digeser */}
+      <div aria-hidden="true" className="absolute inset-0 flex">
+        <div
+          className={`flex flex-1 items-center gap-1.5 bg-[#0F291A] px-4 font-display text-xs tracking-[0.14em] text-[#22C55E] transition-opacity ${dx > 8 ? "opacity-100" : "opacity-0"}`}
+        >
+          <Check className="h-4 w-4" /> SETUJUI
+        </div>
+        <div
+          className={`flex flex-1 items-center justify-end gap-1.5 bg-[#410005] px-4 font-display text-xs tracking-[0.14em] text-[#FF6B73] transition-opacity ${dx < -8 ? "opacity-100" : "opacity-0"}`}
+        >
+          TOLAK <X className="h-4 w-4" />
+        </div>
+      </div>
+      <div
+        className="relative [touch-action:pan-y]"
+        style={{
+          transform: `translateX(${dx}px)`,
+          transition: dragging ? "none" : "transform 180ms ease-out",
+        }}
+        onPointerDown={(e) => {
+          if (e.pointerType !== "touch") return;
+          startRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+          cancelledRef.current = false;
+          setDragging(true);
+        }}
+        onPointerMove={(e) => {
+          const start = startRef.current;
+          if (!start || start.id !== e.pointerId || cancelledRef.current) return;
+          const moveX = e.clientX - start.x;
+          const moveY = e.clientY - start.y;
+          // Gerakan dominan vertikal = scroll halaman, batalkan swipe.
+          if (Math.abs(moveY) > Math.abs(moveX) + 10 && Math.abs(dx) < 8) {
+            cancelledRef.current = true;
+            setDx(0);
+            return;
+          }
+          setDx(Math.max(-SWIPE_MAX_PX, Math.min(SWIPE_MAX_PX, moveX)));
+        }}
+        onPointerUp={(e) => {
+          const start = startRef.current;
+          if (!start || start.id !== e.pointerId) return;
+          const finalDx = cancelledRef.current ? 0 : dx;
+          if (Math.abs(finalDx) > 12) {
+            // Cegah klik tombol di bawah jari ikut terpicu setelah swipe.
+            suppressClickRef.current = true;
+            setTimeout(() => {
+              suppressClickRef.current = false;
+            }, 400);
+          }
+          reset();
+          if (finalDx >= SWIPE_THRESHOLD_PX) onApprove();
+          else if (finalDx <= -SWIPE_THRESHOLD_PX) onReject();
+        }}
+        onPointerCancel={reset}
+        onClickCapture={(e) => {
+          if (suppressClickRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            suppressClickRef.current = false;
+          }
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardContributionsPage() {
   const router = useRouter();
   const toast = useToast();
@@ -102,6 +212,7 @@ export default function DashboardContributionsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
 
   // Record form
   const [memberId, setMemberId] = useState("");
@@ -293,6 +404,16 @@ export default function DashboardContributionsPage() {
           ? `Setoran ${row.member.rpNickname} terverifikasi. +${data.xpGranted} XP diberikan.`
           : `Setoran ${row.member.rpNickname} ditolak dan kembali ke PENDING.`
       );
+      if (action === "APPROVE") {
+        // Hanya fakta respons API (nama + XP); overlay sendiri yang
+        // memutuskan tampil atau tidak (reduce-effects/reduced-motion).
+        setCelebration({
+          id: Date.now(),
+          memberName: row.member.rpNickname,
+          xpGranted:
+            typeof data.xpGranted === "number" ? data.xpGranted : undefined,
+        });
+      }
       loadAll(periodId);
       router.refresh();
     } finally {
@@ -356,8 +477,9 @@ export default function DashboardContributionsPage() {
 
       {/* Record Contribution Form */}
       <form
+        id="catat-setoran"
         onSubmit={handleRecord}
-        className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
+        className="scroll-mt-24 rounded-lg bg-[#141414] red-accent-border p-5 space-y-4"
       >
         <h2 className="font-display text-lg tracking-wider uppercase flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-[#E32935]" />
@@ -561,12 +683,15 @@ export default function DashboardContributionsPage() {
           description="Belum ada baris setoran pada periode ini. Catat setoran member lewat formulir di atas."
         />
       ) : (
-        <div className="space-y-3">
+        <div id="antrean-review" className="scroll-mt-24 space-y-3">
           {rows.map((r) => (
-            <div
+            <SwipeReviewCard
               key={r.id}
-              className="rounded-lg bg-[#191919] metal-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              enabled={r.status === "REVIEW" && busyRowId !== r.id}
+              onApprove={() => void handleVerify(r, "APPROVE")}
+              onReject={() => void handleVerify(r, "REJECT")}
             >
+            <div className="rounded-lg bg-[#191919] metal-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="font-display text-lg tracking-wide">
@@ -618,7 +743,7 @@ export default function DashboardContributionsPage() {
               </div>
 
               {r.status === "REVIEW" && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={busyRowId === r.id}
@@ -637,12 +762,21 @@ export default function DashboardContributionsPage() {
                     <X className="h-4 w-4" />
                     Tolak
                   </button>
+                  <p className="w-full font-mono text-[10px] uppercase tracking-[0.14em] text-[#9E9A97] sm:hidden">
+                    Geser kanan untuk setujui • kiri untuk tolak
+                  </p>
                 </div>
               )}
             </div>
+            </SwipeReviewCard>
           ))}
         </div>
       )}
+
+      <CelebrationOverlay
+        celebration={celebration}
+        onDismiss={() => setCelebration(null)}
+      />
 
       {/* Proof lightbox */}
       {lightbox && (

@@ -19,6 +19,7 @@ import { SpotlightCard } from "@/components/SpotlightCard";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { PeriodCountdown } from "@/components/PeriodCountdown";
 import { Magnetic, RevealOnScroll, TextReveal } from "@/components/SceneMotion";
+import { DeadlineModePanel } from "@/components/DeadlineModePanel";
 
 export const dynamic = "force-dynamic";
 
@@ -145,6 +146,22 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-6">
+      <DeadlineModePanel
+        variant="dashboard"
+        periodEndAt={period.endAt.toISOString()}
+        periodLabel={period.label}
+        belumSetor={contributions
+          .filter((c) => c.status === "PENDING" || c.status === "REVIEW")
+          .map((c) => ({ name: c.member.rpNickname, status: c.status }))}
+        completedCount={completed}
+        activeMembersCount={contributions.length}
+        compliancePct={compliancePct}
+        previousRecap={
+          previousPeriod && previousRecap
+            ? { label: previousPeriod.label, recap: previousRecap }
+            : null
+        }
+      />
       {/* Immersive hero: official emblem stage + ember field */}
       <section className="dash-hero relative overflow-hidden rounded-lg border border-[#A71924]/60 px-5 py-6 sm:px-7">
         <EmberCanvas />

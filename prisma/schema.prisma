@@ -79,6 +79,13 @@ enum AnnouncementStatus {
   ARCHIVED
 }
 
+enum RecruitmentStatus {
+  PENDING
+  REVIEWED
+  ACCEPTED
+  REJECTED
+}
+
 model Role {
   id          String   @id @default(uuid()) @db.Uuid
   name        RoleName @unique
@@ -111,6 +118,7 @@ model User {
   announcements         Announcement[]
   auditLogs             AuditLog[]
   uploadedProofs        ContributionProof[]
+  reviewedApplications  RecruitmentApplication[] @relation("RecruitmentReviewedBy")
 
   @@index([roleId])
   @@map("users")
@@ -350,4 +358,21 @@ model SystemSetting {
   updatedAt   DateTime @updatedAt
 
   @@map("system_settings")
+}
+
+model RecruitmentApplication {
+  id           String            @id @default(uuid()) @db.Uuid
+  icName       String
+  nickname     String?
+  contact      String?
+  motivation   String?
+  status       RecruitmentStatus @default(PENDING)
+  reviewedById String?           @db.Uuid
+  reviewedBy   User?             @relation("RecruitmentReviewedBy", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("recruitment_applications")
 }

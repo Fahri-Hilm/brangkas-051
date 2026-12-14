@@ -3,14 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { AchievementBadges } from "@/components/AchievementBadges";
 import { EmptyState } from "@/components/EmptyState";
 import { PublicNav } from "@/components/PublicNav";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StreetIdCard } from "@/components/StreetIdCard";
 import { TiltCard } from "@/components/TiltCard";
+import { deriveAchievements } from "@/lib/achievements";
 import { shapeOgProfile } from "@/lib/og-profile";
 import { prisma } from "@/lib/prisma";
-import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
+import {
+  getJakartaWeekBounds,
+  OFFICIAL_CONTRIBUTION_RULES,
+} from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -207,6 +212,66 @@ export default async function MemberProfilePage({
     (c) => c.status === "COMPLETE"
   ).length;
 
+  // Achievement inputs from stored data only (public-safe aggregates:
+  // counts and XP-reward sums, no proof/notes/account fields). Verified
+  // means COMPLETE/LATE, matching the rest of the app. Top-contributor
+  // flags rank XP reward earned in the period (WEEKLY/LATE reward only,
+  // never owner adjustments); ties share the badge.
+  const bounds = getJakartaWeekBounds();
+  const [verifiedCount, lateVerifiedCount, recentPeriods] =
+    await Promise.all([
+      prisma.contribution.count({
+        where: { memberId: member.id, status: { in: ["COMPLETE", "LATE"] } },
+      }),
+      prisma.contribution.count({
+        where: {
+          memberId: member.id,
+          status: { in: ["COMPLETE", "LATE"] },
+          isLate: true,
+        },
+      }),
+      prisma.contributionPeriod.findMany({
+        where: { startAt: { lte: bounds.startAt } },
+        orderBy: { startAt: "desc" },
+        take: 2,
+        select: { id: true, weekKey: true, label: true },
+      }),
+    ]);
+  const currentPeriod =
+    recentPeriods[0]?.weekKey === bounds.weekKey ? recentPeriods[0] : null;
+  const previousPeriod = currentPeriod
+    ? (recentPeriods[1] ?? null)
+    : (recentPeriods[0] ?? null);
+  const topPeriodIds = [currentPeriod, previousPeriod]
+    .filter((p): p is NonNullable<typeof p> => p !== null)
+    .map((p) => p.id);
+  const periodXp =
+    topPeriodIds.length > 0
+      ? await prisma.xpTransaction.groupBy({
+          by: ["periodId", "memberId"],
+          where: {
+            periodId: { in: topPeriodIds },
+            txType: { in: ["WEEKLY_REWARD", "LATE_REWARD"] },
+          },
+          _sum: { amount: true },
+        })
+      : [];
+  function isTopContributor(period: { id: string } | null): boolean {
+    if (!period) return false;
+    const rows = periodXp.filter((r) => r.periodId === period.id);
+    const mine =
+      rows.find((r) => r.memberId === member.id)?._sum.amount ?? 0;
+    if (mine <= 0) return false;
+    return rows.every((r) => (r._sum.amount ?? 0) <= mine);
+  }
+  const achievements = deriveAchievements({
+    weeklyStreak: member.weeklyStreak,
+    verifiedCount,
+    lateVerifiedCount,
+    isTopContributorCurrentPeriod: isTopContributor(currentPeriod),
+    isTopContributorPreviousPeriod: isTopContributor(previousPeriod),
+  });
+
   return (
     <div className="min-h-screen bg-[#080808] text-[#F2F0EC] grain-overlay">
       <PublicNav />
@@ -236,6 +301,26 @@ export default async function MemberProfilePage({
             progressPct={progressPct}
           />
         </TiltCard>
+
+        {/* Achievement badges derived from stored data only */}
+        <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+          <h2 className="font-display text-xl tracking-wider uppercase mb-1">
+            Pencapaian
+          </h2>
+          <p className="text-xs leading-relaxed text-[#B8B3AE] mb-5">
+            Dihitung dari data tersimpan: streak berjalan saat ini, setoran
+            terverifikasi (COMPLETE/LATE) sepanjang masa, dan XP reward
+            setoran per periode untuk badge Top — seri diakui bersama.
+            {currentPeriod
+              ? ` Periode ini: ${currentPeriod.label}.`
+              : ""}
+            {previousPeriod
+              ? ` Periode lalu: ${previousPeriod.label}.`
+              : ""}{" "}
+            Badge hanya penanda, tanpa XP atau denda tambahan.
+          </p>
+          <AchievementBadges badges={achievements} />
+        </section>
 
         {/* XP per period chart (CSS bars, real history) */}
         <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">

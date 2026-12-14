@@ -10,6 +10,7 @@ import { SpotlightCard } from "@/components/SpotlightCard";
 import { RevealOnScroll } from "@/components/SceneMotion";
 import { PublicPageHero } from "@/components/PublicPageHero";
 import { StreetIdCard } from "@/components/StreetIdCard";
+import { TiltCard } from "@/components/TiltCard";
 import { Skeleton } from "@/components/Skeleton";
 import type { ContributionStatus, MemberStatus } from "@/generated/prisma/client";
 
@@ -121,6 +122,7 @@ function MembersDirectory() {
                 const top = [...members].sort((a, b) => b.totalXp - a.totalXp)[0];
                 return (
                   <Link href={`/members/${top.id}`} className={`block rounded-lg ${FOCUS_RING}`}>
+                    <TiltCard>
                     <StreetIdCard
                       id={top.id}
                       rpNickname={top.rpNickname}
@@ -135,6 +137,7 @@ function MembersDirectory() {
                       nextThreshold={null}
                       progressPct={100}
                     />
+                    </TiltCard>
                   </Link>
                 );
               })()}
