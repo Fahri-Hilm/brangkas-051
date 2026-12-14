@@ -256,11 +256,12 @@ export default async function MemberProfilePage({
           _sum: { amount: true },
         })
       : [];
+  const memberId = member.id;
   function isTopContributor(period: { id: string } | null): boolean {
     if (!period) return false;
     const rows = periodXp.filter((r) => r.periodId === period.id);
     const mine =
-      rows.find((r) => r.memberId === member.id)?._sum.amount ?? 0;
+      rows.find((r) => r.memberId === memberId)?._sum.amount ?? 0;
     if (mine <= 0) return false;
     return rows.every((r) => (r._sum.amount ?? 0) <= mine);
   }
