@@ -4,10 +4,6 @@ import { ensureCurrentPeriod } from "@/lib/period-service";
 import { logError } from "@/lib/logger";
 import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 import { AuthError } from "@/lib/auth";
-import {
-  isPublicInventoryTx,
-  toPublicInventoryItem,
-} from "@/lib/public-inventory";
 
 export async function GET() {
   try {
@@ -17,27 +13,13 @@ export async function GET() {
     const [
       activeMembersCount,
       contributions,
-      inventoryItems,
       topMembers,
       announcements,
-      recentInventoryTxs,
     ] = await Promise.all([
       prisma.member.count({ where: { status: "ACTIVE" } }),
       prisma.contribution.findMany({
         where: { periodId: currentPeriod.id },
         select: { status: true, method: true },
-      }),
-      prisma.inventoryItem.findMany({
-        where: { publicVisible: true },
-        orderBy: { category: "asc" },
-        select: {
-          id: true,
-          name: true,
-          category: true,
-          currentQuantity: true,
-          unit: true,
-          updatedAt: true,
-        },
       }),
       prisma.member.findMany({
         where: { status: "ACTIVE" },
@@ -64,19 +46,6 @@ export async function GET() {
           content: true,
           category: true,
           publishedAt: true,
-        },
-      }),
-      prisma.inventoryTransaction.findMany({
-        where: { publicVisible: true },
-        orderBy: { createdAt: "desc" },
-        take: 8,
-        select: {
-          id: true,
-          txType: true,
-          quantity: true,
-          description: true,
-          createdAt: true,
-          item: { select: { name: true, unit: true, category: true } },
         },
       }),
     ]);
@@ -129,10 +98,8 @@ export async function GET() {
         compliancePct,
         methodBreakdown,
       },
-      inventoryItems: inventoryItems.map(toPublicInventoryItem),
       topMembers,
       announcements,
-      recentInventoryTxs: recentInventoryTxs.filter(isPublicInventoryTx),
     });
   } catch (error) {
     if (error instanceof AuthError) {

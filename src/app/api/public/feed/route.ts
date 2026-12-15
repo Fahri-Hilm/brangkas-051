@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
-import { SENSITIVE_PUBLIC_CATEGORIES } from "@/lib/public-inventory";
 import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 import { AuthError } from "@/lib/auth";
 import {
@@ -9,7 +8,6 @@ import {
   parseFeedLimit,
   toPublicFeedAnnouncement,
   toPublicFeedContribution,
-  toPublicFeedInventory,
 } from "@/lib/public-feed";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +19,6 @@ export const dynamic = "force-dynamic";
  * - verified COMPLETE/LATE contributions: display name + method +
  *   amount + verified/submitted time. Never proofUrl/proof/notes.
  * - published announcements: title + excerpt + published time.
- * - public inventory movements excluding AMMO/KEVLAR (query filter
- *   + mapper filter): item name + movement + quantity/unit. Never
- *   description/relatedRef/user.
  * No usernames, emails, member ids, or sensitive quantities.
  */
 export async function GET(request: Request) {
@@ -35,7 +30,7 @@ export async function GET(request: Request) {
     // Over-fetch each source so the merged newest-first slice is fair.
     const take = Math.min(50, limit * 2);
 
-    const [contributions, announcements, inventoryTxs] = await Promise.all([
+    const [contributions, announcements] = await Promise.all([
       prisma.contribution.findMany({
         where: {
           status: { in: ["COMPLETE", "LATE"] },
@@ -68,31 +63,12 @@ export async function GET(request: Request) {
           publishedAt: true,
         },
       }),
-      prisma.inventoryTransaction.findMany({
-        where: {
-          publicVisible: true,
-          item: {
-            publicVisible: true,
-            category: { notIn: [...SENSITIVE_PUBLIC_CATEGORIES] },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        take,
-        select: {
-          id: true,
-          txType: true,
-          quantity: true,
-          createdAt: true,
-          item: { select: { name: true, unit: true, category: true } },
-        },
-      }),
     ]);
 
     const items = mergePublicFeed(
       [
         contributions.map(toPublicFeedContribution),
         announcements.map(toPublicFeedAnnouncement),
-        inventoryTxs.map(toPublicFeedInventory),
       ],
       limit
     );

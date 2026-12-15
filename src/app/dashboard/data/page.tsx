@@ -13,8 +13,6 @@ import {
 import {
   ASSET_UNIT_PRICES_KEY,
   DATA_ALERT_THRESHOLDS_KEY,
-  arsenalBoard,
-  assetComposition,
   buildHeatmap,
   contributorLeaderboard,
   diffSnapshots,
@@ -27,7 +25,7 @@ import {
   vaultHealth,
   type TimelineEntry,
 } from "@/lib/data-insights";
-import { DonutChart, LineChart } from "@/components/DataCharts";
+import { LineChart } from "@/components/DataCharts";
 import { DataSettingsEditor } from "@/components/DataSettingsEditor";
 import { EmptyState } from "@/components/EmptyState";
 import { TextReveal } from "@/components/SceneMotion";
@@ -66,8 +64,6 @@ const NAV = [
   ["diff", "Diff Scan"],
   ["heatmap", "Heatmap"],
   ["kontributor", "Kontributor"],
-  ["arsenal", "Arsenal"],
-  ["komposisi", "Komposisi"],
   ["timeline", "Timeline"],
   ["pengaturan", "Pengaturan"],
 ] as const;
@@ -161,8 +157,6 @@ export default async function WarRoomDataPage() {
   const alerts = smartAlerts({ diff, dirtyCash, lastScanAt, now, thresholds });
   const heatmap = buildHeatmap(logs);
   const contributors = contributorLeaderboard(logs);
-  const composition = assetComposition(items, Math.max(0, cleanCash), prices);
-  const arsenal = arsenalBoard(items, 100);
 
   const timelineEntries: TimelineEntry[] = [
     ...logs.slice(0, 40).map((l) => ({
@@ -216,12 +210,12 @@ export default async function WarRoomDataPage() {
       </header>
 
       {/* 1 War Room tren */}
-      <Section id="war-room" title="Tren Kas & Stok Antar-Scan"
+      <Section id="war-room" title="Tren Kas Antar-Scan"
         note={`${snapshots.length} scan diterapkan. Grafik butuh minimal 2 scan; kas bersih dari snapshot Money Vault tiap scan.`}>
         {trend.length < 2 ? (
           <EmptyState
             title="Butuh Minimal 2 Scan"
-            description="Terapkan scan MoonLoader berikutnya, tren kas bersih dan stok material/daun akan tergambar di sini."
+            description="Terapkan scan MoonLoader berikutnya, tren kas bersih akan tergambar di sini."
             action={<Link href="/dashboard/scan" className="rounded bg-[#A71924] px-4 py-2 font-display text-xs tracking-[0.14em] uppercase text-white hover:bg-[#E32935]">Ke Scan Brangkas</Link>}
           />
         ) : (
@@ -257,7 +251,7 @@ export default async function WarRoomDataPage() {
 
       {/* 2 Kesehatan */}
       <Section id="kesehatan" title="Kesehatan Brangkas"
-        note="Rumus transparan: stok aman 35 + tanpa penurunan drastis 25 + target kas 20 + scan segar 20. Target kas belum diatur = poinnya diskalakan, tidak dianggap tercapai.">
+        note="Rumus transparan: kas aman 35 + tanpa penurunan drastis 25 + target kas 20 + scan segar 20. Target kas belum diatur = poinnya diskalakan, tidak dianggap tercapai.">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <div className="text-center sm:w-40">
             <p className={`font-mono text-6xl font-bold ${health.label === "SEHAT" ? "text-[#22C55E]" : health.label === "WASPADA" ? "text-[#F59E0B]" : "text-[#E32935]"}`}>
@@ -413,40 +407,7 @@ export default async function WarRoomDataPage() {
         )}
       </Section>
 
-      {/* 7 Arsenal */}
-      <Section id="arsenal" title="Arsenal Board"
-        note={`Senjata & ammo dari inventory hasil scan. KRITIS bila ammo di bawah 100. Total firepower ${fmt(arsenal.totalAmmo)} ammo, Kevlar ${fmt(arsenal.kevlar)}.`}>
-        {arsenal.weapons.length === 0 ? (
-          <EmptyState title="Belum Ada Senjata Ter-scan" description="Buka Weapon Brankas in-game lalu scan, arsenal akan terisi." />
-        ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {arsenal.weapons.map((w) => (
-              <div key={w.name} className={`rounded border p-3.5 ${w.status === "KRITIS" ? "border-[#E32935]/70 bg-[#A71924]/10" : "border-[#2E2C2B] bg-[#0D0D0D]"}`}>
-                <p className="font-display tracking-wider uppercase text-[#F2EFE9]">{w.name}</p>
-                <p className="mt-1 font-mono text-2xl font-bold">{fmt(w.ammo)}</p>
-                <p className={`font-mono text-[11px] uppercase tracking-wider ${w.status === "KRITIS" ? "text-[#FF6B73]" : "text-[#22C55E]"}`}>
-                  ammo • {w.status}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
 
-      {/* 8 Komposisi aset */}
-      <Section id="komposisi" title="Komposisi Aset Brangkas"
-        note={
-          composition.priced
-            ? `Total nilai ${money(composition.totalValue!)} berdasarkan harga satuan yang diatur OWNER.`
-            : "Berbasis JUMLAH, bukan nilai dolar — harga satuan belum lengkap. Isi harga di Pengaturan Data untuk nilai aset sebenarnya."
-        }>
-        <DonutChart slices={composition.slices} />
-        {!composition.priced && composition.unpricedItems.length > 0 && (
-          <p className="mt-3 font-mono text-xs text-[#F59E0B]">
-            Belum ada harga: {composition.unpricedItems.join(", ")}
-          </p>
-        )}
-      </Section>
 
       {/* 9 Timeline gabungan */}
       <Section id="timeline" title="Timeline Mutasi Gabungan"

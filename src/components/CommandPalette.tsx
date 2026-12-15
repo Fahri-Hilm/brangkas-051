@@ -19,7 +19,6 @@ import { useRouter } from "next/navigation";
 import {
   CheckSquare,
   CornerDownLeft,
-  Package,
   PlusCircle,
   Search,
   User,
@@ -56,14 +55,6 @@ const QUICK_ACTIONS: PaletteEntry[] = [
     href: "/dashboard/contributions#catat-setoran",
     group: "Aksi Cepat",
     icon: PlusCircle,
-  },
-  {
-    key: "quick-inventory",
-    label: "Inventory Brangkas",
-    hint: "Lihat stok dan transaksi inventory",
-    href: "/dashboard/inventory",
-    group: "Aksi Cepat",
-    icon: Package,
   },
 ];
 

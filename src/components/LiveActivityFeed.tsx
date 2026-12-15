@@ -126,7 +126,7 @@ export function LiveActivityFeed({
         </span>
       </div>
       <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-[#9E9A97]">
-        Setoran terverifikasi • Pengumuman • Stok publik — diperbarui tiap 30
+        Setoran terverifikasi • Pengumuman — diperbarui tiap 30
         detik
       </p>
 

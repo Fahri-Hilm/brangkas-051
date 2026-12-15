@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getSession, requireAuth } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
-import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 import {
   isPublicInventoryTx,
   toPublicInventoryItem,
@@ -22,8 +21,8 @@ const inventoryTxSchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
-    await requireMemberAccessForApi();
-    const session = await getSession();
+    // Arsip bendahara saja: inventory/arsenal tidak tampil ke member/publik.
+    const session = await requireAuth(["OWNER", "BENDAHARA"]);
     const isPrivileged = Boolean(session);
     const category = req.nextUrl.searchParams.get("category");
 

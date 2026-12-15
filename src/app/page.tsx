@@ -67,7 +67,7 @@ export default async function PortalPage() {
                 Member
               </h2>
               <p className="mt-2 text-sm text-[#A8A5A0]">
-                Web Brangkas 051: kas, setoran mingguan, inventory, standings,
+                Web Brangkas 051: kas, setoran mingguan, kredit, standings,
                 roster, dan aturan keluarga. Khusus member dengan kode akses.
               </p>
               <span className="mt-5 inline-flex items-center gap-2 font-display text-sm uppercase tracking-[0.18em] text-[#E32935]">

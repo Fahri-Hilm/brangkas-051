@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Users,
   CheckSquare,
-  Package,
   DollarSign,
   Award,
   FileBarChart,
@@ -48,13 +47,12 @@ const PRIVATE_NAV: NavItem[] = [
   { href: "/dashboard", label: "OVERVIEW", icon: LayoutDashboard },
   { href: "/dashboard/members", label: "MEMBER", icon: Users },
   { href: "/dashboard/contributions", label: "SETORAN", icon: CheckSquare },
-  { href: "/dashboard/inventory", label: "INVENTORY", icon: Package },
   { href: "/dashboard/transactions", label: "TRANSAKSI", icon: DollarSign },
   { href: "/dashboard/xp-ranks", label: "XP & RANK", icon: Award },
   { href: "/dashboard/reports", label: "LAPORAN", icon: FileBarChart },
   { href: "/dashboard/applications", label: "LAMARAN", icon: UserRoundPlus },
   { href: "/dashboard/scan", label: "SCAN BRANGKAS", icon: ScanLine },
-  { href: "/dashboard/data", label: "WAR ROOM DATA", icon: Radar },
+  { href: "/dashboard/data", label: "KAS & DATA", icon: Radar },
   { href: "/dashboard/monitoring", label: "MONITORING", icon: Activity, ownerOnly: true },
   { href: "/dashboard/guestbook", label: "GUESTBOOK", icon: BookOpenCheck, ownerOnly: true },
   { href: "/dashboard/announcements", label: "PENGUMUMAN", icon: Megaphone, ownerOnly: true },
@@ -67,7 +65,7 @@ const BOTTOM_NAV_HREFS = [
   "/dashboard",
   "/dashboard/contributions",
   "/dashboard/members",
-  "/dashboard/inventory",
+  "/dashboard/transactions",
 ];
 
 function NavBadgeChip({ href, badges }: { href: string; badges: DashboardBadges }) {

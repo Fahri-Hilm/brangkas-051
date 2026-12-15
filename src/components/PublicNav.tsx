@@ -11,7 +11,7 @@ import {
   Home,
   Users,
   CheckSquare,
-  Package,
+  BookOpen,
   Trophy,
   Lock,
   LayoutGrid,
@@ -28,7 +28,6 @@ const BRANGKAS_LINKS = [
   { href: "/brangkas", label: "BRANGKAS" },
   { href: "/members", label: "MEMBER" },
   { href: "/contributions", label: "SETORAN" },
-  { href: "/inventory", label: "INVENTORY" },
   { href: "/leaderboard", label: "STANDINGS" },
   { href: "/rules", label: "ATURAN" },
   { href: "/portofolio", label: "PORTOFOLIO" },
@@ -48,7 +47,7 @@ const MOBILE_BOTTOM_LINKS = [
   { href: "/brangkas", label: "BRANGKAS", icon: Home },
   { href: "/members", label: "MEMBERS", icon: Users },
   { href: "/contributions", label: "SETORAN", icon: CheckSquare },
-  { href: "/inventory", label: "STOK", icon: Package },
+  { href: "/rules", label: "ATURAN", icon: BookOpen },
   { href: "/leaderboard", label: "RANK", icon: Trophy },
 ];
 

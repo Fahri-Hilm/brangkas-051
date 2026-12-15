@@ -6,12 +6,10 @@ import { getSession } from "@/lib/auth";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { OFFICIAL_CONTRIBUTION_RULES, formatCurrencyIc } from "@/lib/rules";
 import {
-  LOW_STOCK_SETTING_KEY,
   WEEKLY_CASH_TARGET_SETTING_KEY,
   cashTargetProgress,
   classifyReminderWindow,
   computeWeeklyRecap,
-  findLowStockItems,
 } from "@/lib/treasurer-ops";
 import { OfficialLogo } from "@/components/OfficialLogo";
 import { EmberCanvas } from "@/components/EmberCanvas";
@@ -58,7 +56,7 @@ export default async function DashboardOverviewPage() {
     }),
     prisma.systemSetting.findMany({
       where: {
-        key: { in: [LOW_STOCK_SETTING_KEY, WEEKLY_CASH_TARGET_SETTING_KEY] },
+        key: { in: [WEEKLY_CASH_TARGET_SETTING_KEY] },
       },
       select: { key: true, value: true },
     }),
@@ -82,7 +80,7 @@ export default async function DashboardOverviewPage() {
     }),
   ]);
 
-  const [latestScan, pendingScanCount, biggestScanMove] = await Promise.all([
+  const [latestScan, pendingScanCount] = await Promise.all([
     prisma.vaultScan
       .findFirst({
         orderBy: { createdAt: "desc" },
@@ -90,26 +88,11 @@ export default async function DashboardOverviewPage() {
       })
       .catch(() => null),
     prisma.vaultScan.count({ where: { status: "PENDING" } }).catch(() => 0),
-    prisma.inventoryTransaction
-      .findMany({
-        where: { relatedRef: { startsWith: "vault-scan:" } },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        select: { quantity: true, item: { select: { name: true, unit: true } } },
-      })
-      .then((rows) =>
-        rows.sort((a, b) => Math.abs(b.quantity) - Math.abs(a.quantity))[0] ?? null
-      )
-      .catch(() => null),
   ]);
   const dirtyMoney = items.find((i) => i.name.toLowerCase() === "dirty money");
 
   const settingByKey = Object.fromEntries(
     treasurerSettings.map((s) => [s.key, s.value])
-  );
-  const lowStockItems = findLowStockItems(
-    items,
-    settingByKey[LOW_STOCK_SETTING_KEY]
   );
   const verifiedCashIc = contributions
     .filter(
@@ -375,45 +358,14 @@ export default async function DashboardOverviewPage() {
         <p className="font-mono text-xs text-[#D6D3D1] mt-2">
           {latestScan
             ? `Scan terakhir oleh ${latestScan.scannerName} • ${latestScan.status} • ${latestScan.createdAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}`
-            : "Belum ada scan. Buka Lemari/Holster/Saldo/Logs di game lalu /scan051kirim."}
+            : "Belum ada scan. Buka Money Vault/Logs di game lalu /scan051kirim — fokus kas duit."}
         </p>
         <p className="font-mono text-xs text-[#9E9A97] mt-1">
           Kas bersih: ${icBalance.toLocaleString("en-US")} • Dirty Money (terpisah):{" "}
           {dirtyMoney ? `$${dirtyMoney.currentQuantity.toLocaleString("en-US")}` : "—"}
-          {biggestScanMove
-            ? ` • Perubahan stok terbesar dari scan: ${biggestScanMove.item.name} ${biggestScanMove.quantity > 0 ? "+" : ""}${biggestScanMove.quantity} ${biggestScanMove.item.unit}`
-            : ""}
-          {lowStockItems.length > 0
-            ? ` • Stok menipis: ${lowStockItems.map((i) => i.name).join(", ")}`
-            : ""}
         </p>
       </div>
 
-      {/* Low-stock alert (only when items are at/below threshold) */}
-      {lowStockItems.length > 0 && (
-        <div className="rounded-lg bg-[#141414] border border-[#F59E0B]/50 p-5">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-[#F59E0B] shrink-0 mt-0.5" />
-            <div>
-              <h2 className="font-display text-lg tracking-wide uppercase">
-                Stok Menipis
-              </h2>
-              <ul className="mt-1 space-y-0.5">
-                {lowStockItems.map((item) => (
-                  <li
-                    key={item.name}
-                    className="font-mono text-xs text-[#9E9A97]"
-                  >
-                    {item.name}: sisa{" "}
-                    {item.currentQuantity.toLocaleString("id-ID")} {item.unit}{" "}
-                    (ambang {item.threshold.toLocaleString("id-ID")})
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Previous period recap (in-app only) */}
       {previousPeriod && previousRecap && (
@@ -454,40 +406,8 @@ export default async function DashboardOverviewPage() {
         </div>
       )}
 
-      {/* Inventory + Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-lg bg-[#141414] metal-border p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg tracking-wider uppercase">
-              Snapshot Inventory
-            </h2>
-            <Link
-              href="/dashboard/inventory"
-              className="font-mono text-xs text-[#FF6B73] hover:underline"
-            >
-              KELOLA →
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {items.map((i) => (
-              <div
-                key={i.id}
-                className="dash-glow-card rounded bg-[#191919] p-3 metal-border"
-              >
-                <p className="font-mono text-[10px] text-[#9E9A97] uppercase">
-                  {i.name}
-                </p>
-                <p className="font-mono text-xl font-bold mt-1">
-                  <AnimatedNumber value={i.currentQuantity} />{" "}
-                  <span className="text-xs font-normal text-[#9E9A97]">
-                    {i.unit}
-                  </span>
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
+      {/* Recent Activity */}
+      <div>
         <div className="rounded-lg bg-[#141414] metal-border p-5">
           <h2 className="font-display text-lg tracking-wider uppercase mb-4">
             Aktivitas Sistem Terbaru

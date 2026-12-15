@@ -6,7 +6,6 @@ import {
   Clock,
   Lock,
   Megaphone,
-  Package,
   TrendingUp,
   Trophy,
   Users,
@@ -32,8 +31,6 @@ import { rankDisplayLabel } from "@/lib/rank-labels";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 import { computeWeeklyRecap } from "@/lib/treasurer-ops";
-import { LockedStockCard } from "@/components/PublicPageHero";
-import { SENSITIVE_PUBLIC_CATEGORIES } from "@/lib/public-inventory";
 import { enforceMemberGatePage } from "@/lib/member-gate-server";
 
 export const dynamic = "force-dynamic";
@@ -44,10 +41,8 @@ async function getPublicHomeData() {
     const [
       activeMembersCount,
       contributions,
-      inventoryItems,
       topMembers,
       announcements,
-      lockedItems,
       recentVerified,
       streakRecord,
       ranksWithCount,
@@ -68,14 +63,6 @@ async function getPublicHomeData() {
           },
         },
       }),
-      prisma.inventoryItem.findMany({
-        where: {
-          publicVisible: true,
-          category: { notIn: [...SENSITIVE_PUBLIC_CATEGORIES] },
-        },
-        orderBy: [{ currentQuantity: "desc" }, { name: "asc" }],
-        take: 6,
-      }),
       prisma.member.findMany({
         where: { status: "ACTIVE" },
         orderBy: [{ totalXp: "desc" }, { currentRank: { order: "desc" } }, { weeklyStreak: "desc" }],
@@ -92,14 +79,6 @@ async function getPublicHomeData() {
         where: { status: "PUBLISHED" },
         orderBy: { publishedAt: "desc" },
         take: 3,
-      }),
-      prisma.inventoryItem.findMany({
-        where: {
-          publicVisible: true,
-          category: { in: [...SENSITIVE_PUBLIC_CATEGORIES] },
-        },
-        select: { id: true, name: true, category: true },
-        orderBy: { category: "asc" },
       }),
       prisma.contribution.findMany({
         where: { status: { in: ["COMPLETE", "LATE"] } },
@@ -206,8 +185,6 @@ async function getPublicHomeData() {
             (c.status === "COMPLETE" || c.status === "LATE")
         ).length,
       },
-      inventoryItems,
-      lockedItems,
       tickerItems: recentVerified
         .filter((c) => c.method)
         .map((c) => {
@@ -241,8 +218,6 @@ async function getPublicHomeData() {
       belumSetor: [],
       previousRecap: null,
       methodBreakdown: { DAUN_KANABIS: 0, MATERIAL: 0, UANG_IC: 0 },
-      inventoryItems: [],
-      lockedItems: [],
       tickerItems: [],
       streakRecord: 0,
       topMembers: [],
@@ -294,10 +269,6 @@ function ChapterHeading({
 export default async function BrangkasHomePage() {
   await enforceMemberGatePage("/brangkas");
   const data = await getPublicHomeData();
-  const maxStock = Math.max(
-    1,
-    ...data.inventoryItems.map((i) => i.currentQuantity)
-  );
   const totalMethodCompleted = Math.max(
     1,
     data.methodBreakdown.DAUN_KANABIS +
@@ -743,92 +714,40 @@ export default async function BrangkasHomePage() {
           </div>
         </section>
 
-        {/* BAB 04 — WAR MODE / INVENTORY */}
-        <section aria-labelledby="war-mode-heading">
+        {/* BAB 04 — KAS & KREDIT SETORAN */}
+        <section aria-labelledby="kas-kredit-heading">
           <ChapterHeading
             index="04"
-            kicker="Inventory Brangkas"
-            title="War Mode"
-            description="Stok publik terbuka untuk dilihat. Stok sensitif terkunci — keberadaannya diakui, jumlahnya tidak pernah ditampilkan ke publik."
-            headingId="war-mode-heading"
+            kicker="Fokus Brangkas"
+            title="Setoran & Kas"
+            description="Web ini fokusnya setoran mingguan dan kas duit. Stok, senjata, dan ammo cek SS brangkas OG di Discord — tidak ditampilkan di sini."
+            headingId="kas-kredit-heading"
           />
           <RevealOnScroll y={26}>
-            <div className="rounded-lg bg-[#111111] p-5 metal-border sm:p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="flex items-center gap-2 font-display text-base uppercase tracking-wider text-[#F2EFE9]">
-                  <Package className="h-5 w-5 text-[#A71924]" aria-hidden="true" />
-                  Stok Publik
-                </span>
-                <Magnetic strength={0.18}>
-                  <Link
-                    href="/inventory"
-                    className="font-mono text-xs text-[#E32935] hover:underline"
-                  >
-                    DETAIL →
-                  </Link>
-                </Magnetic>
-              </div>
-              {data.inventoryItems.length === 0 ? (
-                <p className="py-6 text-center text-sm text-[#9E9A97]">
-                  Belum ada stok publik tercatat.
-                </p>
-              ) : (
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                  {data.inventoryItems.map((item) => {
-                    const barPct = Math.max(
-                      4,
-                      Math.round((item.currentQuantity / maxStock) * 100)
-                    );
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex flex-col justify-between gap-2 rounded bg-[#191919] p-3.5 metal-border"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-mono text-[10px] uppercase tracking-wider text-[#A8A5A0]">
-                            {item.category.replace("_", " ")}
-                          </p>
-                          <p className="mt-0.5 truncate font-display text-base tracking-wide text-[#F2F0EC]">
-                            {item.name}
-                          </p>
-                          <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#F2F0EC]">
-                            {item.currentQuantity.toLocaleString("id-ID")}{" "}
-                            <span className="text-xs font-normal text-[#A8A5A0]">
-                              {item.unit}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="h-1 w-full overflow-hidden rounded-full bg-[#222222]">
-                          <div
-                            className="h-full bg-[#A71924]"
-                            style={{
-                              width: `${item.currentQuantity === 0 ? 0 : barPct}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                { label: "Sudah Lunas", value: `${data.completedCount}/${data.activeMembersCount}`, note: `${data.compliancePct}% kepatuhan periode ini` },
+                { label: "Belum Setor", value: String(data.belumSetor.length), note: "Nama-namanya ada di papan setoran" },
+                { label: "Metode Lunas", value: `${data.methodBreakdown.MATERIAL + data.methodBreakdown.DAUN_KANABIS + data.methodBreakdown.UANG_IC}`, note: `Material ${data.methodBreakdown.MATERIAL} • Daun ${data.methodBreakdown.DAUN_KANABIS} • Uang IC ${data.methodBreakdown.UANG_IC}` },
+              ].map((card) => (
+                <div key={card.label} className="rounded-lg bg-[#111111] p-5 metal-border">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#A8A5A0]">{card.label}</p>
+                  <p className="mt-2 font-display text-4xl font-bold tabular-nums text-[#F2F0EC]">{card.value}</p>
+                  <p className="mt-1 text-sm text-[#B8B3AE]">{card.note}</p>
                 </div>
-              )}
-              {data.lockedItems.length > 0 && (
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {data.lockedItems.map((item) => (
-                    <LockedStockCard
-                      key={item.id}
-                      name={item.name}
-                      category={item.category}
-                    />
-                  ))}
-                </div>
-              )}
-              <p className="mt-4 flex items-start gap-2 text-sm text-[#B8B3AE]">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#E32935]" aria-hidden="true" />
-                Ammo dan kevlar selalu terkunci di permukaan publik, apa pun
-                pengaturan visibilitasnya. Angka pastinya hanya untuk
-                bendahara dan owner.
-              </p>
+              ))}
             </div>
+            <p className="mt-4 flex items-start gap-2 text-sm text-[#B8B3AE]">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#E32935]" aria-hidden="true" />
+              Setor lebih dari kuota item jadi saldo kredit dan auto-lunas minggu
+              berikutnya. Saldo kredit tiap member tampil di papan setoran dan
+              halaman member.
+            </p>
+            <Magnetic strength={0.18}>
+              <Link href="/contributions" className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded bg-[#A71924] px-6 py-3 font-display text-sm tracking-[0.16em] text-[#F2F0EC] hover:bg-[#E32935]">
+                LIHAT PAPAN SETORAN
+              </Link>
+            </Magnetic>
           </RevealOnScroll>
         </section>
 
@@ -838,7 +757,7 @@ export default async function BrangkasHomePage() {
             index="05"
             kicker="Denyut Keluarga"
             title="Aktivitas Langsung"
-            description="Setoran yang baru terverifikasi, pengumuman terbit, dan pergerakan stok publik — mengalir apa adanya, tanpa bukti setoran dan tanpa stok sensitif."
+            description="Setoran yang baru terverifikasi, pengumuman terbit, mengalir apa adanya, tanpa bukti setoran."
             headingId="live-heading"
           />
           <RevealOnScroll y={26}>
