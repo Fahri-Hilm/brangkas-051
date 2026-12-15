@@ -19,7 +19,6 @@ import {
 import { OfficialLogo } from "./OfficialLogo";
 import { EffectsToggle } from "./EffectsToggle";
 import { isBrangkasPagePath } from "@/lib/member-gate";
-import { PortfolioAudioPlayer } from "./PortfolioAudioPlayer";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]";
@@ -269,8 +268,6 @@ export function PublicNav({
       </header>
 
       {/* Mobile Bottom Navigation Bar (brangkas area only) */}
-      {variant === "portofolio" && <PortfolioAudioPlayer />}
-
       {variant === "brangkas" && (
       <nav
         aria-label="Mobile Quick Navigation"

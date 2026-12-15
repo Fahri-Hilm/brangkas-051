@@ -10,6 +10,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
+import { PortfolioAudioPlayer } from "@/components/PortfolioAudioPlayer";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -123,6 +124,9 @@ export default function RootLayout({
               "try{if(localStorage.getItem('brangkas051-reduce-effects')==='1')document.documentElement.classList.add('reduce-effects')}catch(e){}",
           }}
         />
+        {/* Persistent theme song: one instance for the whole session so
+            switching portfolio tabs never pauses/restarts playback. */}
+        <PortfolioAudioPlayer />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

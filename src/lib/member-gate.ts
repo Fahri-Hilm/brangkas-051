@@ -169,6 +169,7 @@ export const PORTFOLIO_PAGE_PREFIXES = [
   "/poster",
   "/hall-of-fame",
   "/showcase",
+  "/act",
 ] as const;
 
 function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
