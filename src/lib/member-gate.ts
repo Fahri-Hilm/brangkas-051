@@ -189,6 +189,22 @@ export function isPortfolioPagePath(pathname: string): boolean {
   return matchesPrefix(pathname, PORTFOLIO_PAGE_PREFIXES);
 }
 
+/**
+ * Pages where the portfolio theme song keeps playing. Wider than the
+ * public portfolio: Hall of Fame and Showcase are member-gated, but
+ * they are portfolio-adjacent tabs, so the song must not stop there.
+ * Gate classification above is unaffected.
+ */
+export const PORTFOLIO_AUDIO_PAGE_PREFIXES = [
+  ...PORTFOLIO_PAGE_PREFIXES,
+  "/hall-of-fame",
+  "/showcase",
+] as const;
+
+export function isPortfolioAudioPath(pathname: string): boolean {
+  return matchesPrefix(pathname, PORTFOLIO_AUDIO_PAGE_PREFIXES);
+}
+
 export type GateDecision = "allow" | "redirect-to-code" | "unauthorized";
 
 /**

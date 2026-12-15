@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-import { isPortfolioPagePath } from "@/lib/member-gate";
+import { isPortfolioAudioPath } from "@/lib/member-gate";
 import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
 
 /**
@@ -16,7 +16,8 @@ import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
  * Playback starts on first entering the portfolio area (the portal
  * PORTOFOLIO click is the gesture) and loops. It pauses only when
  * leaving the portfolio area (Member/brangkas, login, dashboard,
- * portal, lock) and resumes from the same position on return.
+ * portal, lock); Hall of Fame and Showcase are member-gated but
+ * portfolio-adjacent, so the song keeps playing there and resumes from the same position on return.
  *
  * Browser policy: if audible autoplay is blocked, retry on the first
  * interaction anywhere in the portfolio — still without showing any
@@ -32,7 +33,7 @@ export function PortfolioAudioPlayer() {
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (!isPortfolioPagePath(pathname)) {
+    if (!isPortfolioAudioPath(pathname)) {
       // Leaving the portfolio area stops the song (position is kept, so
       // returning resumes instead of restarting from zero).
       audio.pause();

@@ -3,7 +3,7 @@ import test from "node:test";
 
 process.env.AUTH_SECRET ??= "test-auth-secret-at-least-32-chars-long!!";
 
-import { isPortfolioPagePath } from "../src/lib/member-gate";
+import { isPortfolioAudioPath } from "../src/lib/member-gate";
 
 test("theme song keeps playing across every portfolio tab", () => {
   for (const path of [
@@ -13,8 +13,12 @@ test("theme song keeps playing across every portfolio tab", () => {
     "/poster",
     "/act",
     "/act/1",
+    "/portofolio/act",
+    "/portofolio/bloodline",
+    "/hall-of-fame",
+    "/showcase",
   ]) {
-    assert.equal(isPortfolioPagePath(path), true, path);
+    assert.equal(isPortfolioAudioPath(path), true, path);
   }
 });
 
@@ -24,13 +28,11 @@ test("theme song stops outside the portfolio area", () => {
     "/akses",
     "/brangkas",
     "/members",
-    "/hall-of-fame",
-    "/showcase",
     "/login",
     "/dashboard",
     "/dashboard/settings",
     "/portofoliox",
   ]) {
-    assert.equal(isPortfolioPagePath(path), false, path);
+    assert.equal(isPortfolioAudioPath(path), false, path);
   }
 });
