@@ -90,6 +90,10 @@ export default async function DashboardOverviewPage() {
     prisma.vaultScan.count({ where: { status: "PENDING" } }).catch(() => 0),
   ]);
   const dirtyMoney = items.find((i) => i.name.toLowerCase() === "dirty money");
+  const creditAgg = await prisma.memberCredit.aggregate({ _sum: { balance: true } }).catch(() => ({ _sum: { balance: 0 } }));
+  const totalCredit = creditAgg._sum.balance ?? 0;
+  const belumSetor = contributions.filter((c) => c.status === "PENDING");
+  const antreanReview = contributions.filter((c) => c.status === "REVIEW");
 
   const settingByKey = Object.fromEntries(
     treasurerSettings.map((s) => [s.key, s.value])
@@ -200,6 +204,71 @@ export default async function DashboardOverviewPage() {
                 </Link>
               </Magnetic>
             </div>
+          </div>
+        </div>
+      </section>
+
+
+      {/* Clean summary: Kas Bersih / Kas Kotor / Saldo Kredit */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {[
+          { label: "Kas Bersih", value: `$${icBalance.toLocaleString("en-US")}` },
+          { label: "Kas Kotor", value: dirtyMoney ? `$${dirtyMoney.currentQuantity.toLocaleString("en-US")}` : "$0" },
+          { label: "Saldo Kredit Member", value: totalCredit.toLocaleString("id-ID") },
+        ].map((c) => (
+          <div key={c.label} className="rounded-lg bg-[#141414] border border-[#2E2C2B] border-t-2 border-t-[#A71924] p-5">
+            <p className="font-display text-xs tracking-[0.18em] uppercase text-[#9E9A97]">{c.label}</p>
+            <p className="font-mono text-3xl font-bold mt-2">{c.value}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Siapa Belum Setor + Antrean Approve */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="lg:col-span-2 rounded-lg bg-[#141414] border border-[#2E2C2B] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl tracking-wide uppercase">Siapa Belum Setor</h2>
+            <div className="flex gap-1.5 font-mono text-[11px]">
+              <span className="rounded-full border border-[#A71924] px-2.5 py-1 text-[#FF6B73]">Semua {belumSetor.length}</span>
+              <span className="rounded-full border border-[#2E2C2B] px-2.5 py-1 text-[#9E9A97]">Material 200</span>
+              <span className="rounded-full border border-[#2E2C2B] px-2.5 py-1 text-[#9E9A97]">Marjun 100</span>
+              <span className="rounded-full border border-[#2E2C2B] px-2.5 py-1 text-[#9E9A97]">Uang 25.000</span>
+            </div>
+          </div>
+          <div className="mt-4 space-y-3">
+            {belumSetor.length === 0 ? (
+              <p className="text-sm text-[#22C55E] font-mono">Semua member sudah setor minggu ini. Solid.</p>
+            ) : belumSetor.slice(0, 12).map((c) => {
+              const rule = OFFICIAL_CONTRIBUTION_RULES[c.method];
+              const pct = Math.min(100, Math.round((c.quantity / rule.min) * 100));
+              return (
+                <div key={c.member.rpNickname + c.method}>
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className="font-semibold truncate">{c.member.rpNickname}</span>
+                    <span className="font-mono text-xs text-[#9E9A97]">{rule.label} {c.quantity}/{rule.min}</span>
+                  </div>
+                  <div className="mt-1 h-2 rounded bg-[#191919] overflow-hidden"><div className="h-full bg-[#E32935]" style={{ width: `${pct}%` }} /></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="rounded-lg bg-[#141414] border border-[#A71924]/60 p-5">
+          <h2 className="font-display text-xl tracking-wide uppercase">Antrean Approve</h2>
+          <p className="font-mono text-xs text-[#9E9A97] mt-1">Setoran masuk MoonLoader / manual menunggu verifikasi.</p>
+          <div className="mt-4 space-y-3">
+            {antreanReview.length === 0 ? (
+              <p className="text-sm text-[#9E9A97] font-mono">Antrean kosong.</p>
+            ) : antreanReview.slice(0, 8).map((c) => (
+              <div key={c.member.rpNickname + c.method} className="rounded bg-[#191919] p-3">
+                <p className="font-semibold text-sm truncate">{c.member.rpNickname}</p>
+                <p className="font-mono text-xs text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES[c.method].label} {c.quantity.toLocaleString("id-ID")}</p>
+                <Link href="/dashboard/contributions#antrean-review" className="mt-2 flex gap-2">
+                  <span className="flex-1 text-center rounded bg-[#A71924] px-3 py-2 font-display text-xs tracking-widest">APPROVE</span>
+                  <span className="flex-1 text-center rounded border border-[#2E2C2B] px-3 py-2 font-display text-xs tracking-widest text-[#9E9A97]">TOLAK</span>
+                </Link>
+              </div>
+            ))}
           </div>
         </div>
       </section>

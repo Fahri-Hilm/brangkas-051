@@ -44,10 +44,10 @@ interface NavItem {
 }
 
 const PRIVATE_NAV: NavItem[] = [
-  { href: "/dashboard", label: "OVERVIEW", icon: LayoutDashboard },
+  { href: "/dashboard", label: "DASHBOARD", icon: LayoutDashboard },
   { href: "/dashboard/members", label: "MEMBER", icon: Users },
   { href: "/dashboard/contributions", label: "SETORAN", icon: CheckSquare },
-  { href: "/dashboard/transactions", label: "TRANSAKSI", icon: DollarSign },
+  { href: "/dashboard/transactions", label: "KAS", icon: DollarSign },
   { href: "/dashboard/xp-ranks", label: "XP & RANK", icon: Award },
   { href: "/dashboard/reports", label: "LAPORAN", icon: FileBarChart },
   { href: "/dashboard/applications", label: "LAMARAN", icon: UserRoundPlus },
@@ -64,7 +64,6 @@ const PRIVATE_NAV: NavItem[] = [
 const BOTTOM_NAV_HREFS = [
   "/dashboard",
   "/dashboard/contributions",
-  "/dashboard/members",
   "/dashboard/transactions",
 ];
 
