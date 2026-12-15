@@ -1,5 +1,6 @@
 "use client";
 
+import { isOgRank, rankDisplayLabel } from "@/lib/rank-labels";
 import React from "react";
 import { Flame, Award, Calendar, UserCheck, Shield, Crown } from "lucide-react";
 import { SpotlightCard } from "./SpotlightCard";
@@ -41,7 +42,7 @@ export function StreetIdCard({
   hideXpProgress = false,
 }: StreetIdCardProps) {
   const shortCode = `051-${id.slice(0, 6).toUpperCase()}`;
-  const isKetua = rankName.trim().toLowerCase() === "ketua";
+  const isKetua = isOgRank(rankName);
 
   return (
     <SpotlightCard
@@ -104,7 +105,7 @@ export function StreetIdCard({
           {isKetua && (
             <span className="inline-flex items-center gap-1.5 rounded border border-[#E4B94D]/70 bg-[#E4B94D]/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E4B94D]">
               <Crown className="h-3 w-3" aria-hidden="true" />
-              Frame Ketua
+              Frame OG
             </span>
           )}
           <span
@@ -165,7 +166,7 @@ export function StreetIdCard({
                 className="h-2.5 w-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: rankColor }}
               />
-              {rankName}
+              {rankDisplayLabel(rankName)}
             </span>
           </div>
 
@@ -194,7 +195,7 @@ export function StreetIdCard({
               {totalXp.toLocaleString("id-ID")} XP
             </strong>
             {nextRankName && nextThreshold !== null
-              ? ` / ${nextThreshold.toLocaleString("id-ID")} XP → ${nextRankName}`
+              ? ` / ${nextThreshold.toLocaleString("id-ID")} XP → ${rankDisplayLabel(nextRankName)}`
               : " (rank tertinggi terkonfigurasi)"}
           </span>
         </div>

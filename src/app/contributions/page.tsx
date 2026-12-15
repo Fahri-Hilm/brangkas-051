@@ -9,6 +9,7 @@ import { RevealOnScroll } from "@/components/SceneMotion";
 import { PublicPageHero } from "@/components/PublicPageHero";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 import { PeriodCountdown } from "@/components/PeriodCountdown";
 import { Skeleton } from "@/components/Skeleton";
 import type { ContributionMethod, ContributionStatus } from "@/generated/prisma/client";
@@ -355,7 +356,7 @@ function PublicContributions() {
                         </Link>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs text-[#9E9A97]">
-                        {r.member.currentRank?.name ?? "Prospek"}
+                        {rankDisplayLabel(r.member.currentRank?.name)}
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs">
                         {r.method ? r.method.replace("_", " ") : "—"}

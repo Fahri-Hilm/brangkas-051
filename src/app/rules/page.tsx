@@ -5,6 +5,7 @@ import { PublicNav } from "@/components/PublicNav";
 import { Magnetic, RevealOnScroll } from "@/components/SceneMotion";
 import { PublicPageHero } from "@/components/PublicPageHero";
 import { enforceMemberGatePage } from "@/lib/member-gate-server";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 import {
   AMMO_OFFICIAL_PRICE,
   OFFICIAL_CONTRIBUTION_RULES,
@@ -140,7 +141,7 @@ export default async function RulesPage() {
                       {String(r.order).padStart(2, "0")}
                     </span>
                     <span className="font-display text-base uppercase tracking-wide">
-                      {r.name}
+                      {rankDisplayLabel(r.name)}
                     </span>
                   </span>
                   <span

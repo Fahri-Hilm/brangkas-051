@@ -12,6 +12,7 @@ import { TiltCard } from "@/components/TiltCard";
 import { deriveAchievements } from "@/lib/achievements";
 import { shapeOgProfile } from "@/lib/og-profile";
 import { prisma } from "@/lib/prisma";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 import { enforceMemberGatePage } from "@/lib/member-gate-server";
 import {
   getJakartaWeekBounds,
@@ -57,7 +58,7 @@ export async function generateMetadata({
     member
       ? {
           rpNickname: member.rpNickname,
-          rankName: member.currentRank?.name,
+          rankName: rankDisplayLabel(member.currentRank?.name),
           totalXp: member.totalXp,
           weeklyStreak: member.weeklyStreak,
           status: member.status,
@@ -438,8 +439,8 @@ export default async function MemberProfilePage({
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded bg-[#191919] px-4 py-3 metal-border text-xs font-mono"
                 >
                   <span>
-                    {rh.previousRank?.name ?? "Awal"} →{" "}
-                    <strong className="text-[#E32935]">{rh.newRank.name}</strong>
+                    {rh.previousRank ? rankDisplayLabel(rh.previousRank.name) : "Awal"} →{" "}
+                    <strong className="text-[#E32935]">{rankDisplayLabel(rh.newRank.name)}</strong>
                     <span className="text-[#B8B3AE]">
                       {" "}
                       · {formatDateId(rh.createdAt)}

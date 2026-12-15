@@ -18,6 +18,7 @@ import { PublicNav } from "@/components/PublicNav";
 import { PublicPageHero } from "@/components/PublicPageHero";
 import { RevealOnScroll } from "@/components/SceneMotion";
 import { prisma } from "@/lib/prisma";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 import { formatCurrencyIc } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
@@ -367,7 +368,7 @@ export default async function HallOfFamePage() {
                               className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
                               style={{ backgroundColor: m.rankColor }}
                             />
-                            {m.rankName} · Streak {m.weeklyStreak} minggu ·{" "}
+                            {rankDisplayLabel(m.rankName)} · Streak {m.weeklyStreak} minggu ·{" "}
                             {m.verifiedCount} terverifikasi
                           </span>
                           <span className="font-mono mt-3 block text-xl font-bold tabular-nums text-[#F2EFE9]">
@@ -429,7 +430,7 @@ export default async function HallOfFamePage() {
                             ))}
                           </p>
                           <p className="mt-1 font-mono text-[11px] text-[#9E9A97]">
-                            {record.holders[0].rankName}
+                            {rankDisplayLabel(record.holders[0].rankName)}
                             {record.holders.length > 1
                               ? ` · seri ${record.holders.length} member`
                               : ""}

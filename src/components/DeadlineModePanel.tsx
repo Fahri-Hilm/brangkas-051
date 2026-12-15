@@ -6,6 +6,7 @@ import {
   DEADLINE_MODE_LABEL,
   getDeadlineMode,
 } from "@/lib/deadline-mode";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 import type { WeeklyRecap } from "@/lib/treasurer-ops";
 
@@ -203,7 +204,7 @@ export function DeadlineModePanel({
                 >
                   {member.name}
                   {member.rankName ? (
-                    <span className="text-[#9E9A97]"> • {member.rankName}</span>
+                    <span className="text-[#9E9A97]"> • {rankDisplayLabel(member.rankName)}</span>
                   ) : null}
                   {member.status === "REVIEW" ? " • review" : ""}
                 </li>

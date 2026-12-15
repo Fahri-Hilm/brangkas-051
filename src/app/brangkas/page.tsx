@@ -28,6 +28,7 @@ import {
   Magnetic,
 } from "@/components/SceneMotion";
 import { prisma } from "@/lib/prisma";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { OFFICIAL_CONTRIBUTION_RULES } from "@/lib/rules";
 import { computeWeeklyRecap } from "@/lib/treasurer-ops";
@@ -602,7 +603,7 @@ export default async function BrangkasHomePage() {
                           {member.rpNickname}
                         </span>
                         <span className="mt-0.5 block truncate font-mono text-[11px] text-[#B8B3AE]">
-                          {member.currentRank?.name ?? "New Face"} • Streak{" "}
+                          {rankDisplayLabel(member.currentRank?.name)} • Streak{" "}
                           {member.weeklyStreak} mgg
                         </span>
                         <span className="mt-1 block font-mono text-sm font-bold tabular-nums text-[#F2EFE9] sm:text-base">
@@ -633,7 +634,7 @@ export default async function BrangkasHomePage() {
                                 {member.rpNickname}
                               </span>
                               <span className="block font-mono text-[11px] text-[#B8B3AE]">
-                                {member.currentRank?.name ?? "New Face"} •
+                                {rankDisplayLabel(member.currentRank?.name)} •
                                 Streak: {member.weeklyStreak} mgg
                               </span>
                             </span>
@@ -657,7 +658,7 @@ export default async function BrangkasHomePage() {
             index="03"
             kicker="Roster 051"
             title="Struktur Keluarga"
-            description={`${data.activeMembersCount} personel aktif, rekor streak ${data.streakRecord} minggu. Setiap rank adalah tanggung jawab — dari Prospek sampai Ketua.`}
+            description={`${data.activeMembersCount} personel aktif, rekor streak ${data.streakRecord} minggu. Setiap rank adalah tanggung jawab — dari Prospek sampai ${rankDisplayLabel("Ketua")}.`}
             headingId="roster-heading"
           />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
@@ -696,7 +697,7 @@ export default async function BrangkasHomePage() {
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className="truncate font-mono text-[11px] text-[#A8A5A0]">
-                              {rank.name}
+                              {rankDisplayLabel(rank.name)}
                             </span>
                             <span
                               className="h-2 w-2 shrink-0 rounded-full"

@@ -1,5 +1,7 @@
 "use client";
 
+import { rankDisplayLabel } from "@/lib/rank-labels";
+
 import React, { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy, Flame } from "lucide-react";
@@ -117,7 +119,7 @@ export default function LeaderboardPage() {
                         {m.rpNickname}
                       </span>
                       <span className="font-mono mt-1 block text-xs text-[#9E9A97]">
-                        {m.currentRank?.name ?? "Prospek"} • Streak {m.weeklyStreak} minggu
+                        {rankDisplayLabel(m.currentRank?.name)} • Streak {m.weeklyStreak} minggu
                       </span>
                       <span className="font-mono mt-3 block text-xl font-bold text-[#F2EFE9]">
                         <AnimatedNumber value={m.periodXp} /> XP
@@ -157,7 +159,7 @@ export default function LeaderboardPage() {
                         {m.rpNickname}
                       </p>
                       <p className="font-mono text-xs text-[#B8B3AE]">
-                        {m.currentRank?.name ?? "New Face"}
+                        {rankDisplayLabel(m.currentRank?.name)}
                       </p>
                     </div>
                   </div>

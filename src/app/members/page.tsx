@@ -1,5 +1,7 @@
 "use client";
 
+import { rankDisplayLabel } from "@/lib/rank-labels";
+
 import React, { startTransition, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -167,7 +169,7 @@ function MembersDirectory() {
                         : "border border-[#2E2C2B] bg-[#191919] text-[#9E9A97] hover:text-[#F2EFE9]"
                     }`}
                   >
-                    {rank === "ALL" ? "Semua" : rank} {count}
+                    {rank === "ALL" ? "Semua" : rankDisplayLabel(rank)} {count}
                   </button>
                 );
               }
@@ -194,11 +196,11 @@ function MembersDirectory() {
             className={`rounded bg-[#111111] border border-white/15 px-3.5 py-2.5 min-h-[44px] font-mono text-xs text-[#F2F0EC] focus:border-[#A71924] ${FOCUS_RING}`}
           >
             <option value="ALL">SEMUA PANGKAT ({members.length})</option>
-            <option value="Ketua">Ketua</option>
-            <option value="Wakil">Wakil</option>
+            <option value="Ketua">{rankDisplayLabel("Ketua")}</option>
+            <option value="Wakil">{rankDisplayLabel("Wakil")}</option>
             <option value="Penasihat">Penasihat</option>
             <option value="Senior">Senior</option>
-            <option value="Junior">Junior</option>
+            <option value="Junior">{rankDisplayLabel("Junior")}</option>
             <option value="Prospek">Prospek</option>
           </select>
           <div className="flex gap-2">
@@ -262,7 +264,7 @@ function MembersDirectory() {
                           {m.rpNickname}
                         </h2>
                         <p className="font-mono text-xs text-[#9E9A97]">
-                          {m.currentRank?.name ?? "Prospek"}
+                          {rankDisplayLabel(m.currentRank?.name)}
                         </p>
                       </div>
                     </div>

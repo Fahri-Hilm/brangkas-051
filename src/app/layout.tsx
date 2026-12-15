@@ -11,6 +11,7 @@ import {
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 import { PortfolioAudioPlayer } from "@/components/PortfolioAudioPlayer";
+import { PortfolioLangProvider } from "@/components/PortfolioLang";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -120,7 +121,7 @@ export default function RootLayout({
         {/* Persistent theme song: one instance for the whole session so
             switching portfolio tabs never pauses/restarts playback. */}
         <PortfolioAudioPlayer />
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider><PortfolioLangProvider>{children}</PortfolioLangProvider></MotionProvider>
       </body>
     </html>
   );

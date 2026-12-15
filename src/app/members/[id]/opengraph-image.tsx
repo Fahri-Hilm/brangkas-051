@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { loadOgLogoDataUri, OgFrame, OG_SIZE } from "@/lib/og-image";
 import { shapeOgProfile } from "@/lib/og-profile";
 import { prisma } from "@/lib/prisma";
+import { rankDisplayLabel } from "@/lib/rank-labels";
 
 export const alt = "Profil member BRANGKAS 051";
 export const size = OG_SIZE;
@@ -46,7 +47,7 @@ export default async function Image({
     member
       ? {
           rpNickname: member.rpNickname,
-          rankName: member.currentRank?.name,
+          rankName: rankDisplayLabel(member.currentRank?.name),
           totalXp: member.totalXp,
           weeklyStreak: member.weeklyStreak,
           status: member.status,

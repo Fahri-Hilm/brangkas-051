@@ -36,9 +36,9 @@ export function PortfolioPortalCard() {
           Portofolio
         </h2>
         <p className="mt-2 text-sm text-[#A8A5A0]">
-          Perkenalan geng, sistem brangkas, teknologi scanner MoonLoader, Hall
-          of Fame, showcase, dan cara gabung jadi Prospek. Lagu tema 051
-          mulai diputar saat kamu masuk.
+          Sejarah Chicago sampe Los Santos, kultur keluarga, ACT, BLOODLINE
+          051, dan cara masuk jadi Prospek. Klik, lagu tema 051 langsung
+          jalan.
         </p>
         <span className="mt-5 inline-flex items-center gap-2 font-display text-sm uppercase tracking-[0.18em] text-[#E32935]">
           Lihat Portofolio

@@ -122,6 +122,9 @@ model User {
   createdScanApiKeys    ScanApiKey[]             @relation("ScanApiKeyCreatedBy")
   appliedVaultScans     VaultScan[]              @relation("VaultScanAppliedBy")
   uploadedPortfolioAudio PortfolioAudio[]        @relation("PortfolioAudioUploadedBy")
+  createdPortfolioActs   PortfolioAct[]          @relation("PortfolioActCreatedBy")
+  uploadedPortfolioPhotos PortfolioPhoto[]       @relation("PortfolioPhotoUploadedBy")
+  uploadedPortfolioMaps  PortfolioMap[]          @relation("PortfolioMapUploadedBy")
 
   @@index([roleId])
   @@map("users")
@@ -455,4 +458,51 @@ model PortfolioAudio {
   updatedAt    DateTime @updatedAt
 
   @@map("portfolio_audio")
+}
+
+model PortfolioAct {
+  id           String   @id @default(uuid()) @db.Uuid
+  title        String
+  youtubeId    String
+  synopsisId   String
+  synopsisEn   String   @default("")
+  sortOrder    Int      @default(0)
+  isPublished  Boolean  @default(true)
+  createdById  String   @db.Uuid
+  createdBy    User     @relation("PortfolioActCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@map("portfolio_acts")
+}
+
+model PortfolioPhoto {
+  id           String   @id @default(uuid()) @db.Uuid
+  data         Bytes
+  mimeType     String
+  sizeBytes    Int
+  captionId    String   @default("")
+  captionEn    String   @default("")
+  sortOrder    Int      @default(0)
+  uploadedById String   @db.Uuid
+  uploadedBy   User     @relation("PortfolioPhotoUploadedBy", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([sortOrder, createdAt])
+  @@map("portfolio_photos")
+}
+
+model PortfolioMap {
+  id           String   @id @default(uuid()) @db.Uuid
+  data         Bytes
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String   @db.Uuid
+  uploadedBy   User     @relation("PortfolioMapUploadedBy", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("portfolio_map")
 }

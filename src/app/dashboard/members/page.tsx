@@ -1,5 +1,7 @@
 "use client";
 
+import { rankDisplayLabel } from "@/lib/rank-labels";
+
 import React, { startTransition, useEffect, useState } from "react";
 import { UserPlus, Edit3, Power, ShieldAlert } from "lucide-react";
 import { Magnetic, TextReveal } from "@/components/SceneMotion";
@@ -340,7 +342,7 @@ export default function DashboardMembersPage() {
                   </span>
                 </div>
                 <p className="font-mono text-xs text-[#9E9A97] mt-0.5">
-                  {m.currentRank?.name ?? "New Face"} • {m.totalXp} XP • Streak{" "}
+                  {rankDisplayLabel(m.currentRank?.name)} • {m.totalXp} XP • Streak{" "}
                   {m.weeklyStreak}w
                 </p>
                 {m.privateNotes && (

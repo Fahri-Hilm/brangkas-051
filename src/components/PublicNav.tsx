@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
 import { isBrangkasPagePath } from "@/lib/member-gate";
+import { PortfolioLangToggle, usePortfolioLang } from "./PortfolioLang";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]";
@@ -34,14 +35,14 @@ const BRANGKAS_LINKS = [
 ];
 
 /** Public portfolio: gang introduction, recruitment, showcase. */
-const PORTFOLIO_LINKS = [
-  { href: "/portofolio", label: "PORTOFOLIO" },
-  { href: "/hall-of-fame", label: "HALL OF FAME" },
-  { href: "/showcase", label: "SHOWCASE" },
-  { href: "/join", label: "GABUNG" },
-  { href: "/poster", label: "POSTER" },
-  { href: "/", label: "PORTAL" },
-];
+const PORTFOLIO_LINK_HREFS = [
+  { href: "/portofolio", key: "portfolio" },
+  { href: "/portofolio/act", key: "act" },
+  { href: "/portofolio/bloodline", key: "bloodline" },
+  { href: "/hall-of-fame", key: "hall" },
+  { href: "/join", key: "join" },
+  { href: "/", key: "portal" },
+] as const;
 
 const MOBILE_BOTTOM_LINKS = [
   { href: "/brangkas", label: "BRANGKAS", icon: Home },
@@ -59,7 +60,11 @@ export function PublicNav({
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const links = variant === "portofolio" ? PORTFOLIO_LINKS : BRANGKAS_LINKS;
+  const { copy } = usePortfolioLang();
+  const links =
+    variant === "portofolio"
+      ? PORTFOLIO_LINK_HREFS.map((l) => ({ href: l.href, label: copy.nav[l.key] }))
+      : BRANGKAS_LINKS;
 
   // Client-side second layer: after an OWNER code rotation, a stale gate
   // cookie passes middleware signature checks but must re-enter the code.
@@ -154,6 +159,7 @@ export function PublicNav({
           </nav>
 
           <div className="flex items-center gap-2">
+            {variant === "portofolio" && <PortfolioLangToggle />}
             {variant === "brangkas" && (
               <>
                 <Link
