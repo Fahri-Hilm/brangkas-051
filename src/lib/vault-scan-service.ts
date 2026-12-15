@@ -11,49 +11,53 @@ import {
 } from "./vault-scan";
 
 /**
- * Create a PENDING scan, idempotent by clientScanId, or by identical
- * payload hash from the same scanner within 10 minutes (double-send guard).
+ * Create a PENDING scan with layered double-entry protection:
+ * 1. clientScanId unique (stable per Lua scan session, retry-safe),
+ * 2. content hash dedupe against any PENDING/APPLIED scan (no time window,
+ *    any scanner) — identical contents never enter twice,
+ * 3. advisory lock serializes concurrent identical sends/imports.
+ * A REJECTED scan does not block re-sending the same contents.
  */
 export async function createVaultScan(
   payload: VaultScanPayload,
   apiKeyId: string | null
 ) {
-  if (payload.clientScanId) {
-    const existing = await prisma.vaultScan.findUnique({
-      where: { clientScanId: payload.clientScanId },
+  const payloadHash = hashScanPayload(payload);
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payloadHash}))`;
+    if (payload.clientScanId) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payload.clientScanId}))`;
+      const existing = await tx.vaultScan.findUnique({
+        where: { clientScanId: payload.clientScanId },
+        select: { id: true, status: true },
+      });
+      if (existing) return { scan: existing, duplicate: true };
+    }
+    const identical = await tx.vaultScan.findFirst({
+      where: { payloadHash, status: { in: ["PENDING", "APPLIED"] } },
+      orderBy: { createdAt: "desc" },
       select: { id: true, status: true },
     });
-    if (existing) return { scan: existing, duplicate: true };
-  }
+    if (identical) return { scan: identical, duplicate: true };
 
-  const payloadHash = hashScanPayload(payload);
-  const recent = await prisma.vaultScan.findFirst({
-    where: {
-      payloadHash,
-      scannerName: payload.scannerName,
-      createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, status: true },
+    const scan = await tx.vaultScan.create({
+      data: {
+        clientScanId: payload.clientScanId ?? null,
+        payloadHash,
+        source: payload.source,
+        scannerName: payload.scannerName,
+        payload: payload as unknown as Prisma.InputJsonValue,
+        summary: summarizeScan(payload) as unknown as Prisma.InputJsonValue,
+        apiKeyId,
+      },
+      select: { id: true, status: true },
+    });
+    return { scan, duplicate: false };
   });
-  if (recent) return { scan: recent, duplicate: true };
-
-  const scan = await prisma.vaultScan.create({
-    data: {
-      clientScanId: payload.clientScanId ?? null,
-      payloadHash,
-      source: payload.source,
-      scannerName: payload.scannerName,
-      payload: payload as unknown as Prisma.InputJsonValue,
-      summary: summarizeScan(payload) as unknown as Prisma.InputJsonValue,
-      apiKeyId,
-    },
-    select: { id: true, status: true },
-  });
-  return { scan, duplicate: false };
 }
 
 export interface ApplyScanResult {
+  alreadyApplied?: boolean;
   itemsUpdated: number;
   itemsCreated: number;
   cashAdjustment: number | null;
@@ -84,6 +88,21 @@ export async function applyVaultScan(
       data: { status: "APPLIED", appliedById: actor.userId, appliedAt: new Date() },
     });
     if (claimed.count === 0) {
+      // Idempotent apply: double-click / concurrent apply of an already
+      // applied scan is a no-op success, never a second stock/cash change.
+      const existing = await tx.vaultScan.findUnique({
+        where: { id: scanId },
+        select: { status: true },
+      });
+      if (existing?.status === "APPLIED") {
+        return {
+          alreadyApplied: true,
+          itemsUpdated: 0,
+          itemsCreated: 0,
+          cashAdjustment: 0,
+          logsImported: 0,
+        };
+      }
       throw new Error("Scan tidak ditemukan atau sudah diproses.");
     }
     const scan = await tx.vaultScan.findUniqueOrThrow({ where: { id: scanId } });

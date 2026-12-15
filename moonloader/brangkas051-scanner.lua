@@ -38,6 +38,7 @@ local function resetScan()
     logs = {},       -- list, dedupe by key
     logKeys = {},
     pages = {},
+    sessionId = nil, -- stabil selama sesi scan; retry tidak membuat data dobel
   }
 end
 resetScan()
@@ -207,9 +208,12 @@ local function buildPayload()
     scanner = name or "unknown"
   end
 
-  return ('{"clientScanId":"scan-%d-%d","source":"moonloader","scannerName":"%s",'
+  if not scan.sessionId then
+    scan.sessionId = ("scan-%d-%d"):format(os.time(), math.random(100000, 999999))
+  end
+  return ('{"clientScanId":"%s","source":"moonloader","scannerName":"%s",'
     .. '"items":[%s],"weapons":[%s],"money":{%s},"logs":[%s]}')
-    :format(os.time(), math.random(100000, 999999), jsonEscape(scanner),
+    :format(scan.sessionId, jsonEscape(scanner),
       table.concat(items, ","), table.concat(weapons, ","),
       table.concat(money, ","), table.concat(logs, ","))
 end

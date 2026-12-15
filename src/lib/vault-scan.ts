@@ -187,13 +187,21 @@ export function diffScanAgainstStock(
   });
 }
 
+/**
+ * Content-only hash: identical vault contents hash identically regardless of
+ * clientScanId, scanner name, source, entry order, or duplicate log rows.
+ * This is the server-side double-entry guard for re-sends and re-imports.
+ */
 export function hashScanPayload(payload: VaultScanPayload): string {
+  const entries = aggregateScanEntries(payload).map((e) => [
+    normalizeItemName(e.name),
+    e.quantity,
+  ]);
+  const logHashes = [...new Set(payload.logs.map(vaultLogDedupeHash))].sort();
   const canonical = JSON.stringify({
-    scannerName: payload.scannerName,
-    items: [...payload.items].sort((a, b) => a.name.localeCompare(b.name)),
-    weapons: [...payload.weapons].sort((a, b) => a.name.localeCompare(b.name)),
-    money: payload.money ?? null,
-    logs: payload.logs,
+    entries,
+    cleanMoney: payload.money?.clean ?? null,
+    logHashes,
   });
   return createHash("sha256").update(canonical).digest("hex");
 }

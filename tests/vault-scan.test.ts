@@ -200,3 +200,45 @@ test("pending scan badge maps to scan nav", () => {
   });
   assert.equal(badgeForNavHref("/dashboard/scan", badges)?.count, 2);
 });
+
+test("content hash ignores clientScanId, scanner, order, duplicate logs", () => {
+  const base = vaultScanPayloadSchema.parse({
+    clientScanId: "scan-111-111",
+    scannerName: "Jack_North",
+    items: parseLemariDialog(LEMARI_PAGE_1),
+    weapons: parseHolsterDialog(HOLSTER),
+    money: parseMoneyVaultDialog(MONEY_VAULT),
+    logs: parseVaultLogsDialog(LOGS_PAGE_1),
+  });
+  const resent = vaultScanPayloadSchema.parse({
+    clientScanId: "scan-999-999",
+    scannerName: "Orang_Lain",
+    source: "import-json",
+    items: [...base.items].reverse(),
+    weapons: [...base.weapons].reverse(),
+    money: { dirty: 0, clean: 210315 },
+    logs: [...base.logs].reverse().concat(base.logs[0]),
+  });
+  assert.equal(hashScanPayload(base), hashScanPayload(resent));
+  const changed = vaultScanPayloadSchema.parse({
+    ...base,
+    items: base.items.map((i) =>
+      i.name === "Material" ? { ...i, quantity: i.quantity + 1 } : i
+    ),
+  });
+  assert.notEqual(hashScanPayload(base), hashScanPayload(changed));
+});
+
+test("re-applying identical snapshot yields zero diffs", () => {
+  const payload = vaultScanPayloadSchema.parse({
+    scannerName: "Jack_North",
+    items: parseLemariDialog(LEMARI_PAGE_1),
+    weapons: parseHolsterDialog(HOLSTER),
+    money: parseMoneyVaultDialog(MONEY_VAULT),
+  });
+  const stock = new Map(
+    aggregateScanEntries(payload).map((e) => [normalizeItemName(e.name), e.quantity])
+  );
+  const diff = diffScanAgainstStock(payload, stock);
+  assert.ok(diff.every((d) => d.diff === 0 && !d.isNew));
+});
