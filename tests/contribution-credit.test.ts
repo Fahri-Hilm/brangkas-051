@@ -10,28 +10,30 @@ import {
 } from "../src/lib/contribution-credit-shared";
 import { validateContributionAmount } from "../src/lib/rules";
 
-test("quota per method: Material 500, Daun Kanabis 100, Uang IC 25000", () => {
-  assert.equal(quotaFor("MATERIAL"), 500);
+test("quota per method: Material 200, Daun Kanabis 100, Uang IC 25000", () => {
+  assert.equal(quotaFor("MATERIAL"), 200);
   assert.equal(quotaFor("DAUN_KANABIS"), 100);
   assert.equal(quotaFor("UANG_IC"), 25000);
 });
 
-test("Material 250 is not lunas, 500 is, no upper cap", () => {
-  assert.equal(validateContributionAmount("MATERIAL", 250).valid, false);
-  assert.equal(validateContributionAmount("MATERIAL", 499).valid, false);
-  assert.equal(validateContributionAmount("MATERIAL", 500).valid, true);
+test("Material 150 is not lunas, 200 is, no upper cap", () => {
+  assert.equal(validateContributionAmount("MATERIAL", 150).valid, false);
+  assert.equal(validateContributionAmount("MATERIAL", 199).valid, false);
+  assert.equal(validateContributionAmount("MATERIAL", 200).valid, true);
   assert.equal(validateContributionAmount("MATERIAL", 5000).valid, true);
-  assert.equal(splitOverpayment("MATERIAL", 250).complete, false);
-  assert.equal(splitOverpayment("MATERIAL", 250).excess, 0);
+  assert.equal(splitOverpayment("MATERIAL", 150).complete, false);
+  assert.equal(splitOverpayment("MATERIAL", 150).excess, 0);
+  assert.equal(splitOverpayment("MATERIAL", 250).complete, true);
+  assert.equal(splitOverpayment("MATERIAL", 250).excess, 50);
 });
 
 test("excess over quota becomes credit, unlimited", () => {
   assert.deepEqual(splitOverpayment("MATERIAL", 1000), {
-    quota: 500,
-    excess: 500,
+    quota: 200,
+    excess: 800,
     complete: true,
   });
-  assert.equal(splitOverpayment("MATERIAL", 2750).excess, 2250);
+  assert.equal(splitOverpayment("MATERIAL", 2750).excess, 2550);
   assert.equal(splitOverpayment("DAUN_KANABIS", 350).excess, 250);
 });
 
@@ -47,41 +49,41 @@ test("Uang IC never earns credit, cash goes to treasury as-is", () => {
   );
 });
 
-test("deposit 1500 Material: next two weeks auto lunas, then deposit again", () => {
-  const weeks = simulateCreditWeeks("MATERIAL", 1500, 3);
+test("deposit 600 Material: next two weeks auto lunas, then deposit again", () => {
+  const weeks = simulateCreditWeeks("MATERIAL", 600, 3);
   assert.deepEqual(weeks, [
-    { week: 1, appliedFromCredit: 500, complete: true, creditAfter: 500 },
-    { week: 2, appliedFromCredit: 500, complete: true, creditAfter: 0 },
+    { week: 1, appliedFromCredit: 200, complete: true, creditAfter: 200 },
+    { week: 2, appliedFromCredit: 200, complete: true, creditAfter: 0 },
     { week: 3, appliedFromCredit: 0, complete: false, creditAfter: 0 },
   ]);
 });
 
-test("deposit 1000 Material: next week auto lunas, following week deposit again", () => {
-  const weeks = simulateCreditWeeks("MATERIAL", 1000, 2);
+test("deposit 400 Material: next week auto lunas, following week deposit again", () => {
+  const weeks = simulateCreditWeeks("MATERIAL", 400, 2);
   assert.equal(weeks[0].complete, true);
   assert.equal(weeks[0].creditAfter, 0);
   assert.equal(weeks[1].complete, false);
 });
 
 test("partial credit applies and leaves a shortfall to top up", () => {
-  const plan = planCreditApplication([{ method: "MATERIAL", balance: 250 }]);
+  const plan = planCreditApplication([{ method: "MATERIAL", balance: 100 }]);
   assert.deepEqual(plan, {
     method: "MATERIAL",
-    applied: 250,
+    applied: 100,
     remaining: 0,
-    quota: 500,
+    quota: 200,
     complete: false,
-    shortfall: 250,
+    shortfall: 100,
   });
-  // 750 deposit -> 250 credit -> next week needs 250 top-up
-  const weeks = simulateCreditWeeks("MATERIAL", 750, 1);
-  assert.equal(weeks[0].appliedFromCredit, 250);
+  // 300 deposit -> 100 credit -> next week needs 100 top-up
+  const weeks = simulateCreditWeeks("MATERIAL", 300, 1);
+  assert.equal(weeks[0].appliedFromCredit, 100);
   assert.equal(weeks[0].complete, false);
 });
 
 test("plan picks full coverage over partial across item methods", () => {
   const plan = planCreditApplication([
-    { method: "MATERIAL", balance: 250 },
+    { method: "MATERIAL", balance: 100 },
     { method: "DAUN_KANABIS", balance: 100 },
   ]);
   assert.equal(plan?.method, "DAUN_KANABIS");
@@ -91,7 +93,7 @@ test("plan picks full coverage over partial across item methods", () => {
 test("no credit, no plan; negative balance never auto-applies", () => {
   assert.equal(planCreditApplication([]), null);
   assert.equal(
-    planCreditApplication([{ method: "MATERIAL", balance: -500 }]),
+    planCreditApplication([{ method: "MATERIAL", balance: -200 }]),
     null
   );
 });

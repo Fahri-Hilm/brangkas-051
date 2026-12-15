@@ -31,16 +31,17 @@ test("contribution amounts enforce quota minimum, no upper cap", () => {
   assert.equal(validateContributionAmount("DAUN_KANABIS", 100).valid, true);
   assert.equal(validateContributionAmount("DAUN_KANABIS", 500).valid, true);
 
-  // Material quota is 500: 250 is not lunas.
-  assert.equal(validateContributionAmount("MATERIAL", 250).valid, false);
-  assert.equal(validateContributionAmount("MATERIAL", 499).valid, false);
-  assert.equal(validateContributionAmount("MATERIAL", 500).valid, true);
+  // Material quota is 200/week: 150 is not lunas, 250 is.
+  assert.equal(validateContributionAmount("MATERIAL", 150).valid, false);
+  assert.equal(validateContributionAmount("MATERIAL", 199).valid, false);
+  assert.equal(validateContributionAmount("MATERIAL", 200).valid, true);
+  assert.equal(validateContributionAmount("MATERIAL", 250).valid, true);
   assert.equal(validateContributionAmount("MATERIAL", 5000).valid, true);
 
   assert.equal(validateContributionAmount("UANG_IC", 24999).valid, false);
   assert.equal(validateContributionAmount("UANG_IC", 25000).valid, true);
   assert.equal(validateContributionAmount("UANG_IC", 100000).valid, true);
 
-  assert.equal(validateContributionAmount("MATERIAL", 500.5).valid, false);
+  assert.equal(validateContributionAmount("MATERIAL", 200.5).valid, false);
   assert.equal(validateContributionAmount("MATERIAL", 0).valid, false);
 });

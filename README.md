@@ -11,7 +11,7 @@ Periode berjalan **Jumat 00:00 sampai Kamis 23:59:59 WIB**.
 | Metode | Jumlah resmi | Tujuan ledger |
 | --- | ---: | --- |
 | Daun Kanabis | minimal 100 | Item inventory `Daun Ganja` |
-| Material | minimal 500 | Item inventory `Material` |
+| Material | minimal 200 | Item inventory `Material` |
 | Uang IC | minimal 25.000 | Ledger finansial |
 
 Tidak ada batas atas setoran. Kelebihan di atas kuota mingguan menjadi

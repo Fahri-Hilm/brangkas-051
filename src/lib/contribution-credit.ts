@@ -11,7 +11,7 @@ type Tx = Prisma.TransactionClient;
 /**
  * Overpayment carryover credit.
  *
- * Weekly quota = rule.min (MATERIAL 500, DAUN_KANABIS 100, UANG_IC 25000).
+ * Weekly quota = rule.min (MATERIAL 200, DAUN_KANABIS 100, UANG_IC 25000).
  * There is NO deposit cap: any amount >= quota can be approved.
  * Carryover credit applies per item method (Material, Daun Kanabis):
  * excess over quota becomes credit for that member + method.

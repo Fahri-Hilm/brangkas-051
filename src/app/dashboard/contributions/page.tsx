@@ -518,13 +518,13 @@ export default function DashboardContributionsPage() {
                 const val = e.target.value as ContributionMethod;
                 setMethod(val);
                 if (val === "DAUN_KANABIS") setQuantity("100");
-                if (val === "MATERIAL") setQuantity("500");
+                if (val === "MATERIAL") setQuantity("200");
                 if (val === "UANG_IC") setQuantity("25000");
               }}
               className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             >
               <option value="DAUN_KANABIS">Daun Kanabis (kuota 100+, lebihnya kredit)</option>
-              <option value="MATERIAL">Material (kuota 500+, lebihnya kredit)</option>
+              <option value="MATERIAL">Material (kuota 200+, lebihnya kredit)</option>
               <option value="UANG_IC">Uang IC ($25.000+, tanpa kredit)</option>
             </select>
           </div>

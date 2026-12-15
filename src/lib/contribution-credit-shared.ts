@@ -3,7 +3,7 @@ import { OFFICIAL_CONTRIBUTION_RULES } from "./rules";
 
 /**
  * Pure overpayment-credit math (no DB). Weekly quota = rule.min
- * (MATERIAL 500, DAUN_KANABIS 100, UANG_IC 25000), no deposit cap.
+ * (MATERIAL 200, DAUN_KANABIS 100, UANG_IC 25000), no deposit cap.
  * Credit applies per item method; UANG_IC never earns credit.
  */
 

@@ -153,7 +153,7 @@ export async function POST(req: NextRequest) {
 
       // Partial credit / partial deposit already on this row counts
       // toward quota: a same-method deposit on a PENDING row is a
-      // top-up (e.g. Material 250 of 500, deposit 250 more), quantity
+      // top-up (e.g. Material 100 of 200, deposit 100 more), quantity
       // stores the total. A REVIEW row is a correction, so only the
       // credit-applied portion carries over. Recording a different
       // method refunds the applied credit first.

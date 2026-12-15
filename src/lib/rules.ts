@@ -11,8 +11,8 @@ export const TIMEZONE = "Asia/Jakarta";
  * the excess becomes carryover credit that auto-applies to following
  * weeks; Uang IC goes to the treasury as-is with no credit
  * (see contribution-credit.ts).
- * Material quota is 500 (corrected 2026-12-15; the old 200-250 range
- * wrongly marked 250 as COMPLETE).
+ * Material quota is 200 per week (Owner decision 2026-12-16, replacing
+ * the brief 500 quota; excess over 200 becomes carryover credit).
  */
 export const OFFICIAL_CONTRIBUTION_RULES = {
   DAUN_KANABIS: {
@@ -24,7 +24,7 @@ export const OFFICIAL_CONTRIBUTION_RULES = {
   MATERIAL: {
     label: "Material",
     unit: "pcs",
-    min: 500,
+    min: 200,
     frequency: "Weekly",
   },
   UANG_IC: {
