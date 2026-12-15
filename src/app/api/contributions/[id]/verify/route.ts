@@ -9,6 +9,10 @@ import {
   contributionInventoryTarget,
 } from "@/lib/data-integrity";
 import { XP_REWARDS, validateContributionAmount } from "@/lib/rules";
+import {
+  earnOverpaymentCredit,
+  refundAppliedCredit,
+} from "@/lib/contribution-credit";
 import { grantXpTransaction } from "@/lib/xp-rank-service";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
@@ -46,10 +50,24 @@ export async function POST(
 
     if (parsed.action === "REJECT") {
       const updated = await prisma.$transaction(async (tx) => {
+        const before = await tx.contribution.findUniqueOrThrow({
+          where: { id },
+          select: {
+            memberId: true,
+            method: true,
+            creditApplied: true,
+          },
+        });
         const claimed = await tx.contribution.updateMany({
           where: { id, status: { in: ["PENDING", "REVIEW"] } },
           data: {
             status: "PENDING",
+            // Reset the recorded deposit; applied credit is refunded
+            // below so a rejection never eats the member's credit.
+            method: null,
+            quantity: 0,
+            creditApplied: 0,
+            submittedAt: null,
             verifiedById: session.userId,
             verifiedAt: new Date(),
             notes: parsed.reason
@@ -59,6 +77,18 @@ export async function POST(
         });
         if (claimed.count === 0) {
           throw new VerifyConflictError("Contribution is already verified.");
+        }
+
+        if (before.method && before.creditApplied > 0) {
+          await refundAppliedCredit(tx, {
+            contributionId: id,
+            memberId: before.memberId,
+            method: before.method,
+            creditApplied: before.creditApplied,
+            actorId: session.userId,
+            actorName: session.displayName,
+            reason: "Setoran ditolak, kredit yang terpakai dikembalikan",
+          });
         }
 
         const contribution = await tx.contribution.findUniqueOrThrow({
@@ -185,12 +215,21 @@ export async function POST(
         });
       }
 
+      // Only the newly deposited portion hits inventory/cash; the
+      // credit-applied portion was already credited when it was
+      // originally deposited as overpayment.
+      const depositedQuantity = Math.max(
+        0,
+        contribution.quantity -
+          contribution.creditApplied -
+          contribution.previouslyCreditedQuantity
+      );
       let creditedItemName: string | null = null;
       if (contribution.method === "UANG_IC") {
         await tx.financialTransaction.create({
           data: {
             txType: "INCOMING",
-            amount: contribution.quantity,
+            amount: depositedQuantity,
             category: "Weekly Contribution",
             description: `Setoran Uang IC — ${contribution.member.rpNickname} (${contribution.period.weekKey})`,
             verificationStatus: "VERIFIED",
@@ -226,7 +265,7 @@ export async function POST(
         await tx.inventoryTransaction.create({
           data: {
             itemId: invItem.id,
-            quantity: contribution.quantity,
+            quantity: depositedQuantity,
             txType: "IN",
             description: `Setoran ${contribution.member.rpNickname} (${contribution.period.weekKey})`,
             relatedRef: contribution.id,
@@ -239,9 +278,27 @@ export async function POST(
         });
         await tx.inventoryItem.update({
           where: { id: invItem.id },
-          data: { currentQuantity: { increment: contribution.quantity } },
+          data: { currentQuantity: { increment: depositedQuantity } },
         });
       }
+
+      await tx.contribution.update({
+        where: { id: contribution.id },
+        data: {
+          previouslyCreditedQuantity:
+            contribution.quantity - contribution.creditApplied,
+        },
+      });
+
+      // No deposit cap: excess over quota becomes carryover credit.
+      const credit = await earnOverpaymentCredit(tx, {
+        memberId: contribution.memberId,
+        method: contribution.method,
+        quantity: contribution.quantity,
+        contributionId: contribution.id,
+        actorId: session.userId,
+        actorName: session.displayName,
+      });
 
       await recordAuditLog(
         {
@@ -257,6 +314,9 @@ export async function POST(
             xpSkippedDuplicate: Boolean(xp.skipped),
             isLate,
             creditedItemName,
+            creditApplied: contribution.creditApplied,
+            creditEarned: credit.creditEarned,
+            creditBalance: credit.creditBalance,
           },
           reason: parsed.reason,
         },
@@ -264,8 +324,10 @@ export async function POST(
       );
 
       return {
-        contribution: updated,
+        contribution: { ...updated, creditEarned: credit.creditEarned },
         xpGranted: xp.granted ? xpAmount : 0,
+        creditEarned: credit.creditEarned,
+        creditBalance: credit.creditBalance,
       };
     });
 

@@ -55,7 +55,7 @@ export async function grantXpTransaction(
     amount: number;
     txType: XpTxType;
     reason: string;
-    createdById: string;
+    createdById: string | null;
     uniqueRewardKey?: string | null;
   },
   db: DbClient = prisma

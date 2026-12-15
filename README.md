@@ -10,9 +10,14 @@ Periode berjalan **Jumat 00:00 sampai Kamis 23:59:59 WIB**.
 
 | Metode | Jumlah resmi | Tujuan ledger |
 | --- | ---: | --- |
-| Daun Kanabis | 100–150 | Item inventory `Daun Ganja` |
-| Material | 200–250 | Item inventory `Material` |
-| Uang IC | tepat 25.000 | Ledger finansial |
+| Daun Kanabis | minimal 100 | Item inventory `Daun Ganja` |
+| Material | minimal 500 | Item inventory `Material` |
+| Uang IC | minimal 25.000 | Ledger finansial |
+
+Tidak ada batas atas setoran. Kelebihan di atas kuota mingguan menjadi
+kredit member per metode dan otomatis menutup kuota minggu berikutnya
+(auto lunas bila cukup, sebagian bila kurang, sisa kredit lanjut ke
+minggu-minggu setelahnya).
 
 Nama item inventory tujuan dapat diganti melalui `SystemSetting`
 `contribution_item_daun_kanabis` dan `contribution_item_material`.

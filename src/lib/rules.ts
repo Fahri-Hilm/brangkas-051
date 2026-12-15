@@ -5,26 +5,32 @@ import type {
 
 export const TIMEZONE = "Asia/Jakarta";
 
+/**
+ * Weekly quota per method (`min`). There is NO deposit cap: any amount at
+ * or above quota is accepted. For item methods (Material, Daun Kanabis)
+ * the excess becomes carryover credit that auto-applies to following
+ * weeks; Uang IC goes to the treasury as-is with no credit
+ * (see contribution-credit.ts).
+ * Material quota is 500 (corrected 2026-12-15; the old 200-250 range
+ * wrongly marked 250 as COMPLETE).
+ */
 export const OFFICIAL_CONTRIBUTION_RULES = {
   DAUN_KANABIS: {
     label: "Daun Kanabis",
     unit: "gram / pcs",
     min: 100,
-    max: 150,
     frequency: "Weekly",
   },
   MATERIAL: {
     label: "Material",
     unit: "pcs",
-    min: 200,
-    max: 250,
+    min: 500,
     frequency: "Weekly",
   },
   UANG_IC: {
     label: "Uang IC",
     unit: "$ IC",
     min: 25000,
-    max: 25000,
     frequency: "Weekly",
   },
 } as const;
@@ -58,16 +64,14 @@ export function validateContributionAmount(
     return { valid: false, reason: "Quantity must be a positive integer." };
   }
   const rule = OFFICIAL_CONTRIBUTION_RULES[method];
-  if (quantity < rule.min || quantity > rule.max) {
-    if (method === "UANG_IC") {
-      return {
-        valid: false,
-        reason: `Uang IC contribution must be exactly $${rule.min.toLocaleString("id-ID")} IC.`,
-      };
-    }
+  // No upper limit: overpayment is accepted, excess becomes credit.
+  if (quantity < rule.min) {
     return {
       valid: false,
-      reason: `${rule.label} must be between ${rule.min} and ${rule.max}.`,
+      reason:
+        method === "UANG_IC"
+          ? `Uang IC minimal $${rule.min.toLocaleString("id-ID")} IC per minggu.`
+          : `${rule.label} minimal ${rule.min} per minggu (kelebihan jadi kredit minggu depan).`,
     };
   }
   return { valid: true };

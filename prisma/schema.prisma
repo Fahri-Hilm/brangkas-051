@@ -164,6 +164,8 @@ model Member {
   contributions Contribution[]
   xpHistory     XpTransaction[]
   rankHistory   RankHistory[]
+  credits       MemberCredit[]
+  creditTransactions ContributionCreditTransaction[]
 
   @@index([status])
   @@index([totalXp(sort: Desc)])
@@ -182,6 +184,7 @@ model ContributionPeriod {
   updatedAt     DateTime        @updatedAt
   contributions Contribution[]
   xpHistory     XpTransaction[]
+  creditTransactions ContributionCreditTransaction[]
 
   @@index([startAt, endAt])
   @@map("contribution_periods")
@@ -195,6 +198,9 @@ model Contribution {
   period         ContributionPeriod   @relation(fields: [periodId], references: [id])
   method         ContributionMethod?
   quantity       Int                  @default(0)
+  creditApplied  Int                  @default(0)
+  creditEarned   Int                  @default(0)
+  previouslyCreditedQuantity Int      @default(0)
   status         ContributionStatus   @default(PENDING)
   isLate         Boolean              @default(false)
   submittedAt    DateTime?
@@ -209,6 +215,7 @@ model Contribution {
   updatedAt      DateTime             @updatedAt
   financialTxs   FinancialTransaction[]
   proof          ContributionProof?
+  creditTransactions ContributionCreditTransaction[]
 
   @@unique([memberId, periodId])
   @@index([periodId, status])
@@ -299,8 +306,8 @@ model XpTransaction {
   txType          XpTxType
   reason          String
   uniqueRewardKey String?             @unique
-  createdById     String              @db.Uuid
-  createdBy       User                @relation(fields: [createdById], references: [id])
+  createdById     String?             @db.Uuid
+  createdBy       User?               @relation(fields: [createdById], references: [id])
   createdAt       DateTime            @default(now())
 
   @@index([memberId, createdAt(sort: Desc)])
@@ -549,4 +556,48 @@ model PortfolioGuestbook {
 
   @@index([status, createdAt(sort: Desc)])
   @@map("portfolio_guestbook")
+}
+
+enum CreditTxType {
+  EARNED_OVERPAYMENT
+  APPLIED_TO_PERIOD
+  REFUNDED
+  REVERSAL_CLAWBACK
+}
+
+/// Carryover credit balance per member + contribution method. Excess over
+/// the weekly quota (rule min) lands here and auto-applies next period.
+model MemberCredit {
+  id        String             @id @default(uuid()) @db.Uuid
+  memberId  String             @db.Uuid
+  member    Member             @relation(fields: [memberId], references: [id])
+  method    ContributionMethod
+  balance   Int                @default(0)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([memberId, method])
+  @@index([memberId])
+  @@map("member_credits")
+}
+
+model ContributionCreditTransaction {
+  id                   String             @id @default(uuid()) @db.Uuid
+  memberId             String             @db.Uuid
+  member               Member             @relation(fields: [memberId], references: [id])
+  method               ContributionMethod
+  txType               CreditTxType
+  delta                Int
+  balanceAfter         Int
+  sourceContributionId String?            @db.Uuid
+  sourceContribution   Contribution?      @relation(fields: [sourceContributionId], references: [id])
+  appliedPeriodId      String?            @db.Uuid
+  appliedPeriod        ContributionPeriod? @relation(fields: [appliedPeriodId], references: [id])
+  idempotencyKey       String             @unique
+  reason               String
+  createdAt            DateTime           @default(now())
+
+  @@index([memberId, createdAt(sort: Desc)])
+  @@index([appliedPeriodId])
+  @@map("contribution_credit_transactions")
 }

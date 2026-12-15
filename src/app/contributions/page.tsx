@@ -26,12 +26,15 @@ interface ContributionRow {
   id: string;
   method: ContributionMethod | null;
   quantity: number;
+  creditApplied?: number;
+  creditEarned?: number;
   status: ContributionStatus;
   submittedAt: string | null;
   member: {
     id: string;
     rpNickname: string;
     currentRank: { name: string } | null;
+    credits?: Array<{ method: ContributionMethod; balance: number }>;
   };
 }
 
@@ -316,6 +319,12 @@ function PublicContributions() {
                             ? `$${r.quantity.toLocaleString("id-ID")} IC`
                             : r.quantity.toLocaleString("id-ID")
                           : "—"}
+                        {r.creditApplied
+                          ? ` (kredit ${r.creditApplied.toLocaleString("id-ID")})`
+                          : ""}
+                        {r.creditEarned
+                          ? ` (+kredit ${r.creditEarned.toLocaleString("id-ID")})`
+                          : ""}
                       </span>
                     </div>
                   </div>

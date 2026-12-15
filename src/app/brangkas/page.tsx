@@ -479,9 +479,9 @@ export default async function BrangkasHomePage() {
                               {rule.label}
                             </p>
                             <p className="font-mono text-xs text-[#A8A5A0]">
-                              {rule.min === rule.max
-                                ? `$${rule.min.toLocaleString("id-ID")} IC`
-                                : `${rule.min}–${rule.max} ${rule.unit}`}
+                              {key === "UANG_IC"
+                                ? `$${rule.min.toLocaleString("id-ID")}+ IC`
+                                : `${rule.min}+ ${rule.unit}`}
                             </p>
                           </div>
                           <div className="shrink-0 text-right font-mono">

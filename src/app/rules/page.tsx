@@ -23,7 +23,7 @@ export default async function RulesPage() {
           kicker="Peraturan Resmi Keluarga"
           title="Aturan"
           accent="051"
-          description="Setiap anggota aktif wajib memilih SATU metode setoran per minggu. Periode berjalan Jumat 00:00 WIB hingga Kamis 23:59 WIB."
+          description="Setiap anggota aktif wajib memilih SATU metode setoran per minggu. Periode berjalan Jumat 00:00 WIB hingga Kamis 23:59 WIB. Setor lebih dari kuota? Kelebihannya jadi kredit dan minggu depan auto lunas, tanpa batas atas."
         />
 
         {/* 3 Official Methods */}
@@ -36,7 +36,7 @@ export default async function RulesPage() {
             <h2 className="font-display text-2xl tracking-wide uppercase mt-1">
               {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.label}
             </h2>
-            <p className="font-mono text-3xl font-bold mt-3">{OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.min} – {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.max} <span className="text-sm text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.unit}</span></p>
+            <p className="font-mono text-3xl font-bold mt-3">{OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.min}+ <span className="text-sm text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.unit}</span></p>
             <p className="text-xs text-[#B8B3AE] mt-1">Kewajiban mingguan</p>
           </div>
 
@@ -47,7 +47,7 @@ export default async function RulesPage() {
             <h2 className="font-display text-2xl tracking-wide uppercase mt-1">
               {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.label}
             </h2>
-            <p className="font-mono text-3xl font-bold mt-3">{OFFICIAL_CONTRIBUTION_RULES.MATERIAL.min} – {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.max} <span className="text-sm text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES.MATERIAL.unit}</span></p>
+            <p className="font-mono text-3xl font-bold mt-3">{OFFICIAL_CONTRIBUTION_RULES.MATERIAL.min}+ <span className="text-sm text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES.MATERIAL.unit}</span></p>
             <p className="text-xs text-[#B8B3AE] mt-1">Kewajiban mingguan</p>
           </div>
 
@@ -58,7 +58,7 @@ export default async function RulesPage() {
             <h2 className="font-display text-2xl tracking-wide uppercase mt-1">
               {OFFICIAL_CONTRIBUTION_RULES.UANG_IC.label}
             </h2>
-            <p className="font-mono text-3xl font-bold mt-3">${OFFICIAL_CONTRIBUTION_RULES.UANG_IC.min.toLocaleString("id-ID")} IC</p>
+            <p className="font-mono text-3xl font-bold mt-3">${OFFICIAL_CONTRIBUTION_RULES.UANG_IC.min.toLocaleString("id-ID")}+ IC</p>
             <p className="text-xs text-[#B8B3AE] mt-1">
               Alternatif apabila tidak menyetor barang
             </p>

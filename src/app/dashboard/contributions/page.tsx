@@ -26,13 +26,19 @@ interface ContributionRow {
   id: string;
   method: ContributionMethod | null;
   quantity: number;
+  creditApplied?: number;
+  creditEarned?: number;
   status: ContributionStatus;
   isLate: boolean;
   notes: string | null;
   proofUrl: string | null;
   hasProof?: boolean;
   proofExpiresAt?: string | null;
-  member: { id: string; rpNickname: string };
+  member: {
+    id: string;
+    rpNickname: string;
+    credits?: Array<{ method: ContributionMethod; balance: number }>;
+  };
 }
 
 interface MemberOption {
@@ -512,14 +518,14 @@ export default function DashboardContributionsPage() {
                 const val = e.target.value as ContributionMethod;
                 setMethod(val);
                 if (val === "DAUN_KANABIS") setQuantity("100");
-                if (val === "MATERIAL") setQuantity("200");
+                if (val === "MATERIAL") setQuantity("500");
                 if (val === "UANG_IC") setQuantity("25000");
               }}
               className="w-full rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 min-h-[44px] text-sm"
             >
-              <option value="DAUN_KANABIS">Daun Kanabis (100–150)</option>
-              <option value="MATERIAL">Material (200–250)</option>
-              <option value="UANG_IC">Uang IC ($25.000)</option>
+              <option value="DAUN_KANABIS">Daun Kanabis (kuota 100+, lebihnya kredit)</option>
+              <option value="MATERIAL">Material (kuota 500+, lebihnya kredit)</option>
+              <option value="UANG_IC">Uang IC ($25.000+, tanpa kredit)</option>
             </select>
           </div>
           <div>
@@ -701,7 +707,25 @@ export default function DashboardContributionsPage() {
                 <p className="font-mono text-xs text-[#9E9A97] mt-1">
                   {r.method ? r.method.replace("_", " ") : "Belum ada metode"} •{" "}
                   {r.quantity > 0 ? r.quantity.toLocaleString("id-ID") : "0"}
+                  {r.creditApplied
+                    ? ` (termasuk kredit ${r.creditApplied.toLocaleString("id-ID")})`
+                    : ""}
+                  {r.creditEarned
+                    ? ` • kredit minggu depan +${r.creditEarned.toLocaleString("id-ID")}`
+                    : ""}
                 </p>
+                {(r.member.credits ?? []).some((c) => c.balance !== 0) && (
+                  <p className="font-mono text-xs text-[#E4B94D] mt-1">
+                    Saldo kredit:{" "}
+                    {(r.member.credits ?? [])
+                      .filter((c) => c.balance !== 0)
+                      .map(
+                        (c) =>
+                          `${c.method.replace("_", " ")} ${c.balance.toLocaleString("id-ID")}`
+                      )
+                      .join(" • ")}
+                  </p>
+                )}
                 {r.notes && (
                   <p className="text-xs text-[#F59E0B] mt-1">{r.notes}</p>
                 )}

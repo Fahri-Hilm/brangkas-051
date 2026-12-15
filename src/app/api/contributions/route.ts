@@ -8,6 +8,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
 import { isProofExpired } from "@/lib/proof-image";
 import { requireMemberAccessForApi } from "@/lib/member-gate-server";
+import { quotaFor, refundAppliedCredit } from "@/lib/contribution-credit";
 
 const recordContributionSchema = z.object({
   memberId: z.string().uuid(),
@@ -60,6 +61,8 @@ export async function GET(req: NextRequest) {
           id: true,
           method: true,
           quantity: true,
+          creditApplied: true,
+          creditEarned: true,
           status: true,
           isLate: true,
           submittedAt: true,
@@ -76,6 +79,9 @@ export async function GET(req: NextRequest) {
               profileImage: true,
               status: true,
               currentRank: { select: { name: true, badgeColor: true } },
+              credits: {
+                select: { method: true, balance: true },
+              },
             },
           },
           ...(isPrivileged
@@ -135,12 +141,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const validation = validateContributionAmount(parsed.method, parsed.quantity);
-    const noteWithValidation = validation.valid
-      ? parsed.notes || null
-      : `[OUT OF OFFICIAL RANGE: ${validation.reason}] ${parsed.notes || ""}`.trim();
-
-    const contribution = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.contribution.findUnique({
         where: {
           memberId_periodId: {
@@ -150,9 +151,60 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      // Partial credit / partial deposit already on this row counts
+      // toward quota: a same-method deposit on a PENDING row is a
+      // top-up (e.g. Material 250 of 500, deposit 250 more), quantity
+      // stores the total. A REVIEW row is a correction, so only the
+      // credit-applied portion carries over. Recording a different
+      // method refunds the applied credit first.
+      let creditApplied = 0;
+      let baseQuantity = 0;
+      if (existing && existing.method === parsed.method) {
+        creditApplied = existing.creditApplied;
+        baseQuantity =
+          existing.status === "PENDING"
+            ? existing.quantity
+            : existing.creditApplied;
+      } else if (existing && existing.creditApplied > 0 && existing.method) {
+        {
+          await refundAppliedCredit(tx, {
+            contributionId: existing.id,
+            memberId: parsed.memberId,
+            method: existing.method,
+            creditApplied: existing.creditApplied,
+            actorId: session.userId,
+            actorName: session.displayName,
+            reason:
+              "Bendahara mencatat metode lain, kredit yang terpakai dikembalikan",
+          });
+        }
+      }
+      const totalQuantity = baseQuantity + parsed.quantity;
+      const validation = validateContributionAmount(
+        parsed.method,
+        totalQuantity
+      );
+      const creditNote =
+        baseQuantity > 0
+          ? `[TOP-UP] Sudah masuk ${baseQuantity} (kredit ${creditApplied}) + setoran ${parsed.quantity} = ${totalQuantity} (kuota ${quotaFor(parsed.method)}).`
+          : null;
+      const noteWithValidation = [
+        creditNote,
+        validation.valid
+          ? parsed.notes || null
+          : `[BELUM LUNAS: ${validation.reason}] ${parsed.notes || ""}`.trim(),
+      ]
+        .filter(Boolean)
+        .join(" ") || null;
+
       const data = {
         method: parsed.method,
-        quantity: parsed.quantity,
+        quantity: totalQuantity,
+        creditApplied,
+        previouslyCreditedQuantity:
+          existing && existing.method === parsed.method
+            ? existing.previouslyCreditedQuantity
+            : 0,
         status: "REVIEW" as const,
         isLate: parsed.isLate ?? false,
         submittedAt: new Date(),
@@ -198,7 +250,9 @@ export async function POST(req: NextRequest) {
           newValue: {
             memberId: parsed.memberId,
             method: parsed.method,
-            quantity: parsed.quantity,
+            quantity: totalQuantity,
+            depositedQuantity: parsed.quantity,
+            creditApplied,
             status: "REVIEW",
             validationOk: validation.valid,
             hasProofUrl: Boolean(parsed.proofUrl),
@@ -207,13 +261,15 @@ export async function POST(req: NextRequest) {
         tx
       );
 
-      return upserted;
+      return { contribution: upserted, validation };
     });
 
     return NextResponse.json(
       {
-        contribution,
-        validationWarning: validation.valid ? null : validation.reason,
+        contribution: result.contribution,
+        validationWarning: result.validation.valid
+          ? null
+          : result.validation.reason,
       },
       { status: 201 }
     );

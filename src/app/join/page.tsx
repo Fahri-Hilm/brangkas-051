@@ -60,8 +60,7 @@ export default function JoinPage() {
                 {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.label}
               </h3>
               <p className="mt-3 font-mono text-3xl font-bold">
-                {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.min} –{" "}
-                {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.max}{" "}
+                {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.min}+{" "}
                 <span className="text-sm text-[#9E9A97]">
                   {OFFICIAL_CONTRIBUTION_RULES.DAUN_KANABIS.unit}
                 </span>
@@ -78,8 +77,7 @@ export default function JoinPage() {
                 {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.label}
               </h3>
               <p className="mt-3 font-mono text-3xl font-bold">
-                {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.min} –{" "}
-                {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.max}{" "}
+                {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.min}+{" "}
                 <span className="text-sm text-[#9E9A97]">
                   {OFFICIAL_CONTRIBUTION_RULES.MATERIAL.unit}
                 </span>

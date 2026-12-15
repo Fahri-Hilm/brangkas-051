@@ -1,4 +1,5 @@
 import { recordAuditLog } from "./audit";
+import { applyCreditsToPeriod } from "./contribution-credit";
 import { shouldResetStreak } from "./data-integrity";
 import { prisma } from "./prisma";
 import { getJakartaWeekBounds } from "./rules";
@@ -104,6 +105,10 @@ export async function ensureCurrentPeriod(referenceDate: Date = new Date()) {
         skipDuplicates: true,
       });
     }
+
+    // Overpayment credit auto-applies to the fresh period: full cover is
+    // auto lunas, partial waits for top-up. Idempotent on replays.
+    await applyCreditsToPeriod(tx, current);
 
     return current;
   });

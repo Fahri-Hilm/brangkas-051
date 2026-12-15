@@ -130,10 +130,28 @@ export default async function MemberProfilePage({
           id: true,
           method: true,
           quantity: true,
+          creditApplied: true,
+          creditEarned: true,
           status: true,
           isLate: true,
           submittedAt: true,
           period: { select: { weekKey: true, label: true } },
+        },
+      },
+      credits: {
+        select: { method: true, balance: true },
+      },
+      creditTransactions: {
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: {
+          id: true,
+          method: true,
+          txType: true,
+          delta: true,
+          balanceAfter: true,
+          reason: true,
+          createdAt: true,
         },
       },
       xpHistory: {
@@ -412,6 +430,16 @@ export default async function MemberProfilePage({
                       {c.method && c.quantity > 0
                         ? ` — ${formatQuantity(c.method, c.quantity)}`
                         : ""}
+                      {c.creditApplied > 0 && (
+                        <span className="ml-2 rounded bg-[#2B1D08] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FDE68A]">
+                          Kredit {c.creditApplied.toLocaleString("id-ID")}
+                        </span>
+                      )}
+                      {c.creditEarned > 0 && (
+                        <span className="ml-2 rounded bg-[#0F291A] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#86EFAC]">
+                          +Kredit {c.creditEarned.toLocaleString("id-ID")}
+                        </span>
+                      )}
                       {c.isLate && (
                         <span className="ml-2 rounded bg-[#2D1608] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FDBA74]">
                           Terlambat
@@ -420,6 +448,64 @@ export default async function MemberProfilePage({
                     </p>
                   </div>
                   <StatusBadge status={c.status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+
+        {/* Kredit Kelebihan Setoran */}
+        <section className="rounded-lg bg-[#111111] metal-border p-5 sm:p-6">
+          <h2 className="font-display text-xl tracking-wider uppercase mb-1">
+            Kredit Kelebihan Setoran
+          </h2>
+          <p className="text-xs text-[#B8B3AE] mb-4">
+            Kelebihan Material/Daun Kanabis di atas kuota jadi kredit dan
+            otomatis menutup kuota minggu berikutnya. Uang IC tidak pakai
+            kredit.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(["MATERIAL", "DAUN_KANABIS"] as const).map((method) => {
+              const balance =
+                member.credits.find((c) => c.method === method)?.balance ?? 0;
+              return (
+                <span
+                  key={method}
+                  className="rounded bg-[#191919] px-3 py-2 font-mono text-xs metal-border"
+                >
+                  {OFFICIAL_CONTRIBUTION_RULES[method].label}:{" "}
+                  <strong className="text-[#E4B94D]">
+                    {balance.toLocaleString("id-ID")}
+                  </strong>
+                </span>
+              );
+            })}
+          </div>
+          {member.creditTransactions.length > 0 && (
+            <div className="mt-4 space-y-2">
+              {member.creditTransactions.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded bg-[#191919] px-4 py-3 metal-border text-xs font-mono"
+                >
+                  <span>
+                    <strong
+                      className={
+                        tx.delta >= 0 ? "text-[#22C55E]" : "text-[#E32935]"
+                      }
+                    >
+                      {tx.delta >= 0 ? "+" : ""}
+                      {tx.delta.toLocaleString("id-ID")}
+                    </strong>{" "}
+                    {OFFICIAL_CONTRIBUTION_RULES[tx.method].label} · saldo{" "}
+                    {tx.balanceAfter.toLocaleString("id-ID")}
+                    <span className="text-[#B8B3AE]">
+                      {" "}
+                      · {formatDateId(tx.createdAt)}
+                    </span>
+                  </span>
+                  <span className="text-[#B8B3AE]">{tx.reason}</span>
                 </div>
               ))}
             </div>
