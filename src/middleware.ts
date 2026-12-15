@@ -43,5 +43,7 @@ export const config = {
     "/inventory/:path*",
     "/leaderboard/:path*",
     "/rules/:path*",
+    "/hall-of-fame/:path*",
+    "/showcase/:path*",
   ],
 };

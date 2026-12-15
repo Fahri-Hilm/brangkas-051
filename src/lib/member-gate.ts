@@ -160,15 +160,18 @@ export const BRANGKAS_PAGE_PREFIXES = [
   "/inventory",
   "/leaderboard",
   "/rules",
+  // Hall of Fame shows per-member records (XP/streak/contribution totals)
+  // and links into the personnel directory: member area, code-gated.
+  "/hall-of-fame",
+  // Showcase names top contributors per member: member area too.
+  "/showcase",
 ] as const;
 
-/** Public portfolio pages (recruitment/showcase), never code-gated. */
+/** Public portfolio pages (recruitment), never code-gated. */
 export const PORTFOLIO_PAGE_PREFIXES = [
   "/portofolio",
   "/join",
   "/poster",
-  "/hall-of-fame",
-  "/showcase",
   "/act",
 ] as const;
 

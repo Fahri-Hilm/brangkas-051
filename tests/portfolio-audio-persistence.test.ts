@@ -9,8 +9,6 @@ test("theme song keeps playing across every portfolio tab", () => {
   for (const path of [
     "/portofolio",
     "/portofolio/gabung",
-    "/hall-of-fame",
-    "/showcase",
     "/join",
     "/poster",
     "/act",
@@ -26,6 +24,8 @@ test("theme song stops outside the portfolio area", () => {
     "/akses",
     "/brangkas",
     "/members",
+    "/hall-of-fame",
+    "/showcase",
     "/login",
     "/dashboard",
     "/dashboard/settings",

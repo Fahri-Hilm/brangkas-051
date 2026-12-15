@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import { enforceMemberGatePage } from "@/lib/member-gate-server";
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { vaultScanPayloadSchema } from "@/lib/vault-scan";
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
  * per-member money amounts leave the server.
  */
 export default async function ShowcasePage() {
+  // Member area: contributor names are per-member data, code-gated.
+  await enforceMemberGatePage("/showcase");
   const period = await ensureCurrentPeriod();
   const [scans, logs, activeMembers, periodContribs] = await Promise.all([
     prisma.vaultScan

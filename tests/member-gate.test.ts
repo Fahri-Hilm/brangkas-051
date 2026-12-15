@@ -73,6 +73,8 @@ test("route classification: brangkas gated, portfolio public", () => {
     "/inventory",
     "/leaderboard",
     "/rules",
+    "/hall-of-fame",
+    "/showcase",
   ]) {
     assert.equal(isBrangkasPagePath(path), true, path);
     assert.equal(isPortfolioPagePath(path), false, path);
@@ -82,8 +84,6 @@ test("route classification: brangkas gated, portfolio public", () => {
     "/portofolio",
     "/join",
     "/poster",
-    "/hall-of-fame",
-    "/showcase",
     "/akses",
     "/login",
     "/dashboard",
