@@ -3,7 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clapperboard, Images, Trophy } from "lucide-react";
+import { ArrowRight, ChevronDown, Clapperboard, Images, Trophy } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
 import { PortfolioHeroVideo } from "./PortfolioHeroVideo";
 import { RevealOnScroll } from "./SceneMotion";
@@ -35,29 +35,57 @@ export function PortfolioStory({
   const { copy } = usePortfolioLang();
   return (
     <main id="main-content" className="relative z-10 mx-auto w-full max-w-6xl space-y-20 px-4 py-12 pb-20 sm:px-6">
-      <section className="relative isolate overflow-hidden rounded-2xl border border-[#A71924]/40 px-4 py-10 text-center shadow-[0_0_60px_rgba(167,25,36,0.25)] sm:px-8">
+      <section className="relative isolate left-1/2 -mt-12 flex min-h-[92svh] w-screen -translate-x-1/2 flex-col justify-end overflow-hidden border-b border-[#A71924]/40 text-left shadow-[0_0_80px_rgba(167,25,36,0.25)]">
         <PortfolioHeroVideo />
-        <div className="relative z-10 flex flex-col items-center">
-        <OfficialLogo size="hero" withStage />
-        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.35em] text-[#E32935]">{copy.heroKicker}</p>
-        <h1 className="mt-2 font-display text-5xl font-bold uppercase tracking-[0.06em] text-[#F2F0EC] sm:text-7xl">
-          Sex Money <span className="text-[#E32935]">Murder</span>
-        </h1>
-        <p className="mt-3 font-display text-lg uppercase tracking-[0.3em] text-[#F2F0EC]">{copy.motto}</p>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#A8A5A0] sm:text-base">{copy.heroLead}</p>
-        <div className="mt-8 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            [copy.stats.members, String(activeMembers)],
-            [copy.stats.ritual, "Jumat–Kamis"],
-            [copy.stats.home, "Jefferson"],
-            [copy.stats.song, "051 One of Ours"],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-[#2E2C2B] bg-[#141414]/85 p-4 backdrop-blur-sm">
-              <p className="font-display text-xl font-bold text-[#F2F0EC]">{value}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9E9A97]">{label}</p>
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-4 pb-10 pt-16 text-center sm:px-6 lg:items-start lg:text-left">
+          <div className="flex flex-col items-center gap-5 lg:flex-row lg:items-end">
+            <OfficialLogo size="lg" withStage />
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FF6B73] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">{copy.heroKicker}</p>
+              <h1 className="mt-2 font-display text-6xl font-bold uppercase leading-[0.9] tracking-[0.04em] text-[#F2F0EC] [text-shadow:0_4px_24px_rgba(0,0,0,0.9)] sm:text-8xl">
+                051 Sex Money <span className="text-[#E32935]">Murder</span>
+              </h1>
+              <p className="mt-3 font-display text-base uppercase tracking-[0.35em] text-[#F2F0EC] [text-shadow:0_2px_12px_rgba(0,0,0,0.9)] sm:text-lg">{copy.motto}</p>
             </div>
-          ))}
-        </div>
+          </div>
+          <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[#E8E4DE] [text-shadow:0_2px_12px_rgba(0,0,0,0.95)] sm:text-base">{copy.heroLead}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
+            <Link href="/join" className="inline-flex min-h-[52px] items-center gap-2 rounded bg-[#A71924] px-6 font-display text-sm uppercase tracking-[0.18em] text-[#F2F0EC] shadow-[0_8px_30px_rgba(167,25,36,0.55)] transition-colors hover:bg-[#E32935]">
+              {copy.join.cta} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <a href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-[52px] items-center gap-2 rounded border border-white/30 bg-black/45 px-6 font-display text-sm uppercase tracking-[0.18em] text-[#F2F0EC] backdrop-blur-md transition-colors hover:border-[#E32935]">
+              {copy.join.discord}
+            </a>
+            <Link href="/portofolio/act" className="inline-flex min-h-[52px] items-center gap-2 rounded border border-white/30 bg-black/45 px-6 font-display text-sm uppercase tracking-[0.18em] text-[#F2F0EC] backdrop-blur-md transition-colors hover:border-[#E32935]">
+              <Clapperboard className="h-4 w-4" aria-hidden="true" /> ACT
+            </Link>
+          </div>
+          <div className="mt-8 grid w-full max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              [copy.stats.members, String(activeMembers)],
+              [copy.stats.ritual, "Jumat–Kamis"],
+              [copy.stats.home, "Jefferson"],
+              [copy.stats.song, "051 One of Ours"],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-white/15 bg-black/45 p-4 text-center backdrop-blur-md lg:text-left">
+                <p className="font-display text-xl font-bold text-[#F2F0EC]">{value}</p>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#C9C5C0]">{label}</p>
+              </div>
+            ))}
+          </div>
+          <nav aria-label="Bab portofolio" className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
+            {copy.chapters.map((chapter) => (
+              <a key={chapter.id} href={`#${chapter.id}`} className="rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E8E4DE] backdrop-blur-md transition-colors hover:border-[#E32935] hover:text-white">
+                {chapter.title} {chapter.accent}
+              </a>
+            ))}
+            <a href="#wilayah" className="rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E8E4DE] backdrop-blur-md transition-colors hover:border-[#E32935] hover:text-white">Jefferson</a>
+            <a href="#gabung" className="rounded-full border border-[#E32935]/60 bg-[#A71924]/30 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-white backdrop-blur-md">Approach</a>
+          </nav>
+          <a href={`#${copy.chapters[0]?.id ?? "akar-chicago"}`} aria-label="Scroll ke cerita" className="mt-8 flex flex-col items-center gap-1 self-center font-mono text-[10px] uppercase tracking-[0.3em] text-[#C9C5C0] lg:self-start">
+            Scroll
+            <ChevronDown className="h-5 w-5 animate-bounce text-[#E32935]" aria-hidden="true" />
+          </a>
         </div>
       </section>
 
