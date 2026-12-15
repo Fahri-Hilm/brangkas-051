@@ -17,7 +17,6 @@ import { EmptyState } from "@/components/EmptyState";
 import { PublicNav } from "@/components/PublicNav";
 import { PublicPageHero } from "@/components/PublicPageHero";
 import { RevealOnScroll } from "@/components/SceneMotion";
-import { enforceMemberGatePage } from "@/lib/member-gate-server";
 import { prisma } from "@/lib/prisma";
 import { rankDisplayLabel } from "@/lib/rank-labels";
 import { formatCurrencyIc } from "@/lib/rules";
@@ -86,9 +85,8 @@ function compliancePct(m: MemberStats): number {
 }
 
 export default async function HallOfFamePage() {
-  // Member area: per-member records require the access code (or an
-  // OWNER/BENDAHARA session), same as the personnel directory.
-  await enforceMemberGatePage("/hall-of-fame");
+  // Public portfolio page (owner decision). Buttons into the personnel
+  // directory (/members) still pass the member-code gate.
   // Member-safe selects only: nickname, avatar, status, XP, streak, rank
   // and contribution aggregates. No proof, notes, or account fields.
   const [members, contributionGroups, periodCount] = await Promise.all([

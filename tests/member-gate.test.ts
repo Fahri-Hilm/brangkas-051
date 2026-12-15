@@ -73,7 +73,6 @@ test("route classification: brangkas gated, portfolio public", () => {
     "/inventory",
     "/leaderboard",
     "/rules",
-    "/hall-of-fame",
     "/showcase",
   ]) {
     assert.equal(isBrangkasPagePath(path), true, path);
@@ -93,6 +92,9 @@ test("route classification: brangkas gated, portfolio public", () => {
   }
   assert.equal(isPortfolioPagePath("/portofolio"), true);
   assert.equal(isPortfolioPagePath("/join"), true);
+  assert.equal(isPortfolioPagePath("/hall-of-fame"), true);
+  assert.equal(isBrangkasPagePath("/hall-of-fame"), false);
+  assert.equal(isBrangkasPagePath("/members"), true);
 });
 
 test("gate decision: rollout, active, admin bypass, api", () => {

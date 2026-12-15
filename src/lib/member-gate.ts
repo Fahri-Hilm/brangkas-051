@@ -160,9 +160,6 @@ export const BRANGKAS_PAGE_PREFIXES = [
   "/inventory",
   "/leaderboard",
   "/rules",
-  // Hall of Fame shows per-member records (XP/streak/contribution totals)
-  // and links into the personnel directory: member area, code-gated.
-  "/hall-of-fame",
   // Showcase names top contributors per member: member area too.
   "/showcase",
 ] as const;
@@ -170,6 +167,9 @@ export const BRANGKAS_PAGE_PREFIXES = [
 /** Public portfolio pages (recruitment), never code-gated. */
 export const PORTFOLIO_PAGE_PREFIXES = [
   "/portofolio",
+  // Hall of Fame is public portfolio again (owner decision); its buttons
+  // into the personnel directory still pass the member gate.
+  "/hall-of-fame",
   "/join",
   "/poster",
   "/act",
@@ -191,13 +191,12 @@ export function isPortfolioPagePath(pathname: string): boolean {
 
 /**
  * Pages where the portfolio theme song keeps playing. Wider than the
- * public portfolio: Hall of Fame and Showcase are member-gated, but
- * they are portfolio-adjacent tabs, so the song must not stop there.
+ * public portfolio: Showcase is member-gated, but it is a
+ * portfolio-adjacent tab, so the song must not stop there.
  * Gate classification above is unaffected.
  */
 export const PORTFOLIO_AUDIO_PAGE_PREFIXES = [
   ...PORTFOLIO_PAGE_PREFIXES,
-  "/hall-of-fame",
   "/showcase",
 ] as const;
 

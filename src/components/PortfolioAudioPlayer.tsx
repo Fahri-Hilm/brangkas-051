@@ -16,8 +16,8 @@ import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
  * Playback starts on first entering the portfolio area (the portal
  * PORTOFOLIO click is the gesture) and loops. It pauses only when
  * leaving the portfolio area (Member/brangkas, login, dashboard,
- * portal, lock); Hall of Fame and Showcase are member-gated but
- * portfolio-adjacent, so the song keeps playing there and resumes from the same position on return.
+ * portal, lock); Showcase is member-gated but portfolio-
+ * adjacent, so the song keeps playing there and on Hall of Fame and resumes from the same position on return.
  *
  * Browser policy: if audible autoplay is blocked, retry on the first
  * interaction anywhere in the portfolio — still without showing any
