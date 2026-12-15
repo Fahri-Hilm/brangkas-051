@@ -76,6 +76,7 @@ test("badgeForNavHref maps nav items and hides zero counts", () => {
       contributions: 0,
       members: 0,
       inventory: 0,
+      scan: 0,
     }),
     null
   );

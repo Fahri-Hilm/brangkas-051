@@ -245,9 +245,10 @@ export default function DashboardScanPage() {
         </p>
         <TextReveal
           as="h1"
-          text="SCAN BRANGKAS"
           className="font-display text-4xl font-bold uppercase tracking-wide text-[#F5F0EE] sm:text-5xl"
-        />
+        >
+          SCAN BRANGKAS
+        </TextReveal>
         <p className="mt-2 max-w-2xl text-sm text-[#B8B3AE]">
           Hasil scan dialog brangkas dari game masuk sebagai antrean review. Stok,
           kas, dan log hanya berubah setelah kamu menerapkan scan di sini.
