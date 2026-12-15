@@ -28,6 +28,8 @@ export const DEFAULT_PORTFOLIO_PHOTOS: DefaultPhoto[] = [
 ];
 
 export const DEFAULT_PORTFOLIO_MAP_SRC = "/api/portfolio/default-asset/map";
+export const HERO_VIDEO_SRC = "/api/portfolio/default-asset/hero-video";
+export const HERO_POSTER_SRC = "/api/portfolio/default-asset/hero-poster";
 
 export function resolveActs<T>(acts: T[] | null | undefined): T[] | DefaultAct[] {
   return acts && acts.length ? acts : DEFAULT_PORTFOLIO_ACTS;

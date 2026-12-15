@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Lock, Shield } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 
 import { EmberCanvas } from "@/components/EmberCanvas";
 import { IntroEmblem } from "@/components/IntroEmblem";
@@ -83,13 +83,6 @@ export default async function PortalPage() {
           <PortfolioPortalCard />
         </div>
 
-        <Link
-          href="/dashboard"
-          className="mt-8 inline-flex items-center gap-2 rounded border border-white/10 bg-[#111111]/80 px-4 py-2.5 font-display text-xs uppercase tracking-[0.18em] text-[#A8A5A0] transition-colors hover:text-[#F2F0EC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935]"
-        >
-          <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-          Login Bendahara / Owner
-        </Link>
       </main>
     </div>
   );

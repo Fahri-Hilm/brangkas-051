@@ -180,13 +180,15 @@ export function PublicNav({
                 </button>
               </>
             )}
-            <Link
-              href="/dashboard"
-              className={`hidden sm:inline-flex items-center gap-2 rounded border border-[#A71924]/60 bg-[#A71924]/20 px-3.5 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#F2F0EC] hover:bg-[#A71924] transition-colors ${FOCUS_RING}`}
-            >
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-              LOGIN BENDAHARA
-            </Link>
+            {variant === "brangkas" && (
+              <Link
+                href="/dashboard"
+                className={`hidden sm:inline-flex items-center gap-2 rounded border border-[#A71924]/60 bg-[#A71924]/20 px-3.5 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#F2F0EC] hover:bg-[#A71924] transition-colors ${FOCUS_RING}`}
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                LOGIN BENDAHARA
+              </Link>
+            )}
 
             <button
               type="button"
@@ -257,14 +259,16 @@ export function PublicNav({
                     KUNCI PERANGKAT
                   </button>
                 )}
-                <Link
-                  href="/dashboard"
-                  onClick={() => setDrawerOpen(false)}
-                  className={`mt-2 flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] text-[#F2F0EC] hover:bg-[#E32935] ${FOCUS_RING}`}
-                >
-                  <Shield className="h-4 w-4" aria-hidden="true" />
-                  LOGIN BENDAHARA
-                </Link>
+                {variant === "brangkas" && (
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setDrawerOpen(false)}
+                    className={`mt-2 flex items-center justify-center gap-2 rounded bg-[#A71924] px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] text-[#F2F0EC] hover:bg-[#E32935] ${FOCUS_RING}`}
+                  >
+                    <Shield className="h-4 w-4" aria-hidden="true" />
+                    LOGIN BENDAHARA
+                  </Link>
+                )}
               </nav>
             </motion.div>
           )}

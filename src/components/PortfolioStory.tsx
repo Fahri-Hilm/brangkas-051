@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Clapperboard, Images, Trophy } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
+import { PortfolioHeroVideo } from "./PortfolioHeroVideo";
 import { RevealOnScroll } from "./SceneMotion";
 import { usePortfolioLang } from "./PortfolioLang";
 import { DEFAULT_PORTFOLIO_MAP_SRC, DEFAULT_PORTFOLIO_PHOTOS } from "@/lib/portfolio-defaults";
@@ -34,7 +35,9 @@ export function PortfolioStory({
   const { copy } = usePortfolioLang();
   return (
     <main id="main-content" className="relative z-10 mx-auto w-full max-w-6xl space-y-20 px-4 py-12 pb-20 sm:px-6">
-      <section className="flex flex-col items-center text-center">
+      <section className="relative isolate overflow-hidden rounded-2xl border border-[#A71924]/40 px-4 py-10 text-center shadow-[0_0_60px_rgba(167,25,36,0.25)] sm:px-8">
+        <PortfolioHeroVideo />
+        <div className="relative z-10 flex flex-col items-center">
         <OfficialLogo size="hero" withStage />
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.35em] text-[#E32935]">{copy.heroKicker}</p>
         <h1 className="mt-2 font-display text-5xl font-bold uppercase tracking-[0.06em] text-[#F2F0EC] sm:text-7xl">
@@ -49,11 +52,12 @@ export function PortfolioStory({
             [copy.stats.home, "Jefferson"],
             [copy.stats.song, "051 One of Ours"],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-[#2E2C2B] bg-[#141414]/90 p-4">
+            <div key={label} className="rounded-lg border border-[#2E2C2B] bg-[#141414]/85 p-4 backdrop-blur-sm">
               <p className="font-display text-xl font-bold text-[#F2F0EC]">{value}</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9E9A97]">{label}</p>
             </div>
           ))}
+        </div>
         </div>
       </section>
 
