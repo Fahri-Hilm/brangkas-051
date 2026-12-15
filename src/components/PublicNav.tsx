@@ -27,6 +27,7 @@ const PUBLIC_LINKS = [
   { href: "/inventory", label: "INVENTORY" },
   { href: "/leaderboard", label: "STANDINGS" },
   { href: "/hall-of-fame", label: "HALL OF FAME" },
+  { href: "/showcase", label: "SHOWCASE" },
   { href: "/rules", label: "ATURAN" },
   { href: "/join", label: "GABUNG" },
   { href: "/poster", label: "POSTER" },
