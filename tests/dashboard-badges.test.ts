@@ -42,7 +42,7 @@ test("computeDashboardBadges sanitizes counts", () => {
       currentContributions: [],
       lowStockCount: -2,
     }),
-    { contributions: 3, members: 1, inventory: 0 }
+    { contributions: 3, members: 1, inventory: 0, scan: 0 }
   );
   assert.deepEqual(
     computeDashboardBadges({
@@ -51,12 +51,12 @@ test("computeDashboardBadges sanitizes counts", () => {
       currentContributions: [],
       lowStockCount: Number.POSITIVE_INFINITY,
     }),
-    { contributions: 0, members: 0, inventory: 0 }
+    { contributions: 0, members: 0, inventory: 0, scan: 0 }
   );
 });
 
 test("badgeForNavHref maps nav items and hides zero counts", () => {
-  const badges = { contributions: 2, members: 5, inventory: 1 };
+  const badges = { contributions: 2, members: 5, inventory: 1, scan: 0 };
   assert.deepEqual(badgeForNavHref("/dashboard/contributions", badges), {
     count: 2,
     ariaLabel: "2 setoran menunggu review",

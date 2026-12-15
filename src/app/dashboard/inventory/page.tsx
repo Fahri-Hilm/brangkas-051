@@ -5,6 +5,10 @@ import { Package, PlusCircle } from "lucide-react";
 import { RevealOnScroll, TextReveal } from "@/components/SceneMotion";
 import { SpotlightCard } from "@/components/SpotlightCard";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
+import {
+  INVENTORY_CATEGORY_LABELS,
+  groupInventoryItems,
+} from "@/lib/inventory-groups";
 
 interface InvItem {
   id: string;
@@ -33,6 +37,8 @@ export default function DashboardInventoryPage() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("ALL");
 
   async function loadData() {
     const res = await fetch("/api/inventory");
@@ -86,24 +92,88 @@ export default function DashboardInventoryPage() {
         </TextReveal>
       </div>
 
-      <RevealOnScroll
-        staggerChildren=".dash-stock-card"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
-      >
-        {items.map((item) => (
-          <SpotlightCard key={item.id} className="dash-stock-card p-4">
-            <div className="flex items-center justify-between text-[#9E9A97]">
-              <span className="font-mono text-[10px] uppercase">{item.category}</span>
-              <Package className="h-4 w-4 text-[#FF6B73]" />
-            </div>
-            <p className="font-display text-lg mt-1">{item.name}</p>
-            <p className="font-mono text-2xl font-bold mt-1">
-              <AnimatedNumber value={item.currentQuantity} />{" "}
-              <span className="text-xs font-normal text-[#9E9A97]">{item.unit}</span>
-            </p>
-          </SpotlightCard>
-        ))}
-      </RevealOnScroll>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari item Averon… (Material, Kevlar, Toolkit)"
+          className="min-h-[44px] flex-1 rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 text-sm"
+        />
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="min-h-[44px] rounded bg-[#191919] border border-[#524E4C] px-3 py-2.5 text-sm"
+        >
+          <option value="ALL">SEMUA KATEGORI</option>
+          {Object.entries(INVENTORY_CATEGORY_LABELS).map(([key, label]) => (
+            <option key={key} value={key}>{label}</option>
+          ))}
+        </select>
+      </div>
+
+      {(() => {
+        const filtered = items.filter(
+          (i) =>
+            (category === "ALL" || i.category === category) &&
+            (!query.trim() || i.name.toLowerCase().includes(query.trim().toLowerCase()))
+        );
+        const weapons = filtered.filter((i) => i.category === "AMMO");
+        const dirty = items.find((i) => i.name.toLowerCase() === "dirty money");
+        return (
+          <div className="space-y-6">
+            {dirty && (
+              <div className="rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-4 py-3 text-sm">
+                <span className="font-display uppercase tracking-wider">Dirty Money (terpisah dari kas bersih): </span>
+                <span className="font-mono font-bold">${dirty.currentQuantity.toLocaleString("en-US")}</span>
+                <span className="text-[#9E9A97]"> — hanya dashboard, tidak tampil ke publik.</span>
+              </div>
+            )}
+            {weapons.length > 0 && (
+              <section className="rounded-lg bg-[#141414] red-accent-border p-5">
+                <h2 className="font-display text-lg tracking-wider uppercase mb-3">
+                  Holster Senjata <span className="text-[#9E9A97] text-xs">(War Mode — internal)</span>
+                </h2>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {weapons.map((w) => (
+                    <div key={w.id} className="rounded bg-[#191919] metal-border p-3">
+                      <p className="font-display">{w.name}</p>
+                      <p className="font-mono text-xl font-bold">
+                        <AnimatedNumber value={w.currentQuantity} />{" "}
+                        <span className="text-xs font-normal text-[#9E9A97]">{w.unit}</span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {groupInventoryItems(filtered.filter((i) => i.category !== "AMMO")).map((group) => (
+              <section key={group.category} className="space-y-3">
+                <h2 className="font-display text-lg tracking-wider uppercase text-[#FF6B73]">
+                  {group.label}
+                </h2>
+                <RevealOnScroll staggerChildren=".dash-stock-card" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {group.items.map((item) => (
+                    <SpotlightCard key={item.id} className="dash-stock-card p-4">
+                      <div className="flex items-center justify-between text-[#9E9A97]">
+                        <span className="font-mono text-[10px] uppercase">{item.category}</span>
+                        <Package className="h-4 w-4 text-[#FF6B73]" />
+                      </div>
+                      <p className="font-display text-lg mt-1">{item.name}</p>
+                      <p className="font-mono text-2xl font-bold mt-1">
+                        <AnimatedNumber value={item.currentQuantity} />{" "}
+                        <span className="text-xs font-normal text-[#9E9A97]">{item.unit}</span>
+                      </p>
+                    </SpotlightCard>
+                  ))}
+                </RevealOnScroll>
+              </section>
+            ))}
+            {filtered.length === 0 && (
+              <p className="text-sm text-[#9E9A97]">Tidak ada item cocok. Coba kata kunci/kategori lain, atau scan brangkas dari MoonLoader.</p>
+            )}
+          </div>
+        );
+      })()}
 
       {error && (
         <div className="rounded border border-[#FF6B73]/50 bg-[#FF6B73]/10 px-4 py-3 text-xs text-[#FF6B73]">

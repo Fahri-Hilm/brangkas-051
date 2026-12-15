@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 async function loadDashboardBadges(): Promise<DashboardBadges> {
   try {
     const { weekKey } = getJakartaWeekBounds();
-    const [reviewCount, activeMembers, currentPeriod, items, lowStockSetting] =
+    const [reviewCount, activeMembers, currentPeriod, items, lowStockSetting, pendingScanCount] =
       await Promise.all([
         prisma.contribution.count({ where: { status: "REVIEW" } }),
         prisma.member.findMany({
@@ -50,6 +50,9 @@ async function loadDashboardBadges(): Promise<DashboardBadges> {
           where: { key: LOW_STOCK_SETTING_KEY },
           select: { value: true },
         }),
+        prisma.vaultScan
+          .count({ where: { status: "PENDING" } })
+          .catch(() => 0),
       ]);
 
     return computeDashboardBadges({
@@ -57,6 +60,7 @@ async function loadDashboardBadges(): Promise<DashboardBadges> {
       activeMemberIds: activeMembers.map((m: { id: string }) => m.id),
       currentContributions: currentPeriod?.contributions ?? [],
       lowStockCount: findLowStockItems(items, lowStockSetting?.value).length,
+      pendingScanCount,
     });
   } catch (err) {
     console.error("Gagal memuat badge sidebar dashboard:", err);

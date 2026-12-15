@@ -119,6 +119,8 @@ model User {
   auditLogs             AuditLog[]
   uploadedProofs        ContributionProof[]
   reviewedApplications  RecruitmentApplication[] @relation("RecruitmentReviewedBy")
+  createdScanApiKeys    ScanApiKey[]             @relation("ScanApiKeyCreatedBy")
+  appliedVaultScans     VaultScan[]              @relation("VaultScanAppliedBy")
 
   @@index([roleId])
   @@map("users")
@@ -375,4 +377,64 @@ model RecruitmentApplication {
 
   @@index([status, createdAt(sort: Desc)])
   @@map("recruitment_applications")
+}
+
+enum VaultScanStatus {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+model ScanApiKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  label       String
+  keyHash     String    @unique
+  createdById String    @db.Uuid
+  createdBy   User      @relation("ScanApiKeyCreatedBy", fields: [createdById], references: [id])
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  scans       VaultScan[]
+
+  @@index([revokedAt])
+  @@map("scan_api_keys")
+}
+
+model VaultScan {
+  id           String          @id @default(uuid()) @db.Uuid
+  clientScanId String?         @unique
+  payloadHash  String
+  source       String          @default("moonloader")
+  scannerName  String
+  status       VaultScanStatus @default(PENDING)
+  payload      Json
+  summary      Json
+  apiKeyId     String?         @db.Uuid
+  apiKey       ScanApiKey?     @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  appliedById  String?         @db.Uuid
+  appliedBy    User?           @relation("VaultScanAppliedBy", fields: [appliedById], references: [id])
+  appliedAt    DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  logEntries   VaultLogEntry[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([payloadHash, createdAt(sort: Desc)])
+  @@map("vault_scans")
+}
+
+model VaultLogEntry {
+  id         String     @id @default(uuid()) @db.Uuid
+  dedupeHash String     @unique
+  occurredAt String
+  memberName String
+  action     String
+  category   String?
+  detail     String
+  scanId     String?    @db.Uuid
+  scan       VaultScan? @relation(fields: [scanId], references: [id], onDelete: SetNull)
+  createdAt  DateTime   @default(now())
+
+  @@index([occurredAt(sort: Desc)])
+  @@map("vault_log_entries")
 }

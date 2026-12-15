@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Download, Printer } from "lucide-react";
 import { Magnetic, TextReveal } from "@/components/SceneMotion";
 import { ReportsCharts } from "@/components/ReportsCharts";
@@ -29,6 +29,31 @@ const EXPORT_TYPES = [
 ];
 
 export default function DashboardReportsPage() {
+  const [cash, setCash] = useState<{ clean: number | null; dirty: number | null }>({
+    clean: null,
+    dirty: null,
+  });
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [finRes, invRes] = await Promise.all([
+          fetch("/api/financial"),
+          fetch("/api/inventory"),
+        ]);
+        const fin = await finRes.json().catch(() => ({}));
+        const inv = await invRes.json().catch(() => ({}));
+        const dirtyItem = (inv.items ?? []).find(
+          (i: { name: string }) => i.name.toLowerCase() === "dirty money"
+        );
+        setCash({
+          clean: typeof fin.balance === "number" ? fin.balance : null,
+          dirty: dirtyItem ? dirtyItem.currentQuantity : null,
+        });
+      } catch {
+        // card stays with dashes
+      }
+    })();
+  }, []);
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -50,6 +75,25 @@ export default function DashboardReportsPage() {
             Print Report
           </button>
         </Magnetic>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="rounded-lg bg-[#191919] metal-border p-5">
+          <h2 className="font-display text-lg tracking-wide uppercase">Kas Bersih</h2>
+          <p className="font-mono text-2xl font-bold mt-1">
+            {cash.clean == null ? "—" : `$${cash.clean.toLocaleString("en-US")}`}
+          </p>
+          <p className="text-xs text-[#9E9A97] mt-1">Saldo finansial terverifikasi website.</p>
+        </div>
+        <div className="rounded-lg bg-[#191919] border border-[#F59E0B]/50 p-5">
+          <h2 className="font-display text-lg tracking-wide uppercase">Dirty Money</h2>
+          <p className="font-mono text-2xl font-bold mt-1">
+            {cash.dirty == null ? "—" : `$${cash.dirty.toLocaleString("en-US")}`}
+          </p>
+          <p className="text-xs text-[#9E9A97] mt-1">
+            Terpisah dari kas bersih, internal dashboard saja, tidak tampil ke publik.
+          </p>
+        </div>
       </div>
 
       <ReportsCharts />

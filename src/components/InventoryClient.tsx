@@ -14,6 +14,7 @@ import {
 import { SpotlightCard } from "./SpotlightCard";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { LockedStockCard } from "./PublicPageHero";
+import { groupInventoryItems } from "@/lib/inventory-groups";
 
 export interface InventoryItemView {
   id: string;
@@ -168,8 +169,14 @@ export function InventoryClient({
           Tidak ada item yang cocok dengan filter.
         </div>
       ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((item) => {
+        <div className="space-y-8">
+          {groupInventoryItems(filtered).map((group) => (
+            <section key={group.category} className="space-y-3">
+              <h2 className="font-display text-lg tracking-wider uppercase text-[#FF6B73]">
+                {group.label}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {group.items.map((item) => {
             if (item.sensitive || item.currentQuantity === null) {
               return (
                 <LockedStockCard
@@ -241,7 +248,10 @@ export function InventoryClient({
               </SpotlightCard>
             );
           })}
-        </section>
+              </div>
+            </section>
+          ))}
+        </div>
       )}
 
       {/* Stock Movement History */}

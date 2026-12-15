@@ -82,6 +82,28 @@ export default async function DashboardOverviewPage() {
     }),
   ]);
 
+  const [latestScan, pendingScanCount, biggestScanMove] = await Promise.all([
+    prisma.vaultScan
+      .findFirst({
+        orderBy: { createdAt: "desc" },
+        select: { scannerName: true, status: true, createdAt: true, summary: true },
+      })
+      .catch(() => null),
+    prisma.vaultScan.count({ where: { status: "PENDING" } }).catch(() => 0),
+    prisma.inventoryTransaction
+      .findMany({
+        where: { relatedRef: { startsWith: "vault-scan:" } },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: { quantity: true, item: { select: { name: true, unit: true } } },
+      })
+      .then((rows) =>
+        rows.sort((a, b) => Math.abs(b.quantity) - Math.abs(a.quantity))[0] ?? null
+      )
+      .catch(() => null),
+  ]);
+  const dirtyMoney = items.find((i) => i.name.toLowerCase() === "dirty money");
+
   const settingByKey = Object.fromEntries(
     treasurerSettings.map((s) => [s.key, s.value])
   );
@@ -341,6 +363,31 @@ export default async function DashboardOverviewPage() {
           </div>
         </div>
       )}
+
+      {/* MoonLoader scan widget + dirty money (internal only) */}
+      <div className="rounded-lg bg-[#141414] red-accent-border p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg tracking-wide uppercase">Scan Brangkas MoonLoader</h2>
+          <Link href="/dashboard/scan" className="font-mono text-xs font-bold text-[#FF6B73] hover:text-white">
+            BUKA REVIEW SCAN{pendingScanCount > 0 ? ` (${pendingScanCount} PENDING)` : ""}
+          </Link>
+        </div>
+        <p className="font-mono text-xs text-[#D6D3D1] mt-2">
+          {latestScan
+            ? `Scan terakhir oleh ${latestScan.scannerName} • ${latestScan.status} • ${latestScan.createdAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}`
+            : "Belum ada scan. Buka Lemari/Holster/Saldo/Logs di game lalu /scan051kirim."}
+        </p>
+        <p className="font-mono text-xs text-[#9E9A97] mt-1">
+          Kas bersih: ${icBalance.toLocaleString("en-US")} • Dirty Money (terpisah):{" "}
+          {dirtyMoney ? `$${dirtyMoney.currentQuantity.toLocaleString("en-US")}` : "—"}
+          {biggestScanMove
+            ? ` • Perubahan stok terbesar dari scan: ${biggestScanMove.item.name} ${biggestScanMove.quantity > 0 ? "+" : ""}${biggestScanMove.quantity} ${biggestScanMove.item.unit}`
+            : ""}
+          {lowStockItems.length > 0
+            ? ` • Stok menipis: ${lowStockItems.map((i) => i.name).join(", ")}`
+            : ""}
+        </p>
+      </div>
 
       {/* Low-stock alert (only when items are at/below threshold) */}
       {lowStockItems.length > 0 && (

@@ -18,12 +18,14 @@ export interface DashboardBadges {
   contributions: number;
   members: number;
   inventory: number;
+  scan: number;
 }
 
 export const EMPTY_DASHBOARD_BADGES: DashboardBadges = {
   contributions: 0,
   members: 0,
   inventory: 0,
+  scan: 0,
 };
 
 export type BadgeContributionStatus =
@@ -79,6 +81,7 @@ export function computeDashboardBadges(input: {
     status: BadgeContributionStatus;
   }>;
   lowStockCount: number;
+  pendingScanCount?: number;
 }): DashboardBadges {
   return {
     contributions: sanitizeCount(input.reviewCount),
@@ -87,6 +90,7 @@ export function computeDashboardBadges(input: {
       input.currentContributions
     ),
     inventory: sanitizeCount(input.lowStockCount),
+    scan: sanitizeCount(input.pendingScanCount ?? 0),
   };
 }
 
@@ -114,6 +118,13 @@ export function badgeForNavHref(
         ? {
             count: badges.members,
             ariaLabel: `${badges.members} member aktif belum setor periode ini`,
+          }
+        : null;
+    case "/dashboard/scan":
+      return badges.scan > 0
+        ? {
+            count: badges.scan,
+            ariaLabel: `${badges.scan} scan brangkas menunggu review`,
           }
         : null;
     case "/dashboard/inventory":

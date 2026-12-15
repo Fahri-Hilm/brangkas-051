@@ -20,6 +20,7 @@ import {
   ExternalLink,
   Search,
   UserRoundPlus,
+  ScanLine,
 } from "lucide-react";
 import type { RoleName } from "@/generated/prisma/client";
 import { AnimatePresence, motion } from "motion/react";
@@ -50,6 +51,7 @@ const PRIVATE_NAV: NavItem[] = [
   { href: "/dashboard/xp-ranks", label: "XP & RANK", icon: Award },
   { href: "/dashboard/reports", label: "LAPORAN", icon: FileBarChart },
   { href: "/dashboard/applications", label: "LAMARAN", icon: UserRoundPlus },
+  { href: "/dashboard/scan", label: "SCAN BRANGKAS", icon: ScanLine },
   { href: "/dashboard/announcements", label: "PENGUMUMAN", icon: Megaphone, ownerOnly: true },
   { href: "/dashboard/audit-logs", label: "AUDIT LOG", icon: ScrollText, ownerOnly: true },
   { href: "/dashboard/settings", label: "PENGATURAN", icon: Settings, ownerOnly: true },
