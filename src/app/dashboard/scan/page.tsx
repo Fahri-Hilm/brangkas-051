@@ -31,6 +31,9 @@ interface ScanRow {
   appliedAt: string | null;
   createdAt: string;
   appliedBy: { displayName: string } | null;
+  autoApplied: boolean;
+  autoApplyBlockedReasons: string[] | null;
+  apiKey: { label: string } | null;
   _count: { logEntries: number };
   missingFromScan: Array<{ name: string; current: number }>;
 }
@@ -50,6 +53,7 @@ interface KeyRow {
   label: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
+  autoApply: boolean;
   createdAt: string;
   createdBy: { displayName: string };
 }
@@ -80,6 +84,7 @@ export default function DashboardScanPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [scans, setScans] = useState<ScanRow[]>([]);
   const [keys, setKeys] = useState<KeyRow[]>([]);
+  const [globalAutoApply, setGlobalAutoApply] = useState(true);
   const [cashBalance, setCashBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -130,6 +135,7 @@ export default function DashboardScanPage() {
         setScans(scanData.scans ?? []);
         setCashBalance(scanData.cashBalance ?? null);
         setKeys(keyData.keys ?? []);
+        setGlobalAutoApply(keyData.globalAutoApply !== false);
       });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal memuat data scan.");
@@ -220,6 +226,40 @@ export default function DashboardScanPage() {
     }
   }
 
+  async function toggleKeyAutoApply(key: KeyRow) {
+    const next = !key.autoApply;
+    if (next) {
+      const ok = await confirm({
+        title: "Aktifkan auto-apply kunci ini?",
+        description: `Scan lengkap dari kunci "${key.label}" akan otomatis diterapkan bila semua pengaman lulus (tanpa item baru/hilang, tanpa penurunan >50%, kas tidak berubah ekstrem). Scan yang gagal pengaman tetap masuk review manual.`,
+        confirmLabel: "Aktifkan",
+      });
+      if (!ok) return;
+    }
+    const res = await fetch("/api/scan/keys", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: key.id, autoApply: next }),
+    });
+    if (res.ok) {
+      toast.success(next ? "Auto-apply kunci aktif." : "Auto-apply kunci dimatikan.");
+      await load();
+    } else toast.error("Gagal mengubah auto-apply.");
+  }
+
+  async function toggleGlobalAutoApply() {
+    const next = !globalAutoApply;
+    const res = await fetch("/api/scan/keys", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ globalAutoApply: next }),
+    });
+    if (res.ok) {
+      toast.success(next ? "Auto-apply global aktif." : "Auto-apply global dimatikan (kill switch).");
+      await load();
+    } else toast.error("Gagal mengubah saklar global.");
+  }
+
   async function importFile(file: File) {
     try {
       const payload = JSON.parse(await file.text());
@@ -250,8 +290,9 @@ export default function DashboardScanPage() {
           SCAN BRANGKAS
         </TextReveal>
         <p className="mt-2 max-w-2xl text-sm text-[#B8B3AE]">
-          Hasil scan dialog brangkas dari game masuk sebagai antrean review. Stok,
-          kas, dan log hanya berubah setelah kamu menerapkan scan di sini.
+          Scan lengkap dari kunci yang auto-apply-nya aktif akan otomatis
+          diterapkan bila semua pengaman lulus. Selain itu scan masuk antrean
+          review dan stok hanya berubah setelah kamu menerapkan di sini.
           {cashBalance != null && (
             <>
               {" "}Kas website saat ini:{" "}
@@ -265,8 +306,8 @@ export default function DashboardScanPage() {
         <h2 className="font-display text-xl font-bold uppercase tracking-wide text-[#F5F0EE]">Alur Scan MoonLoader</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           <li>Di game buka <b className="text-[#F5F0EE]">Lemari Badside</b> semua halaman, lalu <b className="text-[#F5F0EE]">Weapon Brankas</b>, <b className="text-[#F5F0EE]">Saldo Finansial</b>, dan <b className="text-[#F5F0EE]">Logs Brankas</b>.</li>
-          <li>Jalankan <span className="font-mono text-[#FF6B73]">/scan051</span> untuk cek ringkasan, lalu <span className="font-mono text-[#FF6B73]">/scan051kirim</span>.</li>
-          <li>Scan masuk antrean di bawah sebagai <b className="text-[#F5F0EE]">MENUNGGU REVIEW</b> — stok belum berubah.</li>
+          <li>Dengan <span className="font-mono">auto_send=1</span> di config, scan terkirim otomatis beberapa detik setelah semua bagian terbaca (jeda memberi waktu membuka Logs). Manual tetap bisa: <span className="font-mono text-[#FF6B73]">/scan051kirim</span>.</li>
+          <li>Bila auto-apply kunci aktif dan pengaman lulus, scan langsung <b className="text-[#F5F0EE]">DITERAPKAN (AUTO)</b>. Bila tertahan, alasannya tertulis dan scan menunggu review manual.</li>
           <li>Cek selisih per item, edit mapping nama bila perlu, lalu <b className="text-[#F5F0EE]">Terapkan</b>. Item yang hilang dari scan tidak dinolkan kecuali kamu centang konfirmasinya.</li>
         </ol>
       </section>
@@ -279,6 +320,20 @@ export default function DashboardScanPage() {
           Buat kunci, tempel ke <span className="font-mono">moonloader/config/brangkas051.ini</span>{" "}
           di PC bendahara. Kunci hanya ditampilkan sekali.
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-[#2E2C2B] bg-[#0D0D0D] p-3">
+          <span className="text-sm font-bold text-[#F5F0EE]">
+            Auto-apply global: {globalAutoApply ? "AKTIF" : "MATI (kill switch)"}
+          </span>
+          <button
+            onClick={() => void toggleGlobalAutoApply()}
+            className="rounded-md border border-[#524E4C] px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#F5F0EE] hover:border-[#E32935]"
+          >
+            {globalAutoApply ? "Matikan semua" : "Aktifkan"}
+          </button>
+          <span className="text-xs text-[#9E9A97]">
+            Kunci lama default auto-apply MATI sampai kamu aktifkan per kunci di bawah.
+          </span>
+        </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <input
             value={keyLabel}
@@ -333,6 +388,18 @@ export default function DashboardScanPage() {
                   oleh {key.createdBy.displayName} · {fmtDate(key.createdAt)}
                   {key.lastUsedAt ? ` · terakhir dipakai ${fmtDate(key.lastUsedAt)}` : " · belum dipakai"}
                 </span>
+                {!key.revokedAt && (
+                  <button
+                    onClick={() => void toggleKeyAutoApply(key)}
+                    className={`ml-auto rounded px-2 py-0.5 font-mono text-[10px] font-bold ${
+                      key.autoApply
+                        ? "bg-[#22C55E] text-black"
+                        : "bg-[#2E2C2B] text-[#9E9A97]"
+                    }`}
+                  >
+                    AUTO-APPLY {key.autoApply ? "ON" : "OFF"}
+                  </button>
+                )}
                 {key.revokedAt ? (
                   <span className="rounded bg-[#2E2C2B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#9E9A97]">
                     DICABUT
@@ -340,7 +407,7 @@ export default function DashboardScanPage() {
                 ) : (
                   <button
                     onClick={() => void revokeKey(key)}
-                    className="ml-auto inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#FF6B73] hover:text-white"
+                    className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#FF6B73] hover:text-white"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Cabut
                   </button>
@@ -380,6 +447,11 @@ export default function DashboardScanPage() {
                 >
                   {STATUS_LABEL[scan.status]}
                 </span>
+                {scan.autoApplied && (
+                  <span className="rounded bg-[#22C55E]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#22C55E]">
+                    AUTO-APPLY{scan.apiKey ? ` · ${scan.apiKey.label}` : ""}
+                  </span>
+                )}
                 <span className="font-bold text-[#F5F0EE]">{scan.scannerName}</span>
                 <span className="text-sm text-[#9E9A97]">
                   {scan.source} · {fmtDate(scan.createdAt)}
@@ -392,6 +464,18 @@ export default function DashboardScanPage() {
                 </span>
               </div>
 
+              {scan.status === "PENDING" &&
+                scan.autoApplyBlockedReasons &&
+                scan.autoApplyBlockedReasons.length > 0 && (
+                  <div className="mt-3 rounded-md border border-[#F59E0B]/50 bg-[#F59E0B]/10 p-3 text-sm">
+                    <p className="font-bold text-[#F59E0B]">Auto-apply tertahan — perlu review manual:</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[#B8B3AE]">
+                      {scan.autoApplyBlockedReasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               <button
                 onClick={() => setOpenId(openId === scan.id ? null : scan.id)}
                 className="mt-3 text-xs font-bold uppercase tracking-wider text-[#FF6B73] hover:text-white"

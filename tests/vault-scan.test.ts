@@ -4,6 +4,7 @@ import {
   aggregateScanEntries,
   categoryForItemName,
   diffScanAgainstStock,
+  evaluateAutoApply,
   generateScanApiKey,
   hashScanPayload,
   normalizeItemName,
@@ -241,4 +242,85 @@ test("re-applying identical snapshot yields zero diffs", () => {
   );
   const diff = diffScanAgainstStock(payload, stock);
   assert.ok(diff.every((d) => d.diff === 0 && !d.isNew));
+});
+
+test("auto-apply guardrails: clean complete scan passes", () => {
+  const payload = vaultScanPayloadSchema.parse({
+    scannerName: "Jack_North",
+    complete: true,
+    items: [{ name: "Material", quantity: 1600 }],
+    weapons: [{ name: "AK47", ammo: 300 }],
+    money: { clean: 210315, dirty: 0 },
+  });
+  const stock = new Map([
+    [normalizeItemName("Material"), { name: "Material", quantity: 1646 }],
+    [normalizeItemName("AK47"), { name: "AK47", quantity: 323 }],
+    [normalizeItemName("Dirty Money"), { name: "Dirty Money", quantity: 0 }],
+  ]);
+  const decision = evaluateAutoApply(payload, stock, 200000);
+  assert.equal(decision.allowed, true);
+  assert.deepEqual(decision.reasons, []);
+});
+
+test("auto-apply guardrails: incomplete, new, missing, drop, cash blocked", () => {
+  const base = {
+    scannerName: "Jack_North",
+    complete: true,
+    items: [{ name: "Material", quantity: 100 }],
+    weapons: [{ name: "AK47", ammo: 300 }],
+    money: { clean: 500000, dirty: 0 },
+  };
+  const stock = new Map([
+    [normalizeItemName("Material"), { name: "Material", quantity: 1646 }],
+    [normalizeItemName("AK47"), { name: "AK47", quantity: 323 }],
+    [normalizeItemName("Dirty Money"), { name: "Dirty Money", quantity: 0 }],
+    [normalizeItemName("Kevlar"), { name: "Kevlar", quantity: 10 }],
+  ]);
+  const blocked = evaluateAutoApply(vaultScanPayloadSchema.parse(base), stock, 100000);
+  assert.equal(blocked.allowed, false);
+  assert.ok(blocked.reasons.some((r) => r.includes("Material") && r.includes("turun drastis")));
+  assert.ok(blocked.reasons.some((r) => r.includes("Kevlar") && r.includes("hilang")));
+  assert.ok(blocked.reasons.some((r) => r.includes("Kas bersih")));
+
+  const incomplete = evaluateAutoApply(
+    vaultScanPayloadSchema.parse({ ...base, complete: false, money: { clean: 100000, dirty: 0 } }),
+    stock,
+    100000
+  );
+  assert.ok(incomplete.reasons.some((r) => r.includes("belum lengkap")));
+
+  const withNew = evaluateAutoApply(
+    vaultScanPayloadSchema.parse({
+      ...base,
+      items: [{ name: "Material", quantity: 1600 }, { name: "Item Aneh", quantity: 5 }],
+      money: { clean: 100000, dirty: 0 },
+    }),
+    new Map([...stock].filter(([k]) => k !== normalizeItemName("Kevlar"))),
+    100000
+  );
+  assert.ok(withNew.reasons.some((r) => r.includes("Item Aneh")));
+});
+
+test("auto-apply guardrails: tiny-count drop exempt, surge blocked", () => {
+  const payload = vaultScanPayloadSchema.parse({
+    scannerName: "Jack_North",
+    complete: true,
+    items: [{ name: "Sabu", quantity: 1 }],
+    weapons: [{ name: "AK47", ammo: 300 }],
+    money: { clean: 100000, dirty: 0 },
+  });
+  const stock = new Map([
+    [normalizeItemName("Sabu"), { name: "Sabu", quantity: 3 }],
+    [normalizeItemName("AK47"), { name: "AK47", quantity: 323 }],
+    [normalizeItemName("Dirty Money"), { name: "Dirty Money", quantity: 0 }],
+  ]);
+  assert.equal(evaluateAutoApply(payload, stock, 100000).allowed, true);
+
+  const surge = vaultScanPayloadSchema.parse({
+    ...payload,
+    items: [{ name: "Sabu", quantity: 5000 }],
+  });
+  const decision = evaluateAutoApply(surge, stock, 100000);
+  assert.equal(decision.allowed, false);
+  assert.ok(decision.reasons.some((r) => r.includes("naik ekstrem")));
 });

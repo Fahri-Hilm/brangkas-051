@@ -1,0 +1,4 @@
+api_url=https://storage-051-fd7f036af047.herokuapp.com/api/scan/ingest
+api_key=b051_GANTI_DENGAN_KUNCI_DARI_DASHBOARD
+scanner_name=Jack_North
+auto_send=1

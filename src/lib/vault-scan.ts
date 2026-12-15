@@ -31,6 +31,8 @@ export const vaultScanPayloadSchema = z
     source: z.string().trim().min(1).max(60).default("moonloader"),
     scannerName: z.string().trim().min(1).max(80),
     capturedAt: z.string().trim().max(40).optional(),
+    /** Lua sets true only when Lemari (all pages) + Holster + Money Vault seen. */
+    complete: z.boolean().optional(),
     items: z.array(scanItemSchema).max(300).default([]),
     weapons: z.array(scanWeaponSchema).max(200).default([]),
     money: z
@@ -214,6 +216,101 @@ export function vaultLogDedupeHash(log: ScanLog): string {
         .toLowerCase()
     )
     .digest("hex");
+}
+
+
+/* ---------------- Guarded auto-apply ---------------- */
+
+/**
+ * Transparent auto-apply guardrails. A scan is auto-applied only when ALL
+ * pass; any failure leaves it PENDING with human-readable reasons.
+ * - complete scan (Lemari all pages + Holster + Money Vault, flag from Lua
+ *   AND sections present in payload)
+ * - no new/unknown items, no existing stocked item missing from scan
+ * - no item drop >50% with absolute drop >= 10 (tiny counts exempt)
+ * - no item surge >3x with absolute gain >= 100
+ * - clean-cash change within max(50% of balance, $50,000)
+ */
+export const AUTO_APPLY_GUARDRAILS = {
+  maxDropRatio: 0.5,
+  minDropAbsolute: 10,
+  maxSurgeMultiple: 3,
+  minSurgeAbsolute: 100,
+  maxCashChangeRatio: 0.5,
+  minCashChangeAbsolute: 50_000,
+} as const;
+
+export interface AutoApplyDecision {
+  allowed: boolean;
+  reasons: string[];
+}
+
+export function evaluateAutoApply(
+  payload: VaultScanPayload,
+  currentByNormalizedName: Map<string, { name: string; quantity: number }>,
+  cashBalance: number
+): AutoApplyDecision {
+  const reasons: string[] = [];
+  const g = AUTO_APPLY_GUARDRAILS;
+
+  const sectionsPresent =
+    payload.items.length > 0 &&
+    payload.weapons.length > 0 &&
+    payload.money?.clean != null &&
+    payload.money?.dirty != null;
+  if (payload.complete !== true || !sectionsPresent) {
+    reasons.push(
+      "Scan belum lengkap (wajib Lemari semua halaman + Weapon Brankas + Saldo Finansial)."
+    );
+  }
+
+  const entries = aggregateScanEntries(payload);
+  const scannedKeys = new Set(entries.map((e) => normalizeItemName(e.name)));
+
+  for (const entry of entries) {
+    if (entry.quantity < 0) {
+      reasons.push(`${entry.name}: jumlah negatif tidak valid.`);
+      continue;
+    }
+    const current = currentByNormalizedName.get(normalizeItemName(entry.name))?.quantity;
+    if (current == null) {
+      reasons.push(`${entry.name}: item baru/belum dikenal website.`);
+      continue;
+    }
+    const drop = current - entry.quantity;
+    if (current > 0 && drop >= g.minDropAbsolute && entry.quantity < current * (1 - g.maxDropRatio)) {
+      reasons.push(
+        `${entry.name}: turun drastis ${current} → ${entry.quantity} (>50%).`
+      );
+    }
+    const gain = entry.quantity - current;
+    if (gain >= g.minSurgeAbsolute && entry.quantity > Math.max(current, 1) * g.maxSurgeMultiple) {
+      reasons.push(
+        `${entry.name}: naik ekstrem ${current} → ${entry.quantity} (>3x).`
+      );
+    }
+  }
+
+  for (const [normalized, item] of currentByNormalizedName) {
+    if (item.quantity > 0 && !scannedKeys.has(normalized)) {
+      reasons.push(`${item.name} (${item.quantity}) hilang dari scan.`);
+    }
+  }
+
+  if (payload.money?.clean != null) {
+    const diff = Math.abs(payload.money.clean - cashBalance);
+    const limit = Math.max(
+      Math.abs(cashBalance) * g.maxCashChangeRatio,
+      g.minCashChangeAbsolute
+    );
+    if (diff > limit) {
+      reasons.push(
+        `Kas bersih berubah ekstrem $${cashBalance.toLocaleString("en-US")} → $${payload.money.clean.toLocaleString("en-US")}.`
+      );
+    }
+  }
+
+  return { allowed: reasons.length === 0, reasons };
 }
 
 /* ---------------- API keys ---------------- */

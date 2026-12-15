@@ -7,14 +7,16 @@ import {
   scanApiKeyMatches,
   vaultScanPayloadSchema,
 } from "@/lib/vault-scan";
-import { createVaultScan } from "@/lib/vault-scan-service";
+import { ingestVaultScan } from "@/lib/vault-scan-service";
 
 const checkRate = createRateLimiter({ max: 30, windowMs: 60 * 60 * 1000 });
 
 /**
  * MoonLoader ingest. Bearer API key (hashed at rest, revocable) created in
- * /dashboard/scan. Scans always land PENDING — stock only changes after
- * OWNER/BENDAHARA review, so a leaked key cannot overwrite the treasury.
+ * /dashboard/scan. Default: scan lands PENDING for OWNER/BENDAHARA review.
+ * A key explicitly enabled for auto-apply (dashboard toggle, default off)
+ * auto-applies only when the global kill switch is on AND every guardrail
+ * passes; otherwise PENDING with blocked reasons. Dedupe unchanged.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +27,15 @@ export async function POST(req: NextRequest) {
     }
     const key = await prisma.scanApiKey.findUnique({
       where: { keyHash: hashScanApiKey(plain) },
-      select: { id: true, keyHash: true, revokedAt: true },
+      select: {
+        id: true,
+        keyHash: true,
+        revokedAt: true,
+        label: true,
+        autoApply: true,
+        createdById: true,
+        createdBy: { select: { displayName: true } },
+      },
     });
     if (!key || key.revokedAt || !scanApiKeyMatches(plain, key.keyHash)) {
       return NextResponse.json({ error: "API key tidak valid." }, { status: 401 });
@@ -41,7 +51,13 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = vaultScanPayloadSchema.parse(await req.json());
-    const { scan, duplicate } = await createVaultScan(payload, key.id);
+    const { scan, duplicate, autoApplied, blockedReasons } = await ingestVaultScan(payload, {
+      id: key.id,
+      label: key.label,
+      autoApply: key.autoApply,
+      createdById: key.createdById,
+      createdByName: key.createdBy.displayName,
+    });
     await prisma.scanApiKey.update({
       where: { id: key.id },
       data: { lastUsedAt: new Date() },
@@ -53,9 +69,15 @@ export async function POST(req: NextRequest) {
         scanId: scan.id,
         status: scan.status,
         duplicate,
+        autoApplied,
+        blockedReasons,
         message: duplicate
-          ? "Scan sama sudah diterima sebelumnya."
-          : "Scan diterima, menunggu review bendahara di dashboard.",
+          ? "Scan sama sudah diterima sebelumnya (duplikat ditolak)."
+          : autoApplied
+            ? "Scan otomatis diterapkan ke website (semua pengaman lulus)."
+            : blockedReasons.length > 0
+              ? `Scan masuk review manual. Auto-apply tertahan: ${blockedReasons.join(" ")}`
+              : "Scan diterima, menunggu review bendahara di dashboard.",
       },
       { status: duplicate ? 200 : 201, headers: { "Cache-Control": "no-store" } }
     );

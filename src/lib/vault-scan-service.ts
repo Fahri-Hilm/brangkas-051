@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { recordAuditLog } from "./audit";
 import {
   aggregateScanEntries,
+  evaluateAutoApply,
   hashScanPayload,
   normalizeItemName,
   summarizeScan,
@@ -29,14 +30,14 @@ export async function createVaultScan(
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payload.clientScanId}))`;
       const existing = await tx.vaultScan.findUnique({
         where: { clientScanId: payload.clientScanId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, autoApplied: true, autoApplyBlockedReasons: true },
       });
       if (existing) return { scan: existing, duplicate: true };
     }
     const identical = await tx.vaultScan.findFirst({
       where: { payloadHash, status: { in: ["PENDING", "APPLIED"] } },
       orderBy: { createdAt: "desc" },
-      select: { id: true, status: true },
+      select: { id: true, status: true, autoApplied: true, autoApplyBlockedReasons: true },
     });
     if (identical) return { scan: identical, duplicate: true };
 
@@ -50,7 +51,7 @@ export async function createVaultScan(
         summary: summarizeScan(payload) as unknown as Prisma.InputJsonValue,
         apiKeyId,
       },
-      select: { id: true, status: true },
+      select: { id: true, status: true, autoApplied: true, autoApplyBlockedReasons: true },
     });
     return { scan, duplicate: false };
   });
@@ -74,6 +75,8 @@ export interface ApplyScanOptions {
   nameMappings?: Record<string, string>;
   /** Explicitly zero DB items absent from this scan (default: untouched) */
   zeroMissing?: boolean;
+  /** Set when guardrails auto-apply on ingest; audit distinguishes it. */
+  auto?: { keyLabel: string };
 }
 
 export async function applyVaultScan(
@@ -81,11 +84,27 @@ export async function applyVaultScan(
   actor: { userId: string; displayName: string },
   options: ApplyScanOptions = {}
 ): Promise<ApplyScanResult> {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction((tx) => applyVaultScanTx(tx, scanId, actor, options));
+}
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+async function applyVaultScanTx(
+  tx: Tx,
+  scanId: string,
+  actor: { userId: string; displayName: string },
+  options: ApplyScanOptions = {}
+): Promise<ApplyScanResult> {
+  {
     // Atomic claim: only one apply can win.
     const claimed = await tx.vaultScan.updateMany({
       where: { id: scanId, status: "PENDING" },
-      data: { status: "APPLIED", appliedById: actor.userId, appliedAt: new Date() },
+      data: {
+        status: "APPLIED",
+        appliedById: actor.userId,
+        appliedAt: new Date(),
+        autoApplied: Boolean(options.auto),
+      },
     });
     if (claimed.count === 0) {
       // Idempotent apply: double-click / concurrent apply of an already
@@ -254,21 +273,152 @@ export async function applyVaultScan(
       {
         actorId: actor.userId,
         actorName: actor.displayName,
-        action: "VAULT_SCAN_APPLIED",
+        action: options.auto ? "VAULT_SCAN_AUTO_APPLIED" : "VAULT_SCAN_APPLIED",
         entityType: "VaultScan",
         entityId: scan.id,
         newValue: {
           scannerName: scan.scannerName,
+          autoApplied: Boolean(options.auto),
+          apiKeyLabel: options.auto?.keyLabel ?? null,
           itemsUpdated,
           itemsCreated,
           cashAdjustment,
           logsImported,
         },
-        reason: "Scan MoonLoader diterapkan setelah review bendahara",
+        reason: options.auto
+          ? `Auto-apply berpagar via kunci "${options.auto.keyLabel}" (semua guardrail lulus)`
+          : "Scan MoonLoader diterapkan setelah review bendahara",
       },
       tx
     );
 
     return { itemsUpdated, itemsCreated, cashAdjustment, logsImported };
+  }
+}
+
+export const SCAN_AUTO_APPLY_SETTING = "scan_auto_apply_enabled";
+
+/** Global kill switch: enabled unless explicitly set to "0" in dashboard. */
+export async function isScanAutoApplyGloballyEnabled(): Promise<boolean> {
+  const setting = await prisma.systemSetting.findUnique({
+    where: { key: SCAN_AUTO_APPLY_SETTING },
+    select: { value: true },
+  });
+  return setting?.value !== "0";
+}
+
+export interface IngestKey {
+  id: string;
+  label: string;
+  autoApply: boolean;
+  createdById: string;
+  createdByName: string;
+}
+
+/**
+ * Ingest from MoonLoader in ONE transaction: dedupe -> create -> guarded
+ * auto-apply (only if this key opted in AND global switch on AND every
+ * guardrail passes). Blocked scans stay PENDING with stored reasons.
+ * Manual dashboard import never auto-applies (no key).
+ */
+export async function ingestVaultScan(payload: VaultScanPayload, key: IngestKey) {
+  const payloadHash = hashScanPayload(payload);
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payloadHash}))`;
+    if (payload.clientScanId) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${payload.clientScanId}))`;
+      const existing = await tx.vaultScan.findUnique({
+        where: { clientScanId: payload.clientScanId },
+        select: { id: true, status: true, autoApplied: true, autoApplyBlockedReasons: true },
+      });
+      if (existing) {
+        return {
+          scan: existing,
+          duplicate: true,
+          autoApplied: existing.autoApplied,
+          blockedReasons: (existing.autoApplyBlockedReasons as string[] | null) ?? [],
+        };
+      }
+    }
+    const identical = await tx.vaultScan.findFirst({
+      where: { payloadHash, status: { in: ["PENDING", "APPLIED"] } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, status: true, autoApplied: true, autoApplyBlockedReasons: true },
+    });
+    if (identical) {
+      return {
+        scan: identical,
+        duplicate: true,
+        autoApplied: identical.autoApplied,
+        blockedReasons: (identical.autoApplyBlockedReasons as string[] | null) ?? [],
+      };
+    }
+
+    const scan = await tx.vaultScan.create({
+      data: {
+        clientScanId: payload.clientScanId ?? null,
+        payloadHash,
+        source: payload.source,
+        scannerName: payload.scannerName,
+        payload: payload as unknown as Prisma.InputJsonValue,
+        summary: summarizeScan(payload) as unknown as Prisma.InputJsonValue,
+        apiKeyId: key.id,
+      },
+      select: { id: true, status: true, autoApplied: true, autoApplyBlockedReasons: true },
+    });
+
+    if (!key.autoApply) {
+      return { scan, duplicate: false, autoApplied: false, blockedReasons: [] as string[] };
+    }
+
+    const setting = await tx.systemSetting.findUnique({
+      where: { key: SCAN_AUTO_APPLY_SETTING },
+      select: { value: true },
+    });
+    let reasons: string[] = [];
+    if (setting?.value === "0") {
+      reasons = ["Auto-apply global sedang dimatikan di dashboard (kill switch)."];
+    } else {
+      const [items, verified] = await Promise.all([
+        tx.inventoryItem.findMany({ select: { name: true, currentQuantity: true } }),
+        tx.financialTransaction.findMany({
+          where: { verificationStatus: "VERIFIED" },
+          select: { txType: true, amount: true },
+        }),
+      ]);
+      const stock = new Map(
+        items.map((i) => [
+          normalizeItemName(i.name),
+          { name: i.name, quantity: i.currentQuantity },
+        ])
+      );
+      const cashBalance = verified.reduce(
+        (acc, t) => (t.txType === "OUTGOING" ? acc - t.amount : acc + t.amount),
+        0
+      );
+      reasons = evaluateAutoApply(payload, stock, cashBalance).reasons;
+    }
+
+    if (reasons.length > 0) {
+      await tx.vaultScan.update({
+        where: { id: scan.id },
+        data: { autoApplyBlockedReasons: reasons as unknown as Prisma.InputJsonValue },
+      });
+      return { scan, duplicate: false, autoApplied: false, blockedReasons: reasons };
+    }
+
+    const result = await applyVaultScanTx(
+      tx,
+      scan.id,
+      { userId: key.createdById, displayName: key.createdByName },
+      { auto: { keyLabel: key.label } }
+    );
+    return {
+      scan: { ...scan, status: "APPLIED" as const, autoApplied: true },
+      duplicate: false,
+      autoApplied: true,
+      blockedReasons: [] as string[],
+      result,
+    };
   });
 }

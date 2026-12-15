@@ -1,9 +1,10 @@
 # BRANGKAS 051 Scanner (MoonLoader SA-MP)
 
 Scan isi brangkas Averon Roleplay dari dialog in-game, kirim ke website
-Brangkas 051, lalu bendahara review selisih stok dan menerapkan dari
-dashboard. Stok tidak pernah berubah otomatis dari game — scan masuk
-sebagai antrean **PENDING** dulu.
+Brangkas 051. Dengan `auto_send=1`, scan lengkap terkirim otomatis.
+Website menerapkan otomatis **hanya** bila kunci API diaktifkan
+auto-apply di dashboard (default MATI, termasuk kunci lama) dan semua
+pengaman lulus; selain itu scan masuk antrean review **PENDING**.
 
 Script ini **baca-saja**: hanya membaca teks dialog yang sudah ditampilkan
 server. Tidak ada perintah/keypress otomatis, tidak menggerakkan karakter.
@@ -22,11 +23,18 @@ tanggung jawab pemakaian ada di pemain.
    api_url=https://storage-051-fd7f036af047.herokuapp.com/api/scan/ingest
    api_key=b051_kunci_dari_dashboard
    scanner_name=Jack_North
+   auto_send=1
    ```
 
-   Jangan bagikan file ini — siapa pun yang punya kunci bisa mengirim scan
-   (tetap harus di-review bendahara sebelum stok berubah, dan kunci bisa
-   dicabut dari dashboard kapan saja).
+   Contoh siap salin: `brangkas051.ini.example`. `auto_send=1` = kirim
+   otomatis saat scan lengkap (jeda 8 detik tanpa dialog baru, supaya
+   sempat membuka Logs); `auto_send=0` = manual `/scan051kirim`.
+
+   Jangan bagikan file ini — siapa pun yang punya kunci bisa mengirim scan.
+   Kunci bisa dicabut dari dashboard kapan saja. Aktifkan auto-apply hanya
+   untuk kunci bendahara tepercaya: dashboard → Scan Brangkas → tombol
+   **AUTO-APPLY OFF/ON** per kunci. Ada juga saklar global (kill switch)
+   untuk mematikan semua auto-apply sekaligus.
 5. Opsional tapi disarankan untuk kirim langsung dari game: library
    **lua-requests** (`requests`) di `moonloader/lib/`. Tanpa library ini,
    script menyimpan JSON dan kamu import manual di dashboard.
@@ -53,8 +61,25 @@ Lalu:
 | `/scan051simpan` | Simpan JSON ke `moonloader/config/brangkas051-scan.json` |
 | `/scan051reset` | Kosongkan hasil scan |
 
-Setelah terkirim, buka **Dashboard → Scan Brangkas** di website: lihat
-selisih stok per item + kas, lalu **Terapkan** atau **Tolak**.
+Setelah terkirim, chat game menampilkan hasil dari website: otomatis
+diterapkan, atau masuk review manual beserta alasan auto-apply tertahan.
+Scan yang tertahan di-review di **Dashboard → Scan Brangkas** lalu
+**Terapkan** atau **Tolak** seperti biasa.
+
+## Pengaman auto-apply
+
+Scan hanya otomatis diterapkan bila SEMUA lulus:
+
+- Scan lengkap: Lemari semua halaman + Weapon Brankas + Saldo Finansial.
+- Tidak ada item baru/belum dikenal, tidak ada item website yang hilang.
+- Tidak ada item turun >50% (selisih absolut ≥10), tidak ada yang naik
+  ekstrem >3x (kenaikan ≥100).
+- Kas bersih berubah dalam batas maks(50% saldo, $50.000).
+- Kunci auto-apply ON dan saklar global tidak dimatikan.
+
+Gagal satu saja → PENDING + alasan tertulis di dashboard dan chat game.
+Scan duplikat tetap ditolak; item hilang tidak pernah otomatis dinolkan.
+Semua auto-apply tercatat audit `VAULT_SCAN_AUTO_APPLIED` + label kunci.
 
 ## Yang terjadi saat scan diterapkan
 
@@ -69,7 +94,8 @@ selisih stok per item + kas, lalu **Terapkan** atau **Tolak**.
   terverifikasi); uang kotor dicatat sebagai item `Dirty Money`.
 - Log brangkas diimpor dengan dedupe — scan ulang halaman yang sama tidak
   menggandakan log.
-- Semua tercatat di audit log (`VAULT_SCAN_APPLIED`).
+- Semua tercatat di audit log (`VAULT_SCAN_APPLIED` manual,
+  `VAULT_SCAN_AUTO_APPLIED` otomatis).
 
 ## Fallback tanpa library requests
 

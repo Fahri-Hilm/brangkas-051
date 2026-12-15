@@ -2,7 +2,9 @@
   BRANGKAS 051 Scanner — MoonLoader (SA-MP, Averon Roleplay)
   Baca-saja: meng-hook dialog yang SUDAH ditampilkan server (Lemari Badside,
   Holster Family, Badside Money Vault, Logs Brankas), mengakumulasi halaman,
-  lalu mengirim JSON ke website Brangkas 051 untuk di-review bendahara.
+  lalu mengirim JSON ke website Brangkas 051. Dengan auto_send=1 scan
+  lengkap terkirim otomatis; website menerapkan otomatis hanya bila
+  kunci API diaktifkan auto-apply dan semua pengaman lulus.
 
   TIDAK mengirim perintah/keypress otomatis ke server. Kamu yang membuka
   dialog dan berpindah halaman manual; script hanya membaca teks dialog.
@@ -17,16 +19,18 @@
     api_url=https://storage-051-fd7f036af047.herokuapp.com/api/scan/ingest
     api_key=b051_...        (buat di dashboard website > Scan Brangkas)
     scanner_name=Jack_North (nama IC kamu)
+    auto_send=1             (1=kirim otomatis saat scan lengkap, 0=manual)
 ]]
 
 script_name("Brangkas051 Scanner")
 script_author("051")
-script_version("1.0.0")
+script_version("1.1.0")
 
 local config = {
   api_url = "https://storage-051-fd7f036af047.herokuapp.com/api/scan/ingest",
   api_key = "",
   scanner_name = "",
+  auto_send = "1",
 }
 
 local scan = nil
@@ -38,6 +42,13 @@ local function resetScan()
     logs = {},       -- list, dedupe by key
     logKeys = {},
     pages = {},
+    lemariPages = {},   -- nomor halaman lemari yang sudah terbaca
+    lemariPageTotal = nil,
+    holsterSeen = false,
+    moneySeen = false,
+    autoSent = false,   -- auto-send hanya sekali per sesi scan
+    sending = false,
+    dialogToken = 0,    -- token jeda auto-send; dialog baru mereset jeda
     sessionId = nil, -- stabil selama sesi scan; retry tidak membuat data dobel
   }
 end
@@ -131,6 +142,40 @@ local function parseLogs(text)
   return count
 end
 
+local sendScan -- forward declaration (didefinisikan di bagian kirim)
+
+local function isComplete()
+  local lemariOk = false
+  if scan.lemariPageTotal then
+    lemariOk = true
+    for page = 1, scan.lemariPageTotal do
+      if not scan.lemariPages[page] then lemariOk = false end
+    end
+  else
+    for _ in pairs(scan.lemariPages) do lemariOk = true end
+  end
+  return lemariOk and scan.holsterSeen and scan.moneySeen
+end
+
+-- Auto-send dengan jeda 8 detik tanpa dialog baru, supaya kamu sempat
+-- membuka Logs Brankas (opsional) setelah bagian wajib lengkap.
+local function maybeAutoSend()
+  scan.dialogToken = scan.dialogToken + 1
+  if config.auto_send ~= "1" or scan.autoSent or scan.sending then return end
+  if not isComplete() then return end
+  local token = scan.dialogToken
+  chat("Scan lengkap. Auto-kirim dalam 8 detik (buka Logs sekarang bila mau ikut; "
+    .. "/scan051reset untuk batal).")
+  lua_thread.create(function()
+    wait(8000)
+    if scan.dialogToken == token and not scan.autoSent and not scan.sending
+      and isComplete() then
+      scan.autoSent = true
+      sendScan()
+    end
+  end)
+end
+
 function onShowDialog(dialogId, style, title, button1, button2, text)
   local cleanTitle = stripColors(title or "")
   local cleanText = stripColors(text or "")
@@ -139,14 +184,23 @@ function onShowDialog(dialogId, style, title, button1, button2, text)
   if lower:find("lemari badside") then
     local n = parseLemari(cleanText)
     scan.pages[cleanTitle] = true
+    local page, total = cleanTitle:match("[Pp]age%s*(%d+)%s*of%s*(%d+)")
+    if page then
+      scan.lemariPages[tonumber(page)] = true
+      scan.lemariPageTotal = tonumber(total)
+    else
+      scan.lemariPages[1] = true
+    end
     chat(("Lemari terbaca: %d item (%s). Lanjut halaman berikutnya bila ada."):format(n, cleanTitle))
   elseif lower:find("holster family") or lower:find("weapon brankas") then
     local n = parseHolster(cleanText)
     scan.pages[cleanTitle] = true
+    scan.holsterSeen = true
     chat(("Holster terbaca: %d senjata."):format(n))
   elseif lower:find("money vault") then
     parseMoneyVault(cleanText)
     scan.pages[cleanTitle] = true
+    scan.moneySeen = true
     chat(("Saldo terbaca: bersih $%s, kotor $%s."):format(
       tostring(scan.money.clean or "-"), tostring(scan.money.dirty or "-")))
   elseif lower:find("logs brankas") then
@@ -154,6 +208,7 @@ function onShowDialog(dialogId, style, title, button1, button2, text)
     scan.pages[cleanTitle] = true
     chat(("Log terbaca: +%d baris baru (total %d)."):format(n, #scan.logs))
   end
+  maybeAutoSend()
 end
 
 -- ---------- config ----------
@@ -212,8 +267,8 @@ local function buildPayload()
     scan.sessionId = ("scan-%d-%d"):format(os.time(), math.random(100000, 999999))
   end
   return ('{"clientScanId":"%s","source":"moonloader","scannerName":"%s",'
-    .. '"items":[%s],"weapons":[%s],"money":{%s},"logs":[%s]}')
-    :format(scan.sessionId, jsonEscape(scanner),
+    .. '"complete":%s,"items":[%s],"weapons":[%s],"money":{%s},"logs":[%s]}')
+    :format(scan.sessionId, jsonEscape(scanner), isComplete() and "true" or "false",
       table.concat(items, ","), table.concat(weapons, ","),
       table.concat(money, ","), table.concat(logs, ","))
 end
@@ -237,6 +292,7 @@ local function summaryLines()
       scan.money.clean and ("$" .. scan.money.clean) or "-",
       scan.money.dirty and ("$" .. scan.money.dirty) or "-"),
     ("Log brangkas: %d baris"):format(#scan.logs),
+    ("Status: %s"):format(isComplete() and "LENGKAP" or "belum lengkap"),
   }
 end
 
@@ -267,7 +323,7 @@ if imguiOk then
 end
 
 -- ---------- kirim ----------
-local function sendScan()
+sendScan = function()
   local payload = buildPayload()
   if config.api_key == "" then
     local path = saveJsonFile(payload)
@@ -284,6 +340,7 @@ local function sendScan()
     return
   end
 
+  scan.sending = true
   lua_thread.create(function()
     local ok, response = pcall(function()
       return requests.post(config.api_url, {
@@ -294,10 +351,23 @@ local function sendScan()
         data = payload,
       })
     end)
+    scan.sending = false
     if ok and response and (response.status_code == 200 or response.status_code == 201) then
-      chat("Scan terkirim ke website. Review & terapkan di dashboard > Scan Brangkas.")
+      local body = response.text or response.content or ""
+      local message = body:match('"message"%s*:%s*"(.-)"')
+      if message then
+        message = message:gsub("\\u(%x%x%x%x)", function(hex)
+          return string.char(tonumber(hex, 16) % 256)
+        end):gsub('\\"', '"'):gsub("\\\\", "\\")
+        chat(message)
+      elseif body:find('"autoApplied"%s*:%s*true') then
+        chat("Scan otomatis diterapkan ke website.")
+      else
+        chat("Scan terkirim. Cek dashboard > Scan Brangkas.")
+      end
       resetScan()
     else
+      scan.autoSent = false -- boleh coba lagi manual /scan051kirim
       local path = saveJsonFile(payload)
       local code = ok and response and response.status_code or "network error"
       chat(("Kirim gagal (%s). JSON disimpan ke %s untuk import manual.")
@@ -329,6 +399,7 @@ function main()
   end)
 
   chat("Scanner siap. Buka Lemari (semua halaman), Weapon Brankas, Saldo Finansial, "
-    .. "Logs Brankas, lalu /scan051kirim.")
+    .. "Logs Brankas. " .. (config.auto_send == "1"
+      and "Scan lengkap terkirim otomatis." or "Kirim manual: /scan051kirim."))
   wait(-1)
 end
