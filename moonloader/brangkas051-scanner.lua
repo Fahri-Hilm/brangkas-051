@@ -9,27 +9,39 @@
   TIDAK mengirim perintah/keypress otomatis ke server. Kamu yang membuka
   dialog dan berpindah halaman manual; script hanya membaca teks dialog.
 
+  FOKUS v2: catat SETORAN in-game langsung ke website.
   Command:
-    /scan051        ringkasan hasil scan (jendela ImGui bila mimgui ada)
-    /scan051kirim   kirim ke website (HTTPS) / simpan JSON bila gagal
-    /scan051reset   kosongkan hasil scan
-    /scan051simpan  simpan JSON ke moonloader/config/brangkas051-scan.json
+    /051 setor material 200   lapor setoran Material (kuota 200/minggu)
+    /051 setor marjun 100     lapor setoran Daun Kanabis (kuota 100)
+    /051 setor uang 25000     lapor setoran Uang IC (kuota $25.000)
+    /051 setor deja material 250   nama depan/belakang saja cukup
+    Logs Brankas SIMPAN Material/Marjun/Kas otomatis jadi calon
+    setoran pending di website (dedupe, bendahara approve).
+    /051            ringkasan hasil scan (jendela ImGui bila mimgui ada)
+    /051 kirim      kirim ke website (HTTPS) / simpan JSON bila gagal
+    /051 reset      kosongkan hasil scan
+    /051 simpan     simpan JSON ke moonloader/config/brangkas051-scan.json
+    /051 debug      nyala/mati catat judul+isi dialog ke config/brangkas051-debug.log
+
+  /scan juga bisa dipakai dengan subcommand yang sama. Alias lama
+  /scan051, /scan051kirim, /scan051reset, dan /scan051simpan tetap jalan.
 
   Config: moonloader/config/brangkas051.ini
     api_url=https://storage-051-fd7f036af047.herokuapp.com/api/scan/ingest
-    api_key=b051_...        (buat di dashboard website > Scan Brangkas)
+    api_key=<isi dari dashboard>        (buat di dashboard website > Scan Brangkas)
     scanner_name=Jack_North (nama IC kamu)
     auto_send=1             (1=kirim otomatis saat scan lengkap, 0=manual)
 ]]
 
-script_name("Brangkas051 Scanner")
+script_name("Brangkas051 Setoran")
 script_author("051")
-script_version("1.1.0")
+script_version("2.0.0")
 
 local config = {
   api_url = "https://storage-051-fd7f036af047.herokuapp.com/api/scan/ingest",
   api_key = "",
   scanner_name = "",
+  member_name = "", -- nama IC untuk /051 setor (kosong = scanner_name)
   auto_send = "1",
 }
 
@@ -58,6 +70,14 @@ local function chat(msg)
   sampAddChatMessage("{E32935}[051 Scan]{FFFFFF} " .. msg, -1)
 end
 
+local debugMode = false
+local function debugLog(title, text)
+  local file = io.open(getWorkingDirectory() .. "\\config\\brangkas051-debug.log", "a")
+  if not file then return end
+  file:write("=== DIALOG: " .. title .. " ===\n" .. text .. "\n\n")
+  file:close()
+end
+
 local function stripColors(text)
   return (text:gsub("{%x%x%x%x%x%x}", ""))
 end
@@ -81,7 +101,8 @@ local function parseLemari(text)
   for _, line in ipairs(splitLines(text)) do
     if not line:lower():find("nama item") and not line:find("Selanjutnya")
       and not line:find("Sebelumnya") then
-      local name, qty = line:match("^(.+)[\t ]+([%d%.,]+)$")
+      local cleaned = line:gsub("%(([%d%.,]+)%)$", " %1"):gsub("([%d%.,]+)x$", "%1")
+      local name, qty = cleaned:match("^(.+)[\t ]+([%d%.,]+)$")
       if name then
         scan.items[name:match("^%s*(.-)%s*$")] = parseAmount(qty)
         count = count + 1
@@ -96,7 +117,8 @@ end
 local function parseHolster(text)
   local weapons = {}
   for _, line in ipairs(splitLines(text)) do
-    local name, ammo = line:match("^%d+[\t ]+(.+)[\t ]+([%d%.,]+)$")
+    local cleaned = line:gsub("%(([%d%.,]+)%)$", " %1"):gsub("([%d%.,]+)x$", "%1")
+    local name, ammo = cleaned:match("^%d+[\t ]+(.+)[\t ]+([%d%.,]+)$")
     if name then
       name = name:match("^%s*(.-)%s*$")
       if name:lower() ~= "kosong" then
@@ -143,6 +165,7 @@ local function parseLogs(text)
 end
 
 local sendScan -- forward declaration (didefinisikan di bagian kirim)
+local reportLogDeposits -- forward declaration (setoran v2)
 
 local function isComplete()
   local lemariOk = false
@@ -165,7 +188,7 @@ local function maybeAutoSend()
   if not isComplete() then return end
   local token = scan.dialogToken
   chat("Scan lengkap. Auto-kirim dalam 8 detik (buka Logs sekarang bila mau ikut; "
-    .. "/scan051reset untuk batal).")
+    .. "/051 reset untuk batal).")
   lua_thread.create(function()
     wait(8000)
     if scan.dialogToken == token and not scan.autoSent and not scan.sending
@@ -176,12 +199,17 @@ local function maybeAutoSend()
   end)
 end
 
-function onShowDialog(dialogId, style, title, button1, button2, text)
+local function handleShowDialog(dialogId, style, title, button1, button2, text)
   local cleanTitle = stripColors(title or "")
   local cleanText = stripColors(text or "")
   local lower = cleanTitle:lower()
 
-  if lower:find("lemari badside") then
+  if debugMode then
+    chat("DEBUG dialog: " .. cleanTitle)
+    debugLog(cleanTitle, cleanText)
+  end
+
+  if lower:find("lemari badside") or (lower:find("lemari") and lower:find("page")) then
     local n = parseLemari(cleanText)
     scan.pages[cleanTitle] = true
     local page, total = cleanTitle:match("[Pp]age%s*(%d+)%s*of%s*(%d+)")
@@ -197,19 +225,33 @@ function onShowDialog(dialogId, style, title, button1, button2, text)
     scan.pages[cleanTitle] = true
     scan.holsterSeen = true
     chat(("Holster terbaca: %d senjata."):format(n))
-  elseif lower:find("money vault") then
+  elseif lower:find("money vault") or lower:find("saldo") then
     parseMoneyVault(cleanText)
     scan.pages[cleanTitle] = true
     scan.moneySeen = true
     chat(("Saldo terbaca: bersih $%s, kotor $%s."):format(
       tostring(scan.money.clean or "-"), tostring(scan.money.dirty or "-")))
-  elseif lower:find("logs brankas") then
+  elseif lower:find("logs brankas") or lower:find("log brankas") then
     local n = parseLogs(cleanText)
     scan.pages[cleanTitle] = true
     chat(("Log terbaca: +%d baris baru (total %d)."):format(n, #scan.logs))
+    reportLogDeposits()
   end
   maybeAutoSend()
 end
+
+-- MoonLoader tidak memanggil onShowDialog global secara otomatis.
+-- Hook dialog SA-MP harus didaftarkan lewat library samp.events
+-- (folder moonloader/lib/samp/). Tanpa library ini dialog tidak terbaca.
+local sampevOk, sampev = pcall(require, "samp.events")
+if not sampevOk then
+  sampevOk, sampev = pcall(require, "lib.samp.events")
+end
+if sampevOk and type(sampev) == "table" then
+  sampev.onShowDialog = handleShowDialog
+end
+-- Fallback untuk loader yang memang memanggil callback global.
+onShowDialog = handleShowDialog
 
 -- ---------- config ----------
 local function configPath()
@@ -316,7 +358,7 @@ if imguiOk then
         imgui.Text(("%s: %d ammo"):format(w.name, w.ammo))
       end
       imgui.Separator()
-      imgui.Text("Kirim dengan /scan051kirim")
+      imgui.Text("Kirim dengan /051 kirim")
     end
     imgui.End()
   end)
@@ -367,7 +409,7 @@ sendScan = function()
       end
       resetScan()
     else
-      scan.autoSent = false -- boleh coba lagi manual /scan051kirim
+      scan.autoSent = false -- boleh coba lagi manual /051 kirim
       local path = saveJsonFile(payload)
       local code = ok and response and response.status_code or "network error"
       chat(("Kirim gagal (%s). JSON disimpan ke %s untuk import manual.")
@@ -376,30 +418,180 @@ sendScan = function()
   end)
 end
 
+-- ---------- setoran v2 ----------
+local sentLogKeys = {} -- dedupe laporan Logs SIMPAN per sesi game
+
+local function contributionUrl()
+  return (config.api_url:gsub("/ingest$", "/contribution"))
+end
+
+local function myMemberName()
+  if config.member_name ~= "" then return config.member_name end
+  if config.scanner_name ~= "" then return config.scanner_name end
+  local _, name = sampGetPlayerIdByCharHandle(PLAYER_PED)
+  return name or ""
+end
+
+local METHOD_ALIAS = {
+  material = "MATERIAL", mat = "MATERIAL",
+  marjun = "DAUN_KANABIS", daun = "DAUN_KANABIS",
+  ganja = "DAUN_KANABIS", kanabis = "DAUN_KANABIS",
+  uang = "UANG_IC", kas = "UANG_IC", duit = "UANG_IC", ic = "UANG_IC",
+}
+
+-- Kirim satu laporan setoran ke website (antrean bendahara).
+local function sendContribution(memberName, method, quantity, source, clientId, detail)
+  if config.api_key == "" then
+    chat("API key belum diisi di config/brangkas051.ini - setoran tidak terkirim.")
+    return
+  end
+  local requestsOk, requests = pcall(require, "requests")
+  if not requestsOk then
+    chat("Library 'requests' tidak ada - setoran tidak terkirim.")
+    return
+  end
+  local payload = ('{"memberName":"%s","method":"%s","quantity":%d,"source":"%s",'
+    .. '"clientId":"%s","detail":"%s"}'):format(
+    jsonEscape(memberName), method, quantity, source,
+    jsonEscape(clientId), jsonEscape(detail or ""))
+  lua_thread.create(function()
+    local ok, response = pcall(function()
+      return requests.post(contributionUrl(), {
+        headers = {
+          ["Content-Type"] = "application/json",
+          ["Authorization"] = "Bearer " .. config.api_key,
+        },
+        data = payload,
+      })
+    end)
+    local body = ok and response and (response.text or response.content or "") or ""
+    local message = body:match('"message"%s*:%s*"(.-)"')
+      or body:match('"error"%s*:%s*"(.-)"')
+    if message then
+      chat((message:gsub("\\u(%x%x%x%x)", function(hex)
+        return string.char(tonumber(hex, 16) % 256)
+      end):gsub('\\"', '"'):gsub("\\\\", "\\")))
+    elseif ok and response and (response.status_code == 200 or response.status_code == 201) then
+      chat("Setoran terkirim, menunggu approve bendahara.")
+    else
+      chat("Setoran gagal terkirim (" ..
+        tostring(ok and response and response.status_code or "network error") .. ").")
+    end
+  end)
+end
+
+-- /051 setor material 200 [Nama_Member]
+local function setorCommand(params)
+  -- Dua format: /051 setor deja material 250  ATAU  /051 setor material 250
+  -- Nama cukup nama depan/belakang, website mencocokkan ke daftar member.
+  local memberName, alias, qtyRaw =
+    (params or ""):match("^%s*setor%s+(%S+)%s+(%S+)%s+([%d%.,]+)%s*$")
+  if not (alias and METHOD_ALIAS[alias:lower()]) then
+    alias, qtyRaw, memberName =
+      (params or ""):match("^%s*setor%s+(%S+)%s+([%d%.,]+)%s*(%S*)")
+  end
+  local method = alias and METHOD_ALIAS[alias:lower()]
+  local quantity = qtyRaw and parseAmount(qtyRaw) or 0
+  if not method or quantity <= 0 then
+    chat("Pakai: /051 setor deja material 250 | /051 setor material 200 | marjun 100 | uang 25000")
+    return
+  end
+  if not memberName or memberName == "" then memberName = myMemberName() end
+  if memberName == "" then
+    chat("Nama member kosong. Isi member_name di config atau: /051 setor material 200 Nama_Member")
+    return
+  end
+  local clientId = ("cmd-%d-%d"):format(os.time(), math.random(100000, 999999))
+  sendContribution(memberName, method, quantity, "command", clientId,
+    ("setor %s %d via command"):format(alias:lower(), quantity))
+end
+
+-- Logs Brankas SIMPAN Material/Marjun/Kas = calon setoran otomatis.
+reportLogDeposits = function()
+  for _, log in ipairs(scan.logs) do
+    if log.action == "SIMPAN" then
+      local text = ((log.category or "") .. " " .. log.detail):lower()
+      local method = nil
+      if not text:find("dirty") and not text:find("kotor") then
+        if text:find("material") then method = "MATERIAL"
+        elseif text:find("marjun") or text:find("daun") or text:find("ganja")
+          or text:find("kanabis") then method = "DAUN_KANABIS"
+        elseif text:find("kas") or text:find("uang") or text:find("cash")
+          or text:find("saldo") then method = "UANG_IC" end
+      end
+      local qtyRaw = log.detail:match("([%d][%d%.,]*)%s*x?%s*$")
+        or log.detail:match("%$?%s*([%d][%d%.,]*)")
+      local quantity = qtyRaw and parseAmount(qtyRaw) or 0
+      local key = log.time .. "|" .. log.member .. "|" .. log.detail
+      if method and quantity > 0 and not sentLogKeys[key] then
+        sentLogKeys[key] = true
+        sendContribution(log.member, method, quantity, "logs",
+          "log-" .. key, log.detail)
+      end
+    end
+  end
+end
+
+
 function main()
   math.randomseed(os.time())
   loadConfig()
   while not isSampAvailable() do wait(100) end
 
-  sampRegisterChatCommand("scan051", function()
+  local function showSummary()
     if imguiOk then
       showWindow[0] = not showWindow[0]
     else
       for _, line in ipairs(summaryLines()) do chat(line) end
     end
-  end)
-  sampRegisterChatCommand("scan051kirim", sendScan)
-  sampRegisterChatCommand("scan051simpan", function()
+  end
+
+  local function saveScan()
     local path = saveJsonFile(buildPayload())
     chat("JSON disimpan ke " .. tostring(path))
-  end)
-  sampRegisterChatCommand("scan051reset", function()
+  end
+
+  local function clearScan()
     resetScan()
     chat("Hasil scan dikosongkan.")
-  end)
+  end
 
-  chat("Scanner siap. Buka Lemari (semua halaman), Weapon Brankas, Saldo Finansial, "
-    .. "Logs Brankas. " .. (config.auto_send == "1"
-      and "Scan lengkap terkirim otomatis." or "Kirim manual: /scan051kirim."))
+  -- Command utama yang simpel: /051 [kirim|simpan|reset]
+  local function scannerCommand(params)
+    local action = (params or ""):match("^%s*(%S*)"):lower()
+    if action == "setor" then
+      setorCommand(params)
+    elseif action == "" then
+      showSummary()
+    elseif action == "kirim" then
+      sendScan()
+    elseif action == "simpan" then
+      saveScan()
+    elseif action == "reset" then
+      clearScan()
+    elseif action == "debug" then
+      debugMode = not debugMode
+      chat(debugMode
+        and "Debug ON. Buka dialognya, lalu kirim file moonloader/config/brangkas051-debug.log"
+        or "Debug OFF.")
+    else
+      chat("Pakai: /051 setor material 200 | /051 setor marjun 100 | /051 setor uang 25000 | /051 kirim")
+    end
+  end
+  sampRegisterChatCommand("051", scannerCommand)
+  sampRegisterChatCommand("scan", scannerCommand)
+
+  -- Alias lama tetap jalan.
+  sampRegisterChatCommand("scan051", showSummary)
+  sampRegisterChatCommand("scan051kirim", sendScan)
+  sampRegisterChatCommand("scan051simpan", saveScan)
+  sampRegisterChatCommand("scan051reset", clearScan)
+
+  if not sampevOk then
+    chat("PERINGATAN: library samp.events tidak ditemukan. Dialog TIDAK akan terbaca. "
+      .. "Install folder samp ke moonloader/lib/samp/ lalu restart game.")
+  end
+  chat("Setoran 051 siap. /051 setor material 200 | marjun 100 | uang 25000. "
+    .. "Logs Brankas SIMPAN otomatis jadi calon setoran. Scan kas: /051 kirim")
   wait(-1)
 end
