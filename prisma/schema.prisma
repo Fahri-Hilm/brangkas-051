@@ -125,6 +125,7 @@ model User {
   createdPortfolioActs   PortfolioAct[]          @relation("PortfolioActCreatedBy")
   uploadedPortfolioPhotos PortfolioPhoto[]       @relation("PortfolioPhotoUploadedBy")
   uploadedPortfolioMaps  PortfolioMap[]          @relation("PortfolioMapUploadedBy")
+  moderatedGuestbook     PortfolioGuestbook[]    @relation("GuestbookReviewedBy")
 
   @@index([roleId])
   @@map("users")
@@ -526,4 +527,26 @@ model PortfolioEvent {
   @@index([type, createdAt])
   @@index([sessionHash, createdAt])
   @@map("portfolio_events")
+}
+
+enum GuestbookStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model PortfolioGuestbook {
+  id           String          @id @default(uuid()) @db.Uuid
+  name         String
+  message      String
+  status       GuestbookStatus @default(PENDING)
+  ipHash       String?
+  reviewedById String?         @db.Uuid
+  reviewedBy   User?           @relation("GuestbookReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("portfolio_guestbook")
 }

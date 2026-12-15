@@ -6,9 +6,11 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown, Clapperboard, Images, Trophy } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
 import { PortfolioHeroVideo } from "./PortfolioHeroVideo";
+import { PortfolioTerritoryMap } from "./PortfolioTerritoryMap";
+import { PortfolioGuestbook, type GuestbookEntry } from "./PortfolioGuestbook";
 import { RevealOnScroll } from "./SceneMotion";
 import { usePortfolioLang } from "./PortfolioLang";
-import { DEFAULT_PORTFOLIO_MAP_SRC, DEFAULT_PORTFOLIO_PHOTOS } from "@/lib/portfolio-defaults";
+import { DEFAULT_PORTFOLIO_PHOTOS } from "@/lib/portfolio-defaults";
 
 const DISCORD_INVITE_URL = "https://discord.gg/KMVa5WcXtR";
 
@@ -27,10 +29,12 @@ export function PortfolioStory({
   activeMembers,
   discordQr,
   hasMap,
+  guestbookEntries = [],
 }: {
   activeMembers: number;
   discordQr: string;
   hasMap: boolean;
+  guestbookEntries?: GuestbookEntry[];
 }) {
   const { copy } = usePortfolioLang();
   return (
@@ -81,6 +85,7 @@ export function PortfolioStory({
             ))}
             <a href="#wilayah" className="rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E8E4DE] backdrop-blur-md transition-colors hover:border-[#E32935] hover:text-white">Jefferson</a>
             <a href="#gabung" className="rounded-full border border-[#E32935]/60 bg-[#A71924]/30 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-white backdrop-blur-md">Approach</a>
+            <a href="#guestbook" className="rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E8E4DE] backdrop-blur-md transition-colors hover:border-[#E32935] hover:text-white">Guestbook</a>
           </nav>
           <a href={`#${copy.chapters[0]?.id ?? "akar-chicago"}`} aria-label="Scroll ke cerita" className="mt-8 flex flex-col items-center gap-1 self-center font-mono text-[10px] uppercase tracking-[0.3em] text-[#C9C5C0] lg:self-start">
             Scroll
@@ -141,11 +146,7 @@ export function PortfolioStory({
         <section id="wilayah">
           <Heading kicker={copy.territory.kicker} title={copy.territory.title} accent={copy.territory.accent} />
           <p className="mb-6 max-w-3xl text-base leading-relaxed text-[#C9C5C0]">{copy.territory.body}</p>
-          <div className="overflow-hidden rounded-lg border border-[#A71924]/60">
-            {/* Owner-uploaded map overrides the default territory map. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hasMap ? "/api/portfolio/map" : DEFAULT_PORTFOLIO_MAP_SRC} alt="051 Sex Money Murder Los Santos Territory Map — Jefferson beside Glen Park" loading="lazy" className="h-auto w-full" />
-          </div>
+          <PortfolioTerritoryMap hasMap={hasMap} />
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {DEFAULT_PORTFOLIO_PHOTOS.map((photo) => (
               <figure key={photo.id} className="overflow-hidden rounded-lg border border-[#2E2C2B] bg-[#141414]/90">
@@ -249,6 +250,10 @@ export function PortfolioStory({
             </article>
           </div>
         </section>
+      </RevealOnScroll>
+
+      <RevealOnScroll y={24}>
+        <PortfolioGuestbook initialEntries={guestbookEntries} />
       </RevealOnScroll>
     </main>
   );

@@ -21,7 +21,7 @@ export const metadata: Metadata = portfolioShareMetadata(
 const DISCORD_INVITE_URL = "https://discord.gg/KMVa5WcXtR";
 
 export default async function PortofolioPage() {
-  const [activeMembers, hasMap, discordQr] = await Promise.all([
+  const [activeMembers, hasMap, guestbookEntries, discordQr] = await Promise.all([
     prisma.member
       .count({ where: { status: "ACTIVE" } })
       .catch(() => 0),
@@ -29,6 +29,15 @@ export default async function PortofolioPage() {
       .count()
       .then((count) => count > 0)
       .catch(() => false),
+    prisma.portfolioGuestbook
+      .findMany({
+        where: { status: "APPROVED" },
+        orderBy: { createdAt: "desc" },
+        take: 24,
+        select: { id: true, name: true, message: true, createdAt: true },
+      })
+      .then((rows) => rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })))
+      .catch(() => []),
     QRCode.toDataURL(DISCORD_INVITE_URL, {
       width: 480,
       margin: 2,
@@ -45,6 +54,7 @@ export default async function PortofolioPage() {
         activeMembers={activeMembers}
         discordQr={discordQr}
         hasMap={hasMap}
+        guestbookEntries={guestbookEntries}
       />
     </div>
   );

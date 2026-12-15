@@ -25,7 +25,8 @@ export interface PortfolioCopy {
   chapters: PortfolioChapter[];
   blocksTitle: string;
   blocks: { place: string; note: string }[];
-  territory: { kicker: string; title: string; accent: string; body: string; approach: string; fallback: string; legend: string[] };
+  territory: { kicker: string; title: string; accent: string; body: string; approach: string; fallback: string; legend: string[]; hint: string; zones: { id: string; name: string; story: string }[] };
+  guestbook: { kicker: string; title: string; accent: string; lead: string; nameLabel: string; namePlaceholder: string; messageLabel: string; messagePlaceholder: string; submit: string; sending: string; success: string; empty: string; moderationNote: string };
   culture: { kicker: string; title: string; accent: string; pillars: { name: string; body: string }[]; ritual: string; symbols: string };
   org: { kicker: string; title: string; accent: string; intro: string; roles: { title: string; name: string; note: string }[] };
   system: { kicker: string; title: string; accent: string; cards: { title: string; body: string }[] };
@@ -92,6 +93,27 @@ const id: PortfolioCopy = {
     approach: "Mau approach? Area kita di sini: Jefferson, samping Glen Park. Datang sopan, ngomong baik-baik, jangan asal nyelonong masuk wilayah keluarga tanpa izin. Respect dapet respect.",
     fallback: "Peta teritori lagi disiapin Owner. Area 051 tetap sama: Jefferson, samping Glen Park, Los Santos.",
     legend: ["051 Territory", "051 HQ", "051 Gang Hideout", "Border"],
+    hint: "Klik titik merah di peta, atau pilih zona di bawah. Kenali tanah keluarga sebelum approach.",
+    zones: [
+      { id: "hq", name: "051 HQ — Badside", story: "Ini jantungnya. Rumah keluarga di Jefferson, tempat lemari, holster, sama money vault dijaga. Kotak merah di peta itu bukan dekorasi — itu area claim 051. Masuk sini cuma yang diundang atau yang approach pake respect." },
+      { id: "glen-park", name: "Glen Park", story: "Taman samping rumah kami. Patokan paling gampang: kalau sudah lihat Glen Park, kamu sudah di perbatasan tanah 051. Nongkrong boleh, asal tahu diri — ini halaman depan keluarga." },
+      { id: "jefferson", name: "Jefferson", story: "Blok tempat 051 menetap di Los Santos. Dari Chicago cabut jauh-jauh, di sinilah nama Sex Money Murder dibangun ulang. Jalanan Jefferson kenal kami, dan kami jaga jalanan ini bareng-bareng." },
+    ],
+  },
+  guestbook: {
+    kicker: "Shoutout — Kasih Respect",
+    title: "Guestbook",
+    accent: "051",
+    lead: "Mampir ke tanah keluarga? Tinggalin nama sama pesan respect. Yang sopan bakal tayang di dinding ini.",
+    nameLabel: "Nama kamu",
+    namePlaceholder: "Nama IC / panggilan",
+    messageLabel: "Pesan respect",
+    messagePlaceholder: "Respect buat 051, Jefferson solid terus...",
+    submit: "Kirim Shoutout",
+    sending: "Mengirim...",
+    success: "Shoutout masuk, lagi nunggu moderasi Owner. Respect balik buat kamu.",
+    empty: "Belum ada shoutout tayang. Jadi yang pertama kasih respect, gas.",
+    moderationNote: "Semua pesan dimoderasi Owner dulu sebelum tayang. Spam dan link bakal mental.",
   },
   culture: {
     kicker: "Bab 05 — Kultur & Kode Jalanan",
@@ -221,6 +243,27 @@ const en: PortfolioCopy = {
     approach: "Wanna approach? Our area right here: Jefferson, beside Glen Park. Pull up with respect, talk right, and don't just walk into family turf without permission. Respect get respect.",
     fallback: "Territory map getting set up by the Owner. 051 area stay the same: Jefferson, beside Glen Park, Los Santos.",
     legend: ["051 Territory", "051 HQ", "051 Gang Hideout", "Border"],
+    hint: "Klik titik merah di peta, atau pilih zona di bawah. Kenali tanah keluarga sebelum approach.",
+    zones: [
+      { id: "hq", name: "051 HQ — Badside", story: "Ini jantungnya. Rumah keluarga di Jefferson, tempat lemari, holster, sama money vault dijaga. Kotak merah di peta itu bukan dekorasi — itu area claim 051. Masuk sini cuma yang diundang atau yang approach pake respect." },
+      { id: "glen-park", name: "Glen Park", story: "Taman samping rumah kami. Patokan paling gampang: kalau sudah lihat Glen Park, kamu sudah di perbatasan tanah 051. Nongkrong boleh, asal tahu diri — ini halaman depan keluarga." },
+      { id: "jefferson", name: "Jefferson", story: "Blok tempat 051 menetap di Los Santos. Dari Chicago cabut jauh-jauh, di sinilah nama Sex Money Murder dibangun ulang. Jalanan Jefferson kenal kami, dan kami jaga jalanan ini bareng-bareng." },
+    ],
+  },
+  guestbook: {
+    kicker: "Shoutout — Kasih Respect",
+    title: "Guestbook",
+    accent: "051",
+    lead: "Mampir ke tanah keluarga? Tinggalin nama sama pesan respect. Yang sopan bakal tayang di dinding ini.",
+    nameLabel: "Nama kamu",
+    namePlaceholder: "Nama IC / panggilan",
+    messageLabel: "Pesan respect",
+    messagePlaceholder: "Respect buat 051, Jefferson solid terus...",
+    submit: "Kirim Shoutout",
+    sending: "Mengirim...",
+    success: "Shoutout masuk, lagi nunggu moderasi Owner. Respect balik buat kamu.",
+    empty: "Belum ada shoutout tayang. Jadi yang pertama kasih respect, gas.",
+    moderationNote: "Semua pesan dimoderasi Owner dulu sebelum tayang. Spam dan link bakal mental.",
   },
   culture: {
     kicker: "Chapter 05 — Culture & Street Code",
