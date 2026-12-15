@@ -36,6 +36,7 @@ export type {
   CreditApplicationPlan,
   CreditBalance,
 } from "./contribution-credit-shared";
+import type { CreditBalance } from "./contribution-credit-shared";
 import {
   planCreditApplication,
   quotaFor,

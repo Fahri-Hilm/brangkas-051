@@ -221,7 +221,7 @@ export default async function PosterPage() {
                   )}
                   <div className="flex-1 px-[2cqw]">
                     <p className="font-mono text-[5.4cqw] font-bold leading-none text-[#F2EFE9]">
-                      {rules.DAUN_KANABIS.min}–{rules.DAUN_KANABIS.max}
+                      {rules.DAUN_KANABIS.min}+
                     </p>
                     <p className="mt-[1cqw] font-mono text-[2.5cqw] uppercase tracking-[0.18em] text-[#9E9A97]">
                       {rules.DAUN_KANABIS.label} ({rules.DAUN_KANABIS.unit})
@@ -229,7 +229,7 @@ export default async function PosterPage() {
                   </div>
                   <div className="flex-1 px-[2cqw]">
                     <p className="font-mono text-[5.4cqw] font-bold leading-none text-[#F2EFE9]">
-                      {rules.MATERIAL.min}–{rules.MATERIAL.max}
+                      {rules.MATERIAL.min}+
                     </p>
                     <p className="mt-[1cqw] font-mono text-[2.5cqw] uppercase tracking-[0.18em] text-[#9E9A97]">
                       {rules.MATERIAL.label} ({rules.MATERIAL.unit})
