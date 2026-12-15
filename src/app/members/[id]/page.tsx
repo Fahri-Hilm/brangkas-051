@@ -12,6 +12,7 @@ import { TiltCard } from "@/components/TiltCard";
 import { deriveAchievements } from "@/lib/achievements";
 import { shapeOgProfile } from "@/lib/og-profile";
 import { prisma } from "@/lib/prisma";
+import { enforceMemberGatePage } from "@/lib/member-gate-server";
 import {
   getJakartaWeekBounds,
   OFFICIAL_CONTRIBUTION_RULES,
@@ -105,6 +106,7 @@ export default async function MemberProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await enforceMemberGatePage("/members");
   const { id } = await params;
 
   // Public-safe select only: no proofUrl/proof image, notes,

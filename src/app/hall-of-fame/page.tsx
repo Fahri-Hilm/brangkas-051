@@ -255,7 +255,7 @@ export default async function HallOfFamePage() {
 
   return (
     <div className="public051 min-h-screen">
-      <PublicNav />
+      <PublicNav variant="portofolio" />
       <main
         id="main-content"
         className="mx-auto max-w-6xl px-4 py-8 pb-24 sm:px-6 lg:pb-10"

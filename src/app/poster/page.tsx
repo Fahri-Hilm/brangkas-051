@@ -81,7 +81,7 @@ export default async function PosterPage() {
       `}</style>
 
       <div className="poster-no-print">
-        <PublicNav />
+        <PublicNav variant="portofolio" />
       </div>
 
       <main

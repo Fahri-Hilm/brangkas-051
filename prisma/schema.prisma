@@ -121,6 +121,7 @@ model User {
   reviewedApplications  RecruitmentApplication[] @relation("RecruitmentReviewedBy")
   createdScanApiKeys    ScanApiKey[]             @relation("ScanApiKeyCreatedBy")
   appliedVaultScans     VaultScan[]              @relation("VaultScanAppliedBy")
+  uploadedPortfolioAudio PortfolioAudio[]        @relation("PortfolioAudioUploadedBy")
 
   @@index([roleId])
   @@map("users")
@@ -440,4 +441,18 @@ model VaultLogEntry {
 
   @@index([occurredAt(sort: Desc)])
   @@map("vault_log_entries")
+}
+
+model PortfolioAudio {
+  id           String   @id @default(uuid()) @db.Uuid
+  title        String
+  data         Bytes
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String   @db.Uuid
+  uploadedBy   User     @relation("PortfolioAudioUploadedBy", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("portfolio_audio")
 }

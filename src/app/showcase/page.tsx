@@ -12,6 +12,7 @@ import {
 import { LineChart } from "@/components/DataCharts";
 import { EmptyState } from "@/components/EmptyState";
 import { PublicPageHero } from "@/components/PublicPageHero";
+import { PublicNav } from "@/components/PublicNav";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,8 @@ export default async function ShowcasePage() {
     periodContribs.length > 0 ? Math.round((completed / periodContribs.length) * 100) : 0;
 
   return (
+    <div className="public051 min-h-screen">
+      <PublicNav variant="portofolio" />
     <main className="mx-auto w-full max-w-5xl px-4 pb-16">
       <PublicPageHero
         kicker="Showcase Publik"
@@ -139,5 +142,6 @@ export default async function ShowcasePage() {
         )}
       </section>
     </main>
+    </div>
   );
 }

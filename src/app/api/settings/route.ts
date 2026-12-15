@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, requireAuth } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { MEMBER_CODE_SETTING_KEY } from "@/lib/member-gate";
 import { handleApiError } from "@/lib/api-helpers";
 
 const updateSettingSchema = z.object({
@@ -21,7 +22,10 @@ export async function GET() {
   try {
     await requireAuth(["OWNER"]);
     const [settings, users] = await Promise.all([
-      prisma.systemSetting.findMany({ orderBy: { key: "asc" } }),
+      prisma.systemSetting.findMany({
+        where: { key: { not: MEMBER_CODE_SETTING_KEY } },
+        orderBy: { key: "asc" },
+      }),
       prisma.user.findMany({
         orderBy: { createdAt: "asc" },
         select: {
@@ -46,6 +50,13 @@ export async function PATCH(req: NextRequest) {
     const session = await requireAuth(["OWNER"]);
     const body = await req.json();
     const parsed = updateSettingSchema.parse(body);
+
+    if (parsed.key === MEMBER_CODE_SETTING_KEY) {
+      return NextResponse.json(
+        { error: "Kode akses member diatur lewat panel Kode Akses Member." },
+        { status: 400 }
+      );
+    }
 
     const existing = await prisma.systemSetting.findUnique({
       where: { key: parsed.key },

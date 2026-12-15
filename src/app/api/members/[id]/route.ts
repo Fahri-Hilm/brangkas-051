@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireAuth } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 
 const updateMemberSchema = z.object({
   rpNickname: z.string().trim().min(2).max(40).optional(),
@@ -18,6 +19,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireMemberAccessForApi();
     const { id } = await context.params;
     const session = await getSession();
     const isPrivileged = Boolean(session);

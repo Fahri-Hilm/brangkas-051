@@ -21,7 +21,7 @@ export default function JoinPage() {
 
   return (
     <div className="public051 min-h-screen">
-      <PublicNav />
+      <PublicNav variant="portofolio" />
       <main
         id="main-content"
         className="mx-auto max-w-6xl space-y-8 px-4 py-8 pb-24 sm:px-6 lg:pb-10"

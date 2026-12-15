@@ -5,6 +5,7 @@ import { getSession, requireAuth } from "@/lib/auth";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 
 const createMemberSchema = z.object({
   rpNickname: z.string().trim().min(2).max(40),
@@ -15,6 +16,7 @@ const createMemberSchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
+    await requireMemberAccessForApi();
     const session = await getSession();
     const isPrivileged = Boolean(session);
     const currentPeriod = await ensureCurrentPeriod();

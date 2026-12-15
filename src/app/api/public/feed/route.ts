@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
 import { SENSITIVE_PUBLIC_CATEGORIES } from "@/lib/public-inventory";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
+import { AuthError } from "@/lib/auth";
 import {
   mergePublicFeed,
   parseFeedLimit,
@@ -26,6 +28,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   try {
+    await requireMemberAccessForApi();
     const limit = parseFeedLimit(
       new URL(request.url).searchParams.get("limit")
     );
@@ -99,6 +102,12 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status, headers: { "Cache-Control": "no-store" } }
+      );
+    }
     logError("public_feed_error", error);
     return NextResponse.json(
       { error: "Failed to load public feed" },

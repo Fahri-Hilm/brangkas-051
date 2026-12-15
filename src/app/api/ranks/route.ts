@@ -6,6 +6,7 @@ import { validateRankThresholds } from "@/lib/data-integrity";
 import { syncMemberHoodRank } from "@/lib/xp-rank-service";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 
 const updateRanksSchema = z.object({
   ranks: z.array(
@@ -19,6 +20,7 @@ const updateRanksSchema = z.object({
 
 export async function GET() {
   try {
+    await requireMemberAccessForApi();
     const ranks = await prisma.hoodRank.findMany({
       orderBy: { order: "asc" },
       include: {

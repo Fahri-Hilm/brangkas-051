@@ -11,10 +11,12 @@ import {
   type InventoryTxView,
 } from "@/components/InventoryClient";
 import { prisma } from "@/lib/prisma";
+import { enforceMemberGatePage } from "@/lib/member-gate-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function PublicInventoryPage() {
+  await enforceMemberGatePage("/inventory");
   let items: InventoryItemView[] = [];
   let transactions: InventoryTxView[] = [];
 

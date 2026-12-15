@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ensureCurrentPeriod } from "@/lib/period-service";
 import { logError } from "@/lib/logger";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
+import { AuthError } from "@/lib/auth";
 import {
   isPublicInventoryTx,
   toPublicInventoryItem,
@@ -9,6 +11,7 @@ import {
 
 export async function GET() {
   try {
+    await requireMemberAccessForApi();
     const currentPeriod = await ensureCurrentPeriod();
 
     const [
@@ -132,6 +135,12 @@ export async function GET() {
       recentInventoryTxs: recentInventoryTxs.filter(isPublicInventoryTx),
     });
   } catch (error) {
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status, headers: { "Cache-Control": "no-store" } }
+      );
+    }
     logError("public_overview_error", error);
     return NextResponse.json(
       { error: "Failed to load public overview" },

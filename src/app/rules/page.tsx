@@ -4,6 +4,7 @@ import { ShieldCheck, Award, Clock, Crosshair, Flame } from "lucide-react";
 import { PublicNav } from "@/components/PublicNav";
 import { Magnetic, RevealOnScroll } from "@/components/SceneMotion";
 import { PublicPageHero } from "@/components/PublicPageHero";
+import { enforceMemberGatePage } from "@/lib/member-gate-server";
 import {
   AMMO_OFFICIAL_PRICE,
   OFFICIAL_CONTRIBUTION_RULES,
@@ -11,7 +12,8 @@ import {
   XP_REWARDS,
 } from "@/lib/rules";
 
-export default function RulesPage() {
+export default async function RulesPage() {
+  await enforceMemberGatePage("/rules");
   return (
     <div className="public051 min-h-screen">
       <PublicNav />

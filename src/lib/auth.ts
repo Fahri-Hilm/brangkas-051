@@ -13,7 +13,8 @@ import {
 export { createSessionToken, verifySessionToken };
 export type { RoleName, SessionPayload };
 
-export const SESSION_COOKIE_NAME = "brangkas_051_session";
+export { SESSION_COOKIE_NAME } from "./auth-cookie";
+import { SESSION_COOKIE_NAME } from "./auth-cookie";
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);

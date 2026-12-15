@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleApiError } from "@/lib/api-helpers";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 
 export async function GET(req: NextRequest) {
   try {
+    await requireMemberAccessForApi();
     const filter = req.nextUrl.searchParams.get("filter") || "all-time";
 
     if (filter === "weekly" || filter === "monthly") {

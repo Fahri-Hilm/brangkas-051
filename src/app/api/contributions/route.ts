@@ -7,6 +7,7 @@ import { validateContributionAmount } from "@/lib/rules";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
 import { isProofExpired } from "@/lib/proof-image";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 
 const recordContributionSchema = z.object({
   memberId: z.string().uuid(),
@@ -29,6 +30,7 @@ const recordContributionSchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
+    await requireMemberAccessForApi();
     const session = await getSession();
     const isPrivileged = Boolean(session);
     const currentPeriod = await ensureCurrentPeriod();

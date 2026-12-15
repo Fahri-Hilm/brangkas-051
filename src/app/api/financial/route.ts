@@ -5,6 +5,7 @@ import { getSession, requireAuth } from "@/lib/auth";
 import { expectedFinancialReversal } from "@/lib/data-integrity";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 
 const financialTxSchema = z.object({
   txType: z.enum(["INCOMING", "OUTGOING", "ADJUSTMENT"]),
@@ -18,6 +19,7 @@ const financialTxSchema = z.object({
 
 export async function GET() {
   try {
+    await requireMemberAccessForApi();
     const session = await getSession();
     const isPrivileged = Boolean(session);
 

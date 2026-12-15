@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireAuth } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { handleApiError } from "@/lib/api-helpers";
+import { requireMemberAccessForApi } from "@/lib/member-gate-server";
 import {
   isPublicInventoryTx,
   toPublicInventoryItem,
@@ -21,6 +22,7 @@ const inventoryTxSchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
+    await requireMemberAccessForApi();
     const session = await getSession();
     const isPrivileged = Boolean(session);
     const category = req.nextUrl.searchParams.get("category");

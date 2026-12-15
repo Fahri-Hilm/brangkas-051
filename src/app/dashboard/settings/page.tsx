@@ -3,6 +3,8 @@
 import React, { startTransition, useEffect, useState } from "react";
 import { Settings, UserPlus } from "lucide-react";
 import { TextReveal } from "@/components/SceneMotion";
+import { MemberGateSettings } from "@/components/MemberGateSettings";
+import { PortfolioAudioSettings } from "@/components/PortfolioAudioSettings";
 
 interface SettingRow {
   id: string;
@@ -102,6 +104,10 @@ export default function DashboardSettingsPage() {
           {message}
         </div>
       )}
+
+      <MemberGateSettings />
+
+      <PortfolioAudioSettings />
 
       {/* Configurable Rules */}
       <section className="rounded-lg bg-[#141414] red-accent-border p-5 space-y-4">

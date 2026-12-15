@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Menu,
@@ -13,37 +13,81 @@ import {
   CheckSquare,
   Package,
   Trophy,
+  Lock,
+  LayoutGrid,
 } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
 import { EffectsToggle } from "./EffectsToggle";
+import { isBrangkasPagePath } from "@/lib/member-gate";
+import { PortfolioAudioPlayer } from "./PortfolioAudioPlayer";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E32935] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]";
 
-const PUBLIC_LINKS = [
-  { href: "/", label: "BERANDA" },
+/** Brangkas web: treasury only. Portfolio items live under /portofolio. */
+const BRANGKAS_LINKS = [
+  { href: "/brangkas", label: "BRANGKAS" },
   { href: "/members", label: "MEMBER" },
   { href: "/contributions", label: "SETORAN" },
   { href: "/inventory", label: "INVENTORY" },
   { href: "/leaderboard", label: "STANDINGS" },
+  { href: "/rules", label: "ATURAN" },
+  { href: "/portofolio", label: "PORTOFOLIO" },
+];
+
+/** Public portfolio: gang introduction, recruitment, showcase. */
+const PORTFOLIO_LINKS = [
+  { href: "/portofolio", label: "PORTOFOLIO" },
   { href: "/hall-of-fame", label: "HALL OF FAME" },
   { href: "/showcase", label: "SHOWCASE" },
-  { href: "/rules", label: "ATURAN" },
   { href: "/join", label: "GABUNG" },
   { href: "/poster", label: "POSTER" },
+  { href: "/", label: "PORTAL" },
 ];
 
 const MOBILE_BOTTOM_LINKS = [
-  { href: "/", label: "HOME", icon: Home },
+  { href: "/brangkas", label: "BRANGKAS", icon: Home },
   { href: "/members", label: "MEMBERS", icon: Users },
   { href: "/contributions", label: "SETORAN", icon: CheckSquare },
   { href: "/inventory", label: "STOK", icon: Package },
   { href: "/leaderboard", label: "RANK", icon: Trophy },
 ];
 
-export function PublicNav() {
+export function PublicNav({
+  variant = "brangkas",
+}: {
+  variant?: "brangkas" | "portofolio";
+}) {
   const pathname = usePathname();
+  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const links = variant === "portofolio" ? PORTFOLIO_LINKS : BRANGKAS_LINKS;
+
+  // Client-side second layer: after an OWNER code rotation, a stale gate
+  // cookie passes middleware signature checks but must re-enter the code.
+  useEffect(() => {
+    if (!isBrangkasPagePath(pathname)) return;
+    let cancelled = false;
+    fetch("/api/member-gate", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data && data.active && !data.authorized) {
+          router.replace(`/akses?next=${encodeURIComponent(pathname)}`);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, router]);
+
+  async function lockDevice() {
+    await fetch("/api/member-gate", { method: "DELETE" }).catch(
+      () => undefined
+    );
+    router.push("/");
+    router.refresh();
+  }
 
   return (
     <>
@@ -57,7 +101,7 @@ export function PublicNav() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#080808]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link
-            href="/"
+            href={variant === "portofolio" ? "/" : "/brangkas"}
             className={`flex items-center gap-3 min-h-[44px] rounded ${FOCUS_RING}`}
             aria-label="BRANGKAS 051 Home"
           >
@@ -77,10 +121,10 @@ export function PublicNav() {
             className="hidden lg:flex items-center gap-1"
             aria-label="Public Navigation"
           >
-            {PUBLIC_LINKS.map((item) => {
+            {links.map((item) => {
               const active =
-                item.href === "/"
-                  ? pathname === "/"
+                item.href === "/" || item.href === "/brangkas" || item.href === "/portofolio"
+                  ? pathname === item.href
                   : pathname.startsWith(item.href);
               return (
                 <Link
@@ -113,6 +157,26 @@ export function PublicNav() {
 
           <div className="flex items-center gap-2">
             <EffectsToggle />
+            {variant === "brangkas" && (
+              <>
+                <Link
+                  href="/"
+                  className={`hidden sm:inline-flex items-center gap-2 rounded border border-white/15 bg-[#191919] px-3 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#A8A5A0] hover:text-[#F2F0EC] transition-colors ${FOCUS_RING}`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                  PORTAL
+                </Link>
+                <button
+                  type="button"
+                  onClick={lockDevice}
+                  className={`hidden sm:inline-flex items-center gap-2 rounded border border-white/15 bg-[#191919] px-3 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#A8A5A0] hover:text-[#F2F0EC] transition-colors ${FOCUS_RING}`}
+                  aria-label="Kunci perangkat ini"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  KUNCI
+                </button>
+              </>
+            )}
             <Link
               href="/dashboard"
               className={`hidden sm:inline-flex items-center gap-2 rounded border border-[#A71924]/60 bg-[#A71924]/20 px-3.5 py-2 min-h-[44px] font-display text-xs tracking-[0.12em] text-[#F2F0EC] hover:bg-[#A71924] transition-colors ${FOCUS_RING}`}
@@ -153,7 +217,7 @@ export function PublicNav() {
                 className="flex flex-col gap-2 px-4 py-4"
                 aria-label="Mobile Navigation"
               >
-                {PUBLIC_LINKS.map((item) => {
+                {links.map((item) => {
                   const active =
                     item.href === "/"
                       ? pathname === "/"
@@ -180,6 +244,16 @@ export function PublicNav() {
                     </Link>
                   );
                 })}
+                {variant === "brangkas" && (
+                  <button
+                    type="button"
+                    onClick={lockDevice}
+                    className={`flex items-center justify-center gap-2 rounded border border-white/15 bg-[#191919] px-4 py-3 min-h-[44px] font-display text-sm tracking-[0.14em] text-[#A8A5A0] ${FOCUS_RING}`}
+                  >
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                    KUNCI PERANGKAT
+                  </button>
+                )}
                 <Link
                   href="/dashboard"
                   onClick={() => setDrawerOpen(false)}
@@ -194,7 +268,10 @@ export function PublicNav() {
         </AnimatePresence>
       </header>
 
-      {/* Mobile Bottom Navigation Bar with layoutId active indicator */}
+      {/* Mobile Bottom Navigation Bar (brangkas area only) */}
+      {variant === "portofolio" && <PortfolioAudioPlayer />}
+
+      {variant === "brangkas" && (
       <nav
         aria-label="Mobile Quick Navigation"
         className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-white/10 bg-[#080808]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
@@ -232,6 +309,7 @@ export function PublicNav() {
           })}
         </div>
       </nav>
+      )}
     </>
   );
 }
