@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { Images, X } from "lucide-react";
 import { usePortfolioLang } from "./PortfolioLang";
+import { resolvePhotos } from "@/lib/portfolio-defaults";
 
 interface Photo {
   id: string;
+  src?: string;
   captionId: string;
   captionEn: string;
   sortOrder: number;
@@ -20,8 +22,8 @@ export function PortfolioBloodline() {
   useEffect(() => {
     fetch("/api/portfolio/photos", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : { photos: [] }))
-      .then((data) => setPhotos(data.photos ?? []))
-      .catch(() => setPhotos([]))
+      .then((data) => setPhotos(resolvePhotos(data.photos) as Photo[]))
+      .catch(() => setPhotos(resolvePhotos(null) as Photo[]))
       .finally(() => setLoaded(true));
   }, []);
 
@@ -58,7 +60,7 @@ export function PortfolioBloodline() {
             <button type="button" onClick={() => setSelected(photo)} className="block w-full cursor-zoom-in" aria-label={caption(photo) || copy.bloodline.title}>
               {/* Owner-uploaded family photo from PostgreSQL. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/portfolio/photos/${photo.id}`} alt={caption(photo)} loading="lazy" className="h-auto w-full transition-transform duration-300 hover:scale-[1.02]" />
+              <img src={photo.src ?? `/api/portfolio/photos/${photo.id}`} alt={caption(photo)} loading="lazy" className="h-auto w-full transition-transform duration-300 hover:scale-[1.02]" />
             </button>
             {caption(photo) && (
               <figcaption className="p-4 text-sm text-[#A8A5A0]">{caption(photo)}</figcaption>
@@ -74,7 +76,7 @@ export function PortfolioBloodline() {
           </button>
           <figure className="max-h-full" onClick={(event) => event.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/portfolio/photos/${selected.id}`} alt={caption(selected)} className="max-h-[85vh] w-auto rounded-lg" />
+            <img src={selected.src ?? `/api/portfolio/photos/${selected.id}`} alt={caption(selected)} className="max-h-[85vh] w-auto rounded-lg" />
             {caption(selected) && <figcaption className="mt-3 text-center text-sm text-[#A8A5A0]">{caption(selected)}</figcaption>}
           </figure>
         </div>

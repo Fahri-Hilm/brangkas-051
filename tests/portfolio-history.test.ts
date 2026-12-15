@@ -240,3 +240,15 @@ test("portfolio copy keeps its street slang in both languages", () => {
   assert.ok(enCopy.includes("ain't"), "EN copy should contain \"ain't\"");
   assert.ok(enCopy.includes("slide"), "EN copy should contain 'slide'");
 });
+
+import { DEFAULT_PORTFOLIO_ACTS, DEFAULT_PORTFOLIO_PHOTOS, resolveActs, resolvePhotos } from "../src/lib/portfolio-defaults";
+
+test("portfolio defaults fill acts/photos and owner content overrides", () => {
+  assert.equal(resolveActs([]).length, 2);
+  assert.equal(resolvePhotos(null).length, 4);
+  const mine = [{ id: "x" }];
+  assert.equal(resolveActs(mine), mine);
+  assert.equal(resolvePhotos(mine), mine);
+  for (const act of DEFAULT_PORTFOLIO_ACTS) assert.equal(parseYouTubeVideoId(act.youtubeId), act.youtubeId);
+  assert.equal(new Set(DEFAULT_PORTFOLIO_PHOTOS.map((p) => p.id)).size, 4);
+});

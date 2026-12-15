@@ -3,10 +3,11 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clapperboard, Images, MapPin, Trophy } from "lucide-react";
+import { ArrowRight, Clapperboard, Images, Trophy } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
 import { RevealOnScroll } from "./SceneMotion";
 import { usePortfolioLang } from "./PortfolioLang";
+import { DEFAULT_PORTFOLIO_MAP_SRC, DEFAULT_PORTFOLIO_PHOTOS } from "@/lib/portfolio-defaults";
 
 const DISCORD_INVITE_URL = "https://discord.gg/KMVa5WcXtR";
 
@@ -75,6 +76,17 @@ export function PortfolioStory({
                 </ul>
               </aside>
             </div>
+            {index === 2 && (
+              <div className="mt-8 grid grid-cols-2 gap-3">
+                {DEFAULT_PORTFOLIO_PHOTOS.slice(0, 2).map((photo) => (
+                  <figure key={photo.id} className="overflow-hidden rounded-lg border border-[#2E2C2B] bg-[#141414]/90">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.src} alt={photo.captionId} loading="lazy" className="aspect-video h-auto w-full object-cover" />
+                    <figcaption className="p-3 text-xs text-[#A8A5A0]">{photo.captionId}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
             {index === 1 && (
               <div className="mt-8">
                 <h3 className="mb-4 font-display text-2xl uppercase tracking-wider text-[#F2F0EC]">{copy.blocksTitle}</h3>
@@ -97,19 +109,20 @@ export function PortfolioStory({
         <section id="wilayah">
           <Heading kicker={copy.territory.kicker} title={copy.territory.title} accent={copy.territory.accent} />
           <p className="mb-6 max-w-3xl text-base leading-relaxed text-[#C9C5C0]">{copy.territory.body}</p>
-          {hasMap ? (
-            <div className="overflow-hidden rounded-lg border border-[#A71924]/60">
-              {/* Owner-uploaded territory map served from PostgreSQL. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/api/portfolio/map" alt="051 Sex Money Murder Los Santos Territory Map — Jefferson beside Glen Park" className="h-auto w-full" />
-            </div>
-          ) : (
-            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-lg border border-dashed border-[#A71924]/60 bg-[#141414]/90 p-8 text-center">
-              <MapPin className="h-10 w-10 text-[#E32935]" aria-hidden="true" />
-              <p className="mt-4 max-w-md text-sm text-[#A8A5A0]">{copy.territory.fallback}</p>
-              <p className="mt-3 font-display text-2xl uppercase tracking-wider text-[#F2F0EC]">Jefferson — Glen Park</p>
-            </div>
-          )}
+          <div className="overflow-hidden rounded-lg border border-[#A71924]/60">
+            {/* Owner-uploaded map overrides the default territory map. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={hasMap ? "/api/portfolio/map" : DEFAULT_PORTFOLIO_MAP_SRC} alt="051 Sex Money Murder Los Santos Territory Map — Jefferson beside Glen Park" loading="lazy" className="h-auto w-full" />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {DEFAULT_PORTFOLIO_PHOTOS.map((photo) => (
+              <figure key={photo.id} className="overflow-hidden rounded-lg border border-[#2E2C2B] bg-[#141414]/90">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.src} alt={photo.captionId} loading="lazy" className="aspect-video h-auto w-full object-cover" />
+                <figcaption className="p-3 text-xs text-[#A8A5A0]">{photo.captionId}</figcaption>
+              </figure>
+            ))}
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {copy.territory.legend.map((item) => (
               <span key={item} className="rounded border border-[#2E2C2B] bg-[#141414] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#A8A5A0]">{item}</span>

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Clapperboard } from "lucide-react";
 import { usePortfolioLang } from "./PortfolioLang";
 import { youTubeEmbedUrl } from "@/lib/portfolio-media";
+import { resolveActs } from "@/lib/portfolio-defaults";
 
 interface Act {
   id: string;
@@ -22,8 +23,8 @@ export function PortfolioActGallery() {
   useEffect(() => {
     fetch("/api/portfolio/acts", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : { acts: [] }))
-      .then((data) => setActs(data.acts ?? []))
-      .catch(() => setActs([]))
+      .then((data) => setActs(resolveActs(data.acts) as Act[]))
+      .catch(() => setActs(resolveActs(null) as Act[]))
       .finally(() => setLoaded(true));
   }, []);
 
