@@ -106,12 +106,16 @@ export function PublicNav({
           <Link
             href={variant === "portofolio" ? "/" : "/brangkas"}
             className={`flex items-center gap-3 min-h-[44px] rounded ${FOCUS_RING}`}
-            aria-label="BRANGKAS 051 Home"
+            aria-label={
+              variant === "portofolio"
+                ? "PORTFOLIO 051 Home"
+                : "BRANGKAS 051 Home"
+            }
           >
             <OfficialLogo size="sm" />
             <div className="leading-tight">
               <span className="block font-display text-base font-bold tracking-[0.14em] text-[#F2F0EC]">
-                BRANGKAS 051
+                {variant === "portofolio" ? "PORTFOLIO 051" : "BRANGKAS 051"}
               </span>
               <span className="block font-mono text-[10px] tracking-[0.2em] text-[#E32935] uppercase">
                 SEX MONEY MURDER
