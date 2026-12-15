@@ -6,12 +6,12 @@ interface SkeletonProps {
 }
 
 const BLOCK =
-  "rounded-lg border border-[#2E2C2B] bg-[#191919] motion-safe:animate-pulse";
-const BAR = "rounded bg-[#222222] motion-safe:animate-pulse";
+  "rounded-lg border border-[#2E2C2B] bg-[#191919] animate-pulse";
+const BAR = "rounded bg-[#222222] animate-pulse";
 
 /**
- * Kerangka muat 051 — blok arang berdenyut halus (mati saat
- * prefers-reduced-motion). Dipakai loading.tsx publik & dashboard.
+ * Kerangka muat 051 — blok arang berdenyut halus.
+ * Dipakai loading.tsx publik & dashboard.
  */
 export function Skeleton({
   variant = "public",
@@ -23,7 +23,7 @@ export function Skeleton({
       <div aria-hidden="true">
         {/* Tajuk halaman */}
         <div className="mb-8">
-          <div className="mb-3 h-1 w-16 rounded bg-[#A71924] motion-safe:animate-pulse" />
+          <div className="mb-3 h-1 w-16 rounded bg-[#A71924] animate-pulse" />
           <div className={`${BAR} h-9 w-64 max-w-full`} />
           <div className={`${BAR} mt-3 h-4 w-96 max-w-full`} />
         </div>

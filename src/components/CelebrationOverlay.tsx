@@ -6,17 +6,13 @@
  * - Hanya menampilkan fakta dari respons API (nama member + XP yang
  *   benar-benar diberikan). Tidak ada klaim rank-up: respons verify
  *   tidak membawa data rank, jadi tidak ditampilkan.
- * - Jika "Kurangi Efek" aktif atau OS meminta reduced-motion, overlay
- *   tidak dirender sama sekali — toast sukses statis tetap jadi
- *   satu-satunya umpan balik.
  * - Bisa ditutup dengan klik di mana saja, tombol Tutup, Esc, atau
  *   otomatis setelah ~2,6 detik. Fokus tidak dicuri dari pekerjaan.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
-import { REDUCE_EFFECTS_CLASS } from "./EffectsToggle";
 
 export interface Celebration {
   /** Unik per kejadian, agar animasi + timer jalan lagi tiap approve. */
@@ -41,14 +37,6 @@ const PARTICLES = Array.from({ length: 18 }, (_, i) => {
   };
 });
 
-function effectsReduced(): boolean {
-  if (typeof window === "undefined") return true;
-  if (document.documentElement.classList.contains(REDUCE_EFFECTS_CLASS)) {
-    return true;
-  }
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export function CelebrationOverlay({
   celebration,
   onDismiss,
@@ -56,17 +44,8 @@ export function CelebrationOverlay({
   celebration: Celebration | null;
   onDismiss: () => void;
 }) {
-  const [reduced, setReduced] = useState(true);
-
-  // Cek ulang tiap perayaan baru: toggle bisa berubah kapan saja.
   useEffect(() => {
     if (!celebration) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReduced(effectsReduced());
-  }, [celebration]);
-
-  useEffect(() => {
-    if (!celebration || reduced) return;
     const timer = setTimeout(onDismiss, AUTO_DISMISS_MS);
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onDismiss();
@@ -76,9 +55,9 @@ export function CelebrationOverlay({
       clearTimeout(timer);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [celebration, reduced, onDismiss]);
+  }, [celebration, onDismiss]);
 
-  if (!celebration || reduced) return null;
+  if (!celebration) return null;
 
   const showXp =
     typeof celebration.xpGranted === "number" && celebration.xpGranted > 0;

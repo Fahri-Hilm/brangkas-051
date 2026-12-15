@@ -224,7 +224,7 @@ function MembersDirectory() {
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="h-32 rounded-lg bg-[#191919] motion-safe:animate-pulse metal-border"
+                className="h-32 rounded-lg bg-[#191919] animate-pulse metal-border"
               />
             ))}
           </div>

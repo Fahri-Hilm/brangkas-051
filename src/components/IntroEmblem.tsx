@@ -2,33 +2,16 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { OfficialLogo } from "./OfficialLogo";
-import { REDUCE_EFFECTS_CLASS, REDUCE_EFFECTS_KEY } from "./EffectsToggle";
 
 export const INTRO_SEEN_KEY = "brangkas051-intro-seen";
 const AUTO_DISMISS_MS = 2200;
 const EXIT_MS = 320;
-
-function effectsReduced(): boolean {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return true;
-  }
-  if (document.documentElement.classList.contains(REDUCE_EFFECTS_CLASS)) {
-    return true;
-  }
-  try {
-    return window.localStorage.getItem(REDUCE_EFFECTS_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Intro emblem assembly overlay (portal only).
  *
  * - Once per browser session (sessionStorage), auto-dismiss ~2.2s,
  *   skippable via button / click / Escape.
- * - Fully off under prefers-reduced-motion or the Kurangi Efek
- *   toggle (class, persisted flag, or toggled on mid-intro).
  * - Overlay only: portal content is server-rendered underneath, so
  *   SEO/no-JS visitors never wait on this. Renders nothing on the
  *   server and nothing until the client decides to show it.
@@ -56,7 +39,7 @@ export function IntroEmblem() {
     } catch {
       seen = false;
     }
-    if (seen || effectsReduced()) return;
+    if (seen) return;
 
     try {
       window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
@@ -73,23 +56,9 @@ export function IntroEmblem() {
     };
     window.addEventListener("keydown", onKey);
 
-    // If the user flips Kurangi Efek on mid-intro, bail immediately.
-    const observer = new MutationObserver(() => {
-      if (
-        document.documentElement.classList.contains(REDUCE_EFFECTS_CLASS)
-      ) {
-        setPhase("hidden");
-      }
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
     const pending = timers.current;
     return () => {
       window.removeEventListener("keydown", onKey);
-      observer.disconnect();
       pending.forEach((timer) => window.clearTimeout(timer));
     };
   }, [dismiss]);

@@ -17,7 +17,6 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
-import { EffectsToggle } from "./EffectsToggle";
 import { isBrangkasPagePath } from "@/lib/member-gate";
 
 const FOCUS_RING =
@@ -155,7 +154,6 @@ export function PublicNav({
           </nav>
 
           <div className="flex items-center gap-2">
-            <EffectsToggle />
             {variant === "brangkas" && (
               <>
                 <Link

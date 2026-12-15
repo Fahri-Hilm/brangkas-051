@@ -8,7 +8,7 @@ import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
 
 /**
  * Portal PORTOFOLIO choice. The click is the user gesture that allows the
- * theme song to start playing on arrival (unless Kurangi Efek is on).
+ * theme song to start playing on arrival.
  */
 export function PortfolioPortalCard() {
   return (

@@ -1,7 +1,6 @@
 import React from "react";
 
-/** Hand-rolled SVG charts (no heavy lib). Server-safe, reduced-motion safe:
- * no animation at all, Kurangi Efek has nothing to disable here. */
+/** Hand-rolled SVG charts (no heavy lib). Server-safe, no animation. */
 
 export interface ChartSeries {
   label: string;

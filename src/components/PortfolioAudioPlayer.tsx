@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-import { REDUCE_EFFECTS_KEY } from "./EffectsToggle";
 import { isPortfolioPagePath } from "@/lib/member-gate";
 import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
 
@@ -21,8 +20,8 @@ import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
  *
  * Browser policy: if audible autoplay is blocked, retry on the first
  * interaction anywhere in the portfolio — still without showing any
- * play/pause button. Kurangi Efek disables autoplay entirely. If the
- * OWNER has not uploaded audio yet, this stays silent.
+ * play/pause button. If the OWNER has not uploaded audio yet, this
+ * stays silent.
  */
 export function PortfolioAudioPlayer() {
   const pathname = usePathname();
@@ -40,15 +39,8 @@ export function PortfolioAudioPlayer() {
       return;
     }
 
-    const reduceEffects =
-      window.localStorage.getItem(REDUCE_EFFECTS_KEY) === "1" ||
-      document.documentElement.classList.contains("reduce-effects");
-    // Consume the portal-click flag either way.
+    // Consume the portal-click flag.
     window.sessionStorage.removeItem(PORTFOLIO_AUDIO_AUTOPLAY_KEY);
-    if (reduceEffects) {
-      audio.pause();
-      return;
-    }
 
     // Load the source exactly once; never reassign it on navigation,
     // which is what previously restarted the track on every tab switch.

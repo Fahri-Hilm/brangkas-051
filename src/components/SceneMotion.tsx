@@ -4,7 +4,6 @@ import React, { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { useReducedMotion } from "motion/react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -36,11 +35,10 @@ export function TextReveal({
   duration = 0.85,
 }: TextRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
 
   useGSAP(
     () => {
-      if (reduced || !ref.current) return;
+      if (!ref.current) return;
       gsap.fromTo(
         ref.current,
         { opacity: 0, y, filter: `blur(${blur}px)` },
@@ -55,7 +53,7 @@ export function TextReveal({
         }
       );
     },
-    { scope: ref, dependencies: [reduced, delayMs, y, blur, duration] }
+    { scope: ref, dependencies: [delayMs, y, blur, duration] }
   );
 
   const Tag = as;
@@ -86,11 +84,10 @@ export function RevealOnScroll({
   staggerChildren,
 }: RevealOnScrollProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
 
   useGSAP(
     () => {
-      if (reduced || !ref.current) return;
+      if (!ref.current) return;
       const target = staggerChildren
         ? ref.current.querySelectorAll(staggerChildren)
         : ref.current;
@@ -134,7 +131,7 @@ export function RevealOnScroll({
         }
       );
     },
-    { scope: ref, dependencies: [reduced, y, delayMs, duration, scrub, staggerChildren] }
+    { scope: ref, dependencies: [y, delayMs, duration, scrub, staggerChildren] }
   );
 
   return (
@@ -158,11 +155,10 @@ export function Parallax({
   scale = false,
 }: ParallaxProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
 
   useGSAP(
     () => {
-      if (reduced || !ref.current) return;
+      if (!ref.current) return;
       gsap.fromTo(
         ref.current,
         { y: `${speed * 24}px`, scale: 1 },
@@ -179,7 +175,7 @@ export function Parallax({
         }
       );
     },
-    { scope: ref, dependencies: [reduced, speed, scale] }
+    { scope: ref, dependencies: [speed, scale] }
   );
 
   return (
@@ -201,11 +197,10 @@ export function Magnetic({
   className = "",
 }: MagneticProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
 
   useGSAP(
     () => {
-      if (reduced || !ref.current) return;
+      if (!ref.current) return;
       const el = ref.current;
       const xTo = gsap.quickTo(el, "x", { duration: 0.5, ease: GSAP_EASES.smooth });
       const yTo = gsap.quickTo(el, "y", { duration: 0.5, ease: GSAP_EASES.smooth });
@@ -231,7 +226,7 @@ export function Magnetic({
         el.removeEventListener("mouseleave", onLeave);
       };
     },
-    { scope: ref, dependencies: [reduced, strength] }
+    { scope: ref, dependencies: [strength] }
   );
 
   return (

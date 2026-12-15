@@ -277,7 +277,7 @@ function PublicContributions() {
         )}
 
         {loading ? (
-          <div className="h-64 rounded-lg bg-[#191919] motion-safe:animate-pulse metal-border" />
+          <div className="h-64 rounded-lg bg-[#191919] animate-pulse metal-border" />
         ) : rows.length === 0 ? (
           <div className="rounded-lg bg-[#111111] metal-border p-10 text-center text-sm text-[#9E9A97]">
             Belum ada catatan setoran pada periode ini.

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { REDUCE_EFFECTS_CLASS, REDUCE_EFFECTS_KEY } from "./EffectsToggle";
 
 interface Spark {
   x: number;
@@ -18,26 +17,11 @@ const MAX_SPARKS = 36;
 const SPAWN_INTERVAL_MS = 48;
 const COLORS = ["227, 41, 53", "167, 25, 36", "255, 107, 115"];
 
-function effectsReduced(): boolean {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return true;
-  }
-  if (document.documentElement.classList.contains(REDUCE_EFFECTS_CLASS)) {
-    return true;
-  }
-  try {
-    return window.localStorage.getItem(REDUCE_EFFECTS_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Cursor-reactive ember trail for the public portal. Fixed,
- * pointer-events-none, capped particle count, pauses on hidden tab,
- * and fully off under reduced-motion / Kurangi Efek (including when
- * the toggle flips on mid-session). Touch devices simply never
- * spawn sparks because there is no pointermove hover stream.
+ * pointer-events-none, capped particle count, pauses on hidden tab.
+ * Touch devices simply never spawn sparks because there is no
+ * pointermove hover stream.
  */
 export function CursorEmberCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -92,14 +76,14 @@ export function CursorEmberCanvas() {
     }
 
     function ensureRunning() {
-      if (!running && !document.hidden && !effectsReduced()) {
+      if (!running && !document.hidden) {
         running = true;
         rafId = requestAnimationFrame(tick);
       }
     }
 
     function onPointerMove(event: PointerEvent) {
-      if (event.pointerType === "touch" || effectsReduced()) return;
+      if (event.pointerType === "touch") return;
       const now = performance.now();
       if (now - lastSpawn < SPAWN_INTERVAL_MS) return;
       lastSpawn = now;

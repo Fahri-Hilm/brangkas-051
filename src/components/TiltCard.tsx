@@ -5,21 +5,16 @@ import React, { useRef } from "react";
 /**
  * Pointer-driven 3D tilt wrapper (Street ID hover effect).
  *
- * Disabled entirely when any of these hold, checked at event time:
- * - touch / coarse pointer (no hover capability)
- * - `prefers-reduced-motion: reduce`
- * - the manual "Kurangi Efek" toggle (`html.reduce-effects`)
- *
- * The inner element carries the `.tilt-card` class so globals.css can
- * also force `transform: none` under reduced-motion / reduce-effects.
- * Transform is mutated directly on the DOM node — no re-renders.
+ * Disabled only for touch / coarse pointers (no hover capability),
+ * checked at event time. Transform is mutated directly on the DOM
+ * node — no re-renders.
  *
  * Pointer position is also published as CSS custom properties on the
  * inner element (`--tilt-px`/`--tilt-py` percentages, `--tilt-angle`,
  * `--tilt-active` 0/1) so children such as the Street ID holographic
  * foil can follow the tilt without React state. The variables are only
- * ever set while tilt is enabled, so reduced-motion / reduce-effects /
- * touch users simply never see the foil move.
+ * ever set while tilt is enabled, so touch users simply never see the
+ * foil move.
  */
 export function TiltCard({
   children,
@@ -34,12 +29,6 @@ export function TiltCard({
 
   function tiltEnabled(): boolean {
     if (typeof window === "undefined") return false;
-    if (document.documentElement.classList.contains("reduce-effects")) {
-      return false;
-    }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return false;
-    }
     return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   }
 
@@ -56,7 +45,7 @@ export function TiltCard({
     const el = innerRef.current;
     if (!el) return;
     if (!tiltEnabled()) {
-      // Effects were reduced mid-hover: settle back to flat/no foil.
+      // No hover capability: settle back to flat/no foil.
       reset();
       return;
     }

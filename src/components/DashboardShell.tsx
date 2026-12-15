@@ -28,7 +28,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { OfficialLogo } from "./OfficialLogo";
 import { EmberCanvas } from "./EmberCanvas";
 import { ToastProvider } from "./Toast";
-import { EffectsToggle } from "./EffectsToggle";
 import { CommandPalette } from "./CommandPalette";
 import {
   EMPTY_DASHBOARD_BADGES,
@@ -205,7 +204,6 @@ export function DashboardShell({
               @{user.username} • {user.role}
             </p>
           </div>
-          <EffectsToggle className="w-full justify-center" />
           <div className="flex gap-2">
             <Link
               href="/"
@@ -247,7 +245,6 @@ export function DashboardShell({
         >
           <Search className="h-5 w-5" aria-hidden="true" />
         </button>
-        <EffectsToggle />
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
@@ -376,14 +373,7 @@ export function DashboardShell({
               setMobileOpen((v) => !v);
               window.scrollTo({
                 top: 0,
-                behavior:
-                  document.documentElement.classList.contains(
-                    "reduce-effects"
-                  ) ||
-                  window.matchMedia("(prefers-reduced-motion: reduce)")
-                    .matches
-                    ? "auto"
-                    : "smooth",
+                behavior: "smooth",
               });
             }}
             aria-expanded={mobileOpen}

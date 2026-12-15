@@ -5,7 +5,6 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { OfficialLogo } from "./OfficialLogo";
 import { EmberCanvas } from "./EmberCanvas";
@@ -26,11 +25,10 @@ export function HeroSection({
   tickerItems?: string[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
 
   useGSAP(
     () => {
-      if (reduced || !sectionRef.current) return;
+      if (!sectionRef.current) return;
 
       // 1. Cinematic entrance timeline
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -114,7 +112,7 @@ export function HeroSection({
         },
       });
     },
-    { scope: sectionRef, dependencies: [reduced] }
+    { scope: sectionRef, dependencies: [] }
   );
 
   return (

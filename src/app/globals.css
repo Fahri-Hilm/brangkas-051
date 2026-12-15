@@ -151,20 +151,6 @@ body {
   animation: pulseAura 5s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in,
-  .animate-fade-up,
-  .animate-spin-slow,
-  .animate-spin-slow-reverse,
-  .animate-pulse-aura,
-  .card-interactive {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
-}
-
 /* ============================================================
    Dashboard design system — DESIGN.md (Google Stitch export)
    Scoped to .dashboard so public pages keep their own styling.
@@ -320,28 +306,6 @@ body {
 .dashboard tbody tr:nth-child(9) { animation-delay: 320ms; }
 .dashboard tbody tr:nth-child(10) { animation-delay: 360ms; }
 
-@media (prefers-reduced-motion: reduce) {
-  .dashboard a,
-  .dashboard button,
-  .dashboard input,
-  .dashboard select,
-  .dashboard textarea,
-  .dashboard tbody tr {
-    transition: none !important;
-  }
-  .dashboard tbody tr,
-  .dashboard .dash-progress-fill {
-    animation: none !important;
-  }
-  .dashboard .dash-glow-card {
-    transition: none !important;
-  }
-  .dashboard .dash-glow-card:hover {
-    transform: none !important;
-    box-shadow: none !important;
-  }
-}
-
 /* ============================================================
    Public portal — Stitch cinematic layer (DESIGN.md tokens).
    Scoped to .public051 so dashboard/login stay untouched.
@@ -435,47 +399,10 @@ body {
     repeating-linear-gradient(45deg, rgba(167, 25, 36, 0.14) 0, rgba(167, 25, 36, 0.14) 8px, transparent 8px, transparent 16px),
     linear-gradient(160deg, #2b0d10 0%, #141414 70%);
 }
-@media (prefers-reduced-motion: reduce) {
-  .public051 .pub-marquee-track,
-  .public051 .pub-progress-fill {
-    animation: none !important;
-  }
-  .public051 .pub-glow-card {
-    transition: none !important;
-  }
-  .public051 .pub-glow-card:hover {
-    transform: none !important;
-    box-shadow: none !important;
-  }
-}
 
 /* ============================================================
-   UI/UX package: reduce-effects toggle, view transitions,
-   focus/contrast hardening.
+   UI/UX package: view transitions, focus/contrast hardening.
    ============================================================ */
-/* Manual "Kurangi Efek" toggle adds .reduce-effects on <html>:
-   kill ember canvases, looping/entrance animation and transitions
-   for low-end phones. Layout and content stay identical. */
-html.reduce-effects canvas {
-  display: none !important;
-}
-html.reduce-effects *,
-html.reduce-effects *::before,
-html.reduce-effects *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-html.reduce-effects .pub-marquee-track {
-  animation: none !important;
-  transform: none !important;
-}
-html.reduce-effects .animate-spin-slow,
-html.reduce-effects .animate-spin-slow-reverse,
-html.reduce-effects .animate-pulse-aura {
-  animation: none !important;
-}
 
 /* Cinematic page transitions where supported; instant otherwise. */
 @view-transition {
@@ -485,16 +412,6 @@ html.reduce-effects .animate-pulse-aura {
 ::view-transition-new(root) {
   animation-duration: 180ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none !important;
-  }
-}
-html.reduce-effects::view-transition-old(root),
-html.reduce-effects::view-transition-new(root) {
-  animation: none !important;
 }
 
 /* Focus ring also for summary / tabindex elements, always visible
@@ -508,12 +425,4 @@ html.reduce-effects::view-transition-new(root) {
 .tilt-card {
   transform-style: preserve-3d;
   will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tilt-card {
-    transform: none !important;
-  }
-}
-html.reduce-effects .tilt-card {
-  transform: none !important;
 }

@@ -74,7 +74,7 @@ export function MemberCodeForm({
       onSubmit={submit}
       className={`w-full space-y-4 ${shake ? "animate-[gate-shake_0.45s_ease-in-out]" : ""}`}
     >
-      <style>{`@keyframes gate-shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} } @media (prefers-reduced-motion: reduce) { form { animation: none !important; } }`}</style>
+      <style>{`@keyframes gate-shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }`}</style>
       <label className="block">
         <span className="mb-2 block font-mono text-[11px] uppercase tracking-[0.25em] text-[#A8A5A0]">
           Kode akses member

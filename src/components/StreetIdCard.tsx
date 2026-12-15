@@ -53,9 +53,8 @@ export function StreetIdCard({
     >
       {/* Holographic foil: sheen follows the TiltCard pointer vars
           (--tilt-px/--tilt-py/--tilt-angle/--tilt-active). Without a
-          TiltCard ancestor (or with reduced motion / Kurangi Efek) the
-          vars are never set and only a faint static sheen remains;
-          the media/class rules below remove it entirely then. */}
+          TiltCard ancestor the vars are never set and only a faint
+          static sheen remains. */}
       <style>{`
         .street-id-foil {
           background:
@@ -72,10 +71,6 @@ export function StreetIdCard({
             linear-gradient(var(--tilt-angle, 115deg), transparent 16%, rgba(255,255,255,0.14) 40%, rgba(228,185,77,0.18) 50%, rgba(227,41,53,0.14) 60%, transparent 82%),
             repeating-linear-gradient(115deg, rgba(228,185,77,0.04) 0 2px, transparent 2px 7px);
         }
-        @media (prefers-reduced-motion: reduce) {
-          .street-id-foil { display: none; }
-        }
-        html.reduce-effects .street-id-foil { display: none; }
       `}</style>
       <div
         aria-hidden="true"

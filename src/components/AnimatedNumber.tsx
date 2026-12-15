@@ -4,7 +4,6 @@ import React, { useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { useReducedMotion } from "motion/react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -20,12 +19,11 @@ export function AnimatedNumber({
   durationSec = 1.05,
 }: AnimatedNumberProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const reduced = useReducedMotion();
   const [display, setDisplay] = useState(value);
 
   useGSAP(
     () => {
-      if (reduced || !ref.current) {
+      if (!ref.current) {
         setDisplay(value);
         return;
       }
@@ -45,7 +43,7 @@ export function AnimatedNumber({
         },
       });
     },
-    { scope: ref, dependencies: [value, durationSec, reduced] }
+    { scope: ref, dependencies: [value, durationSec] }
   );
 
   return (

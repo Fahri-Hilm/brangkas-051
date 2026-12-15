@@ -405,8 +405,7 @@ export default function DashboardContributionsPage() {
           : `Setoran ${row.member.rpNickname} ditolak dan kembali ke PENDING.`
       );
       if (action === "APPROVE") {
-        // Hanya fakta respons API (nama + XP); overlay sendiri yang
-        // memutuskan tampil atau tidak (reduce-effects/reduced-motion).
+        // Hanya fakta respons API (nama + XP).
         setCelebration({
           id: Date.now(),
           memberName: row.member.rpNickname,

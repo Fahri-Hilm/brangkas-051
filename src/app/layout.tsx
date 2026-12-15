@@ -117,13 +117,6 @@ export default function RootLayout({
       className={`${inter.variable} ${oswald.variable} ${blackletter.variable} ${jetbrainsMono.variable} ${barlowCondensed.variable} ${commissioner.variable} ${firaCode.variable}`}
     >
       <body className="min-h-screen bg-[#080808] text-[#F2F0EC] font-sans antialiased selection:bg-[#A71924] selection:text-[#F2F0EC]">
-        {/* Anti-flash: terapkan pilihan "Kurangi Efek" sebelum paint pertama */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{if(localStorage.getItem('brangkas051-reduce-effects')==='1')document.documentElement.classList.add('reduce-effects')}catch(e){}",
-          }}
-        />
         {/* Persistent theme song: one instance for the whole session so
             switching portfolio tabs never pauses/restarts playback. */}
         <PortfolioAudioPlayer />
