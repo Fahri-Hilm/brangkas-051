@@ -11,6 +11,7 @@ import {
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 import { PortfolioAudioPlayer } from "@/components/PortfolioAudioPlayer";
+import { PortfolioTracker } from "@/components/PortfolioTracker";
 import { PortfolioLangProvider } from "@/components/PortfolioLang";
 import {
   PORTAL_OG_IMAGE_URL,
@@ -132,6 +133,7 @@ export default function RootLayout({
         {/* Persistent theme song: one instance for the whole session so
             switching portfolio tabs never pauses/restarts playback. */}
         <PortfolioAudioPlayer />
+        <PortfolioTracker />
         <MotionProvider><PortfolioLangProvider>{children}</PortfolioLangProvider></MotionProvider>
       </body>
     </html>

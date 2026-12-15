@@ -53,7 +53,15 @@ export function PortfolioAudioPlayer() {
     let disposed = false;
     const tryPlay = () => {
       if (!disposed && audio.paused) {
-        void audio.play().catch(() => undefined);
+        void audio
+          .play()
+          .then(() => {
+            if (!window.sessionStorage.getItem("051-audio-tracked")) {
+              window.sessionStorage.setItem("051-audio-tracked", "1");
+              window.dispatchEvent(new Event("051-audio-start"));
+            }
+          })
+          .catch(() => undefined);
       }
     };
 

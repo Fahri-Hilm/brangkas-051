@@ -506,3 +506,24 @@ model PortfolioMap {
 
   @@map("portfolio_map")
 }
+
+model PortfolioEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  type         String
+  path         String
+  sessionHash  String
+  ipHash       String
+  device       String
+  browser      String
+  os           String
+  referrer     String   @default("Langsung")
+  language     String   @default("-")
+  screenBucket String   @default("Tidak diketahui")
+  country      String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([sessionHash, createdAt])
+  @@map("portfolio_events")
+}

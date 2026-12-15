@@ -15,6 +15,7 @@ import {
   memberGateCookieOptions,
 } from "@/lib/member-gate-server";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { recordPortfolioEvent } from "@/lib/portfolio-analytics-server";
 
 // 5 code attempts per 15 minutes per IP (in-memory guardrail, same caveat
 // as the login limiter: per-instance on multi-dyno deployments).
@@ -97,12 +98,26 @@ export async function POST(req: NextRequest) {
       state.hash
     );
     if (!ok) {
+      void recordPortfolioEvent({
+        type: "gate_fail",
+        path: "/akses",
+        sessionId: `gate-${ip}`,
+        ip,
+        headers: req.headers,
+      }).catch(() => undefined);
       return NextResponse.json(
         { error: "Kode salah — akses ditolak." },
         { status: 401 }
       );
     }
 
+    void recordPortfolioEvent({
+      type: "gate_success",
+      path: "/akses",
+      sessionId: `gate-${ip}`,
+      ip,
+      headers: req.headers,
+    }).catch(() => undefined);
     const token = await createMemberGateToken(state.version, parsed.remember);
     const res = NextResponse.json({ ok: true, gateActive: true });
     res.cookies.set(
