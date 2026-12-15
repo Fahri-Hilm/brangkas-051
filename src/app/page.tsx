@@ -8,14 +8,17 @@ import { IntroEmblem } from "@/components/IntroEmblem";
 import { OfficialLogo } from "@/components/OfficialLogo";
 import { PortfolioPortalCard } from "@/components/PortfolioPortalCard";
 import { getMemberGateState } from "@/lib/member-gate-server";
+import {
+  PORTAL_OG_IMAGE_URL,
+  portfolioShareMetadata,
+} from "@/lib/portfolio-og";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Portal 051 — BRANGKAS 051",
-  description:
-    "Gerbang BRANGKAS 051 Sex Money Murder: masuk area Member berkode akses atau lihat Portofolio geng.",
-};
+export const metadata: Metadata = portfolioShareMetadata(
+  "/portofolio",
+  PORTAL_OG_IMAGE_URL
+);
 
 /**
  * Portal Gerbang: first page of the site. Two choices only — MEMBER

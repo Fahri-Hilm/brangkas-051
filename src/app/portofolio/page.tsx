@@ -6,14 +6,17 @@ import { EmberCanvas } from "@/components/EmberCanvas";
 import { PortfolioStory } from "@/components/PortfolioStory";
 import { PublicNav } from "@/components/PublicNav";
 import { prisma } from "@/lib/prisma";
+import {
+  PORTFOLIO_OG_IMAGE_URL,
+  portfolioShareMetadata,
+} from "@/lib/portfolio-og";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Portofolio — BRANGKAS 051 Sex Money Murder",
-  description:
-    "Sejarah dan kultur 051: akar Chicago 051 Young Money, menyeberang ke Los Santos, menetap di Jefferson samping Glen Park. Loyalty, Family, Power.",
-};
+export const metadata: Metadata = portfolioShareMetadata(
+  "/portofolio",
+  PORTFOLIO_OG_IMAGE_URL
+);
 
 const DISCORD_INVITE_URL = "https://discord.gg/KMVa5WcXtR";
 

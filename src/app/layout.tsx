@@ -12,6 +12,11 @@ import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 import { PortfolioAudioPlayer } from "@/components/PortfolioAudioPlayer";
 import { PortfolioLangProvider } from "@/components/PortfolioLang";
+import {
+  PORTAL_OG_IMAGE_URL,
+  PORTFOLIO_OG_DESCRIPTION,
+  PORTFOLIO_OG_TITLE,
+} from "@/lib/portfolio-og";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -70,23 +75,29 @@ export const metadata: Metadata = {
     default: "BRANGKAS 051 — SEX MONEY MURDER",
     template: "%s — BRANGKAS 051",
   },
-  description:
-    "Portal publik BRANGKAS 051 — Sex Money Murder. Roster, standings, setoran mingguan, dan inventory brankas. One Family. One Responsibility. One Identity.",
+  description: PORTFOLIO_OG_DESCRIPTION,
   applicationName: "BRANGKAS 051",
   openGraph: {
     type: "website",
     locale: "id_ID",
-    siteName: "BRANGKAS 051 — Sex Money Murder",
-    title: "BRANGKAS 051 — SEX MONEY MURDER",
-    description:
-      "One Family. One Responsibility. One Identity. Portal publik roster, standings, dan setoran mingguan 051.",
-    url: "/",
+    siteName: "051 Sex Money Murder",
+    title: PORTFOLIO_OG_TITLE,
+    description: PORTFOLIO_OG_DESCRIPTION,
+    url: "/portofolio",
+    images: [
+      {
+        url: PORTAL_OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+        alt: "051 Sex Money Murder — Portofolio, Jefferson Los Santos",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BRANGKAS 051 — SEX MONEY MURDER",
-    description:
-      "One Family. One Responsibility. One Identity. Portal publik roster, standings, dan setoran mingguan 051.",
+    title: PORTFOLIO_OG_TITLE,
+    description: PORTFOLIO_OG_DESCRIPTION,
+    images: [PORTAL_OG_IMAGE_URL],
   },
   icons: {
     icon: [
