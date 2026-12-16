@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Clapperboard } from "lucide-react";
+import { Check, Clapperboard, Link2 } from "lucide-react";
 import { usePortfolioLang } from "./PortfolioLang";
 import { youTubeEmbedUrl } from "@/lib/portfolio-media";
 import { resolveActs } from "@/lib/portfolio-defaults";
@@ -19,6 +19,13 @@ export function PortfolioActGallery() {
   const { lang, copy } = usePortfolioLang();
   const [acts, setActs] = useState<Act[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  async function copyActLink(act: Act) {
+    const url = `${window.location.origin}/portofolio/act#act-${act.id}`;
+    try { await navigator.clipboard.writeText(url); } catch { window.prompt("Salin link ACT:", url); }
+    setCopiedId(act.id); setTimeout(() => setCopiedId(null), 2000);
+  }
 
   useEffect(() => {
     fetch("/api/portfolio/acts", { cache: "no-store" })
@@ -45,7 +52,7 @@ export function PortfolioActGallery() {
 
       <div className="mt-10 space-y-10">
         {acts.map((act, index) => (
-          <article key={act.id} className="overflow-hidden rounded-lg border border-[#2E2C2B] bg-[#141414]/90">
+          <article key={act.id} id={`act-${act.id}`} className={`scroll-mt-24 overflow-hidden rounded-lg bg-[#141414]/90 ${index === 0 ? "border-2 border-[#E32935] shadow-[0_0_35px_rgba(227,41,53,0.35)]" : "border border-[#2E2C2B]"}`}>
             <div className="aspect-video w-full bg-black">
               <iframe
                 src={youTubeEmbedUrl(act.youtubeId)}
@@ -58,9 +65,20 @@ export function PortfolioActGallery() {
               />
             </div>
             <div className="p-6">
-              <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#E32935]">
-                ACT {String(index + 1).padStart(2, "0")}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#E32935]">
+                  ACT {String(acts.length - index).padStart(2, "0")}
+                </p>
+                {index === 0 && (
+                  <span className="animate-pulse rounded bg-[#E32935] px-2.5 py-1 font-display text-xs font-bold uppercase tracking-widest text-white">
+                    🔥 ACT Terbaru
+                  </span>
+                )}
+                <button type="button" onClick={() => copyActLink(act)} className="ml-auto inline-flex items-center gap-1.5 rounded border border-[#2E2C2B] px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[#D6D3D1] hover:border-[#E32935] hover:text-white">
+                  {copiedId === act.id ? <Check className="h-3.5 w-3.5 text-[#22C55E]" /> : <Link2 className="h-3.5 w-3.5" />}
+                  {copiedId === act.id ? "Link kesalin" : "Salin link ACT"}
+                </button>
+              </div>
               <h2 className="mt-1 font-display text-3xl uppercase tracking-wider text-[#F2F0EC]">{act.title}</h2>
               <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#A8A5A0]">
                 {lang === "en" && act.synopsisEn ? act.synopsisEn : act.synopsisId}

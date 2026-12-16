@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     if (all) await requireAuth(["OWNER"]);
     const acts = await prisma.portfolioAct.findMany({
       where: all ? undefined : { isPublished: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ createdAt: "desc" }],
       select: {
         id: true, title: true, youtubeId: true, synopsisId: true,
         synopsisEn: true, sortOrder: true, isPublished: true, createdAt: true,

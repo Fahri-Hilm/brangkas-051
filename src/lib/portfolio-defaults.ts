@@ -32,7 +32,7 @@ export const HERO_VIDEO_SRC = "/api/portfolio/default-asset/hero-video";
 export const HERO_POSTER_SRC = "/api/portfolio/default-asset/hero-poster";
 
 export function resolveActs<T>(acts: T[] | null | undefined): T[] | DefaultAct[] {
-  return acts && acts.length ? acts : DEFAULT_PORTFOLIO_ACTS;
+  return acts && acts.length ? acts : [...DEFAULT_PORTFOLIO_ACTS].reverse();
 }
 export function resolvePhotos<T>(photos: T[] | null | undefined): T[] | DefaultPhoto[] {
   return photos && photos.length ? photos : DEFAULT_PORTFOLIO_PHOTOS;
