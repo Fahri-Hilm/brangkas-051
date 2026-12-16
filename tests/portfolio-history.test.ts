@@ -46,7 +46,7 @@ test("parseYouTubeVideoId accepts watch, youtu.be, shorts, embed, live, raw ID",
   );
   assert.equal(
     parseYouTubeVideoId(
-      `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0`
+      `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0&enablejsapi=1`
     ),
     VIDEO_ID
   );
@@ -82,7 +82,7 @@ test("parseYouTubeVideoId rejects invalid hosts and malformed input", () => {
 test("youTubeEmbedUrl uses the nocookie host", () => {
   assert.equal(
     youTubeEmbedUrl(VIDEO_ID),
-    `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0`
+    `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0&enablejsapi=1`
   );
 });
 

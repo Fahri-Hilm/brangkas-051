@@ -28,6 +28,7 @@ export function PortfolioAudioPlayer() {
   const pathname = usePathname();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const srcLoadedRef = useRef(false);
+  const actPausedRef = useRef(false);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -51,8 +52,12 @@ export function PortfolioAudioPlayer() {
     }
 
     let disposed = false;
+    const onThemePause = () => { actPausedRef.current = true; audio.pause(); };
+    const onThemeResume = () => { actPausedRef.current = false; tryPlay(); };
+    window.addEventListener("051-theme-pause", onThemePause);
+    window.addEventListener("051-theme-resume", onThemeResume);
     const tryPlay = () => {
-      if (!disposed && audio.paused) {
+      if (!disposed && !actPausedRef.current && audio.paused) {
         void audio
           .play()
           .then(() => {
@@ -83,6 +88,8 @@ export function PortfolioAudioPlayer() {
       // Navigation cleanup must NOT pause: the element lives in the root
       // layout and keeps playing across portfolio tabs.
       disposed = true;
+      window.removeEventListener("051-theme-pause", onThemePause);
+      window.removeEventListener("051-theme-resume", onThemeResume);
       for (const event of events) {
         window.removeEventListener(event, onFirstInteraction);
       }

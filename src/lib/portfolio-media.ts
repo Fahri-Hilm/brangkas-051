@@ -29,7 +29,7 @@ export function parseYouTubeVideoId(input: string): string | null {
 }
 
 export function youTubeEmbedUrl(videoId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`;
+  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&enablejsapi=1`;
 }
 
 export const MAX_PORTFOLIO_PHOTO_BYTES = 1_500_000;

@@ -28,6 +28,26 @@ export function PortfolioActGallery() {
   }
 
   useEffect(() => {
+    // Pause theme song while an ACT video plays so video audio is clear;
+    // resume from same position when video pauses/ends.
+    const onMessage = (e: MessageEvent) => {
+      if (typeof e.origin !== "string" || !e.origin.includes("youtube")) return;
+      try {
+        const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+        if (data?.event === "onStateChange") {
+          if (data.info === 1) window.dispatchEvent(new Event("051-theme-pause"));
+          else if (data.info === 2 || data.info === 0) window.dispatchEvent(new Event("051-theme-resume"));
+        }
+      } catch { /* ignore */ }
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.dispatchEvent(new Event("051-theme-resume"));
+    };
+  }, []);
+
+  useEffect(() => {
     fetch("/api/portfolio/acts", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : { acts: [] }))
       .then((data) => setActs(resolveActs(data.acts) as Act[]))
@@ -61,6 +81,7 @@ export function PortfolioActGallery() {
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 loading="lazy"
+                onLoad={(e) => e.currentTarget.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: act.id }), "*")}
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             </div>
