@@ -80,20 +80,11 @@ export default async function DashboardOverviewPage() {
     }),
   ]);
 
-  const [latestScan, pendingScanCount] = await Promise.all([
-    prisma.vaultScan
-      .findFirst({
-        orderBy: { createdAt: "desc" },
-        select: { scannerName: true, status: true, createdAt: true, summary: true },
-      })
-      .catch(() => null),
-    prisma.vaultScan.count({ where: { status: "PENDING" } }).catch(() => 0),
-  ]);
   const dirtyMoney = items.find((i) => i.name.toLowerCase() === "dirty money");
   const creditAgg = await prisma.memberCredit.aggregate({ _sum: { balance: true } }).catch(() => ({ _sum: { balance: 0 } }));
   const totalCredit = creditAgg._sum.balance ?? 0;
-  const belumSetor = contributions.filter((c) => c.status === "PENDING");
-  const antreanReview = contributions.filter((c) => c.status === "REVIEW");
+  const belumSetor = contributions.filter((c) => c.status === "PENDING" && c.method);
+  const antreanReview = contributions.filter((c) => c.status === "REVIEW" && c.method);
 
   const settingByKey = Object.fromEntries(
     treasurerSettings.map((s) => [s.key, s.value])
@@ -239,7 +230,7 @@ export default async function DashboardOverviewPage() {
             {belumSetor.length === 0 ? (
               <p className="text-sm text-[#22C55E] font-mono">Semua member sudah setor minggu ini. Solid.</p>
             ) : belumSetor.slice(0, 12).map((c) => {
-              const rule = OFFICIAL_CONTRIBUTION_RULES[c.method];
+              const rule = OFFICIAL_CONTRIBUTION_RULES[c.method!];
               const pct = Math.min(100, Math.round((c.quantity / rule.min) * 100));
               return (
                 <div key={c.member.rpNickname + c.method}>
@@ -262,7 +253,7 @@ export default async function DashboardOverviewPage() {
             ) : antreanReview.slice(0, 8).map((c) => (
               <div key={c.member.rpNickname + c.method} className="rounded bg-[#191919] p-3">
                 <p className="font-semibold text-sm truncate">{c.member.rpNickname}</p>
-                <p className="font-mono text-xs text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES[c.method].label} {c.quantity.toLocaleString("id-ID")}</p>
+                <p className="font-mono text-xs text-[#9E9A97]">{OFFICIAL_CONTRIBUTION_RULES[c.method!].label} {c.quantity.toLocaleString("id-ID")}</p>
                 <Link href="/dashboard/contributions#antrean-review" className="mt-2 flex gap-2">
                   <span className="flex-1 text-center rounded bg-[#A71924] px-3 py-2 font-display text-xs tracking-widest">APPROVE</span>
                   <span className="flex-1 text-center rounded border border-[#2E2C2B] px-3 py-2 font-display text-xs tracking-widest text-[#9E9A97]">TOLAK</span>
@@ -416,22 +407,21 @@ export default async function DashboardOverviewPage() {
         </div>
       )}
 
-      {/* MoonLoader scan widget + dirty money (internal only) */}
+      {/* Kas ringkas + antrean setoran MoonLoader */}
       <div className="rounded-lg bg-[#141414] red-accent-border p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg tracking-wide uppercase">Scan Brangkas MoonLoader</h2>
-          <Link href="/dashboard/scan" className="font-mono text-xs font-bold text-[#FF6B73] hover:text-white">
-            BUKA REVIEW SCAN{pendingScanCount > 0 ? ` (${pendingScanCount} PENDING)` : ""}
+          <h2 className="font-display text-lg tracking-wide uppercase">Kas &amp; Antrean Setoran</h2>
+          <Link href="/dashboard/contributions#antrean-review" className="font-mono text-xs font-bold text-[#FF6B73] hover:text-white">
+            BUKA ANTREAN{antreanReview.length > 0 ? ` (${antreanReview.length} MENUNGGU APPROVE)` : ""}
           </Link>
         </div>
         <p className="font-mono text-xs text-[#D6D3D1] mt-2">
-          {latestScan
-            ? `Scan terakhir oleh ${latestScan.scannerName} • ${latestScan.status} • ${latestScan.createdAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}`
-            : "Belum ada scan. Buka Money Vault/Logs di game lalu /scan051kirim — fokus kas duit."}
-        </p>
-        <p className="font-mono text-xs text-[#9E9A97] mt-1">
           Kas bersih: ${icBalance.toLocaleString("en-US")} • Dirty Money (terpisah):{" "}
           {dirtyMoney ? `$${dirtyMoney.currentQuantity.toLocaleString("en-US")}` : "—"}
+        </p>
+        <p className="font-mono text-xs text-[#9E9A97] mt-1">
+          Setoran in-game via MoonLoader: /051 setor material 200 | marjun 100 | uang 25000.
+          Logs Brankas SIMPAN otomatis jadi calon setoran.
         </p>
       </div>
 
