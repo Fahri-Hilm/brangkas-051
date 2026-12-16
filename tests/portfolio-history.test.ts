@@ -246,8 +246,15 @@ import { DEFAULT_PORTFOLIO_ACTS, DEFAULT_PORTFOLIO_PHOTOS, resolveActs, resolveP
 test("portfolio defaults fill acts/photos and owner content overrides", () => {
   assert.equal(resolveActs([]).length, 2);
   assert.equal(resolvePhotos(null).length, 4);
-  const mine = [{ id: "x" }];
-  assert.equal(resolveActs(mine), mine);
+  const mine = [{ id: "x", youtubeId: "oFV3DKr9-AE" }];
+  // Owner ACT on top, defaults still visible below (newest first).
+  const merged = resolveActs(mine);
+  assert.equal(merged.length, 3);
+  assert.equal(merged[0].id, "x");
+  assert.deepEqual(merged.slice(1).map((a) => a.id), ["default-act-02", "default-act-01"]);
+  // Same video published by owner: default duplicate is skipped.
+  const dup = resolveActs([{ id: "y", youtubeId: DEFAULT_PORTFOLIO_ACTS[0].youtubeId }]);
+  assert.equal(dup.length, 2);
   assert.equal(resolvePhotos(mine), mine);
   for (const act of DEFAULT_PORTFOLIO_ACTS) assert.equal(parseYouTubeVideoId(act.youtubeId), act.youtubeId);
   assert.equal(new Set(DEFAULT_PORTFOLIO_PHOTOS.map((p) => p.id)).size, 4);

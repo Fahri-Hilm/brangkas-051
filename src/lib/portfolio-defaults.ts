@@ -31,8 +31,21 @@ export const DEFAULT_PORTFOLIO_MAP_SRC = "/api/portfolio/default-asset/map";
 export const HERO_VIDEO_SRC = "/api/portfolio/default-asset/hero-video";
 export const HERO_POSTER_SRC = "/api/portfolio/default-asset/hero-poster";
 
-export function resolveActs<T>(acts: T[] | null | undefined): T[] | DefaultAct[] {
-  return acts && acts.length ? acts : [...DEFAULT_PORTFOLIO_ACTS].reverse();
+/**
+ * All ACTs newest-first: owner-published ACTs (API already orders
+ * createdAt desc) on top, then the default ACTs below — defaults must
+ * NOT disappear once the owner uploads one. A default is skipped only
+ * when the owner published the same YouTube video themselves.
+ */
+export function resolveActs<T extends { youtubeId: string }>(
+  acts: T[] | null | undefined
+): Array<T | DefaultAct> {
+  const published = acts ?? [];
+  const seen = new Set(published.map((act) => act.youtubeId));
+  const defaults = [...DEFAULT_PORTFOLIO_ACTS]
+    .reverse()
+    .filter((act) => !seen.has(act.youtubeId));
+  return [...published, ...defaults];
 }
 export function resolvePhotos<T>(photos: T[] | null | undefined): T[] | DefaultPhoto[] {
   return photos && photos.length ? photos : DEFAULT_PORTFOLIO_PHOTOS;
