@@ -79,10 +79,10 @@ test("parseYouTubeVideoId rejects invalid hosts and malformed input", () => {
   );
 });
 
-test("youTubeEmbedUrl uses the nocookie host", () => {
+test("youTubeEmbedUrl uses the nocookie host with subtitles off", () => {
   assert.equal(
     youTubeEmbedUrl(VIDEO_ID),
-    `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0&enablejsapi=1`
+    `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0&enablejsapi=1&cc_load_policy=0`
   );
 });
 
