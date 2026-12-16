@@ -9,10 +9,12 @@ import { PORTFOLIO_AUDIO_AUTOPLAY_KEY } from "@/lib/portfolio-audio";
 /**
  * Invisible portfolio theme song, mounted ONCE in the root layout so the
  * same <audio> element survives every client-side navigation. Switching
- * portfolio tabs (Portofolio / Hall of Fame / Showcase / Gabung / ACT)
+ * portfolio tabs (Portofolio / Hall of Fame / Showcase / Gabung)
  * never unmounts, pauses, or restarts the track — currentTime simply
  * keeps advancing. No visible controls by design.
  *
+ * The ACT tab is the exception: entering it pauses the song at once,
+ * leaving it for another portfolio tab resumes from the same spot.
  * Playback starts on first entering the portfolio area (the portal
  * PORTOFOLIO click is the gesture) and loops. It pauses only when
  * leaving the portfolio area (Member/brangkas, login, dashboard,
@@ -35,11 +37,18 @@ export function PortfolioAudioPlayer() {
     if (!audio) return;
 
     if (!isPortfolioAudioPath(pathname)) {
-      // Leaving the portfolio area stops the song (position is kept, so
-      // returning resumes instead of restarting from zero).
+      // Leaving the portfolio area — or entering the ACT tab, which is
+      // silent by owner decision — stops the song (position is kept, so
+      // returning to another portfolio tab resumes instead of
+      // restarting from zero).
       audio.pause();
       return;
     }
+
+    // Back on a sounding tab: clear any ACT-video pause flag so the
+    // song resumes even if the gallery's resume event fired before
+    // this effect re-registered its listeners.
+    actPausedRef.current = false;
 
     // Consume the portal-click flag.
     window.sessionStorage.removeItem(PORTFOLIO_AUDIO_AUTOPLAY_KEY);

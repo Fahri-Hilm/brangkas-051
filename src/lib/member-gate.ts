@@ -194,13 +194,24 @@ export function isPortfolioPagePath(pathname: string): boolean {
  * public portfolio: Showcase is member-gated, but it is a
  * portfolio-adjacent tab, so the song must not stop there.
  * Gate classification above is unaffected.
+ *
+ * Exception (owner decision): the ACT tab is silent — entering ACT
+ * pauses the song immediately (not only while a video plays), and
+ * switching to any other portfolio tab resumes it from the same
+ * position.
  */
 export const PORTFOLIO_AUDIO_PAGE_PREFIXES = [
   ...PORTFOLIO_PAGE_PREFIXES,
   "/showcase",
 ] as const;
 
+export const PORTFOLIO_AUDIO_SILENT_PREFIXES = [
+  "/portofolio/act",
+  "/act",
+] as const;
+
 export function isPortfolioAudioPath(pathname: string): boolean {
+  if (matchesPrefix(pathname, PORTFOLIO_AUDIO_SILENT_PREFIXES)) return false;
   return matchesPrefix(pathname, PORTFOLIO_AUDIO_PAGE_PREFIXES);
 }
 

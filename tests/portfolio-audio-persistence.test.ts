@@ -11,15 +11,21 @@ test("theme song keeps playing across every portfolio tab", () => {
     "/portofolio/gabung",
     "/join",
     "/poster",
-    "/act",
-    "/act/1",
-    "/portofolio/act",
     "/portofolio/bloodline",
     "/hall-of-fame",
     "/showcase",
   ]) {
     assert.equal(isPortfolioAudioPath(path), true, path);
   }
+});
+
+test("theme song is silent on the ACT tab, resumes on other tabs", () => {
+  for (const path of ["/portofolio/act", "/portofolio/act/1", "/act", "/act/1"]) {
+    assert.equal(isPortfolioAudioPath(path), false, path);
+  }
+  // Neighbouring portfolio tabs keep the song.
+  assert.equal(isPortfolioAudioPath("/portofolio"), true);
+  assert.equal(isPortfolioAudioPath("/portofolio/bloodline"), true);
 });
 
 test("theme song stops outside the portfolio area", () => {
