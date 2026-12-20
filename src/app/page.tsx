@@ -7,7 +7,10 @@ import { EmberCanvas } from "@/components/EmberCanvas";
 import { IntroEmblem } from "@/components/IntroEmblem";
 import { OfficialLogo } from "@/components/OfficialLogo";
 import { PortfolioPortalCard } from "@/components/PortfolioPortalCard";
+import { logError } from "@/lib/logger";
 import { getMemberGateState } from "@/lib/member-gate-server";
+import { claimPeriodFlipAttempt } from "@/lib/period-flip-throttle";
+import { ensureCurrentPeriod } from "@/lib/period-service";
 import {
   PORTAL_OG_IMAGE_URL,
   portfolioShareMetadata,
@@ -26,6 +29,15 @@ export const metadata: Metadata = portfolioShareMetadata(
  * No QR/barcode here; the Discord QR lives inside the portfolio.
  */
 export default async function PortalPage() {
+  // Materialize the new weekly period (and apply member credit) on the
+  // first portal visit after the flip, so it no longer waits for someone
+  // to open the dashboard/member area. Throttled per process and never
+  // allowed to break the public portal.
+  if (claimPeriodFlipAttempt()) {
+    await ensureCurrentPeriod().catch((error) =>
+      logError("portal_period_flip_error", error)
+    );
+  }
   const gate = await getMemberGateState().catch(() => null);
   const gateActive = gate?.active ?? false;
 
